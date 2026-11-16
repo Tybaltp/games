@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
-<link rel="stylesheet" href="common/games.css?v=51">
+<link rel="stylesheet" href="common/games.css?v=53">
 <style>
 /* Tumbleweed palette (light, dark), board and stacks; the shared layout is in common/games.css */
 :root{
@@ -101,18 +101,18 @@ ol.log .twm .tag{color:var(--muted);font-size:.72rem}
       </form>
       <form class="form" id="aiForm" hidden>
         <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who places the opening</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
         <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
-        <label for="aFirst"><span data-i18n="opener">Who places the opening?</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="faceForm" hidden>
         <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
         <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
-        <button class="primary" type="submit" data-i18n="localBtn">Start the game</button>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="testForm" hidden>
         <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
-        <button class="primary" type="submit" data-i18n="localBtn">Start the game</button>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="loadForm" hidden>
         <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
@@ -180,9 +180,9 @@ ol.log .twm .tag{color:var(--muted);font-size:.72rem}
 <div class="sheetbg" id="sheetBg" hidden></div>
 </section>
 </div>
-<script src="common/core.js?v=85"></script>
+<script src="common/core.js?v=91"></script>
 <script src="common/codes.js?v=8"></script>
-<script src="common/ai.js?v=2"></script>
+<script src="common/ai.js?v=3"></script>
 <script>
 // ===== Tumbleweed (Mike Zapawa, 2020): rules =====
 // Rules kept (see 02 - Règles retenues par jeu): a hexhex board of side 6, 8 (default) or 11, a neutral stack of height 2 in
@@ -293,12 +293,13 @@ const TW=TumbleweedEngine();
 const TW_I18N={fr:{
  title:"Tumbleweed",lede:"Empilez pour contrôler le plateau.",by:"Un jeu de Michał Zapała.",
  sizeOpt:"Plateau",size_fmt:"Côté {n} ({c} cases)",
- firstIs:"Qui pose l'ouverture",opener:"Qui pose l'ouverture ?",needConfirm:"Confirmer chaque coup",zones:"Montrer les cases tenues",
+ firstIs:"Qui pose l'ouverture",needConfirm:"Confirmer chaque coup",zones:"Montrer les cases tenues",
  cRed:"Rouge",cWhite:"Blanc",cRedL:"rouge",cWhiteL:"blanc",
  takeRed:"Prendre Rouge",takeWhite:"Prendre Blanc",takeRedT:"Prendre Rouge : vous jouez le premier coup.",takeWhiteT:"Prendre Blanc : votre adversaire joue le premier coup.",
  n_open:"Posez une pile rouge et une pile blanche, où vous voulez ({n}/2) ; votre adversaire choisira sa couleur.",
  n_openN:"{name} pose une pile rouge et une pile blanche ({n}/2) ; {other} choisira sa couleur.",
  n_choose:"Choisissez votre couleur. Rouge joue le premier.",n_chooseN:"{name} choisit sa couleur. Rouge joue le premier.",
+ lvd_g1r:"un coup d'avance, au hasard parmi les meilleurs",lvd_beam:"{n} coups d'avance, sur les meilleurs candidats",
  st_play:"À vous de jouer ({c}).",st_turnC:"Au tour de {name} ({c}).",st_passed:" {name} a passé : passer aussi termine la partie.",st_passedY:" Votre adversaire a passé : passer aussi termine la partie.",
  st_openOther:"{name} pose l'ouverture.",st_chooseOther:"{name} choisit sa couleur.",
  pend_open:"Ouverture : rouge en {a}, blanc en {b}.",pend_mv:"{c} : pile de {k}.",pend_pass:"Passer ?",pend_passEnd:"Passer termine la partie : {a} à {b}.",
@@ -315,21 +316,18 @@ const TW_I18N={fr:{
  <li><b>Coup</b> : posez une pile de votre couleur sur une case, de hauteur égale au nombre de vos piles qui voient cette case. Une pile voit en ligne droite dans les 6 directions, jusqu'à la première pile rencontrée (de n'importe quelle couleur), qui bloque la vue. Il faut au moins une pile qui voie la case.</li>
  <li><b>Sur une case occupée</b> : par une pile adverse, neutre ou à vous, seulement si la nouvelle pile est strictement plus haute ; elle la remplace (prise ou renfort).</li>
  <li><b>Passer</b> est toujours permis. Deux passes de suite terminent la partie.</li>
- <li><b>Décompte</b> : vos piles, plus les cases vides que voient plus de vos piles que de piles adverses. Le plus haut total gagne ; égalité, nulle. La pile neutre ne compte pour personne.</li>
- <li><b>Cartes joueurs</b> : la couleur de chacun (en pointillés avant le choix) et ses points du moment. Sur le plateau (option), un point coloré marque chaque case vide tenue.</li>
- <li><b>Jouer</b> : cliquez une case ; au survol, la pile qu'on y poserait s'affiche en transparence, avec sa hauteur. Sur écran tactile, un premier toucher la pose à titre provisoire (cadre en pointillés). L'ouverture attend toujours Confirmer ; un coup simple aussi avec « Confirmer chaque coup ». Cliquer une pile provisoire la retire. Les commandes du coup sont dans la barre sous le plateau : Passer, Rouge ou Blanc au choix de couleur, Réinitialiser, Confirmer ; selon la partie, Annuler le dernier coup et Suggestion.</li>
- <li><b>Parties</b> : <i>par un lien</i>, contre un adversaire sur un autre appareil ; contre l'<i>ordinateur</i>, avec annulation et suggestions ; <i>face à face</i>, deux joueurs sur le même écran, avec pendule au choix ; <i>en analyse</i>, les deux camps sur cet écran, sans pendule, avec retour en arrière, variantes et suggestions.</li>
- <li><b>Pendule</b> : au choix à la création, par un lien ou face à face. Par un lien, elle démarre quand les deux joueurs ont cliqué Démarrer la partie, et s'arrête pendant une déconnexion ; face à face, elle démarre aussitôt.</li></ul>
+ <li><b>Décompte</b> : vos piles, plus les cases vides que voient plus de vos piles que de piles adverses. Le plus haut total gagne ; égalité, nulle. La pile neutre ne compte pour personne.</li></ul>
  <p class="hint" style="margin-top:.6em">Tumbleweed — Mike Zapawa (2020).</p>`
 },en:{
  title:"Tumbleweed",lede:"Stack up to control the board.",by:"A game by Michał Zapała.",
  sizeOpt:"Board",size_fmt:"Side {n} ({c} cells)",
- firstIs:"Who places the opening",opener:"Who places the opening?",needConfirm:"Confirm each move",zones:"Show the cells held",
+ firstIs:"Who places the opening",needConfirm:"Confirm each move",zones:"Show the cells held",
  cRed:"Red",cWhite:"White",cRedL:"red",cWhiteL:"white",
  takeRed:"Take Red",takeWhite:"Take White",takeRedT:"Take Red: you make the first move.",takeWhiteT:"Take White: your opponent makes the first move.",
  n_open:"Place a red and a white stack, wherever you like ({n}/2); your opponent will then choose a colour.",
  n_openN:"{name} places a red and a white stack ({n}/2); {other} will then choose a colour.",
  n_choose:"Choose your colour. Red moves first.",n_chooseN:"{name} chooses a colour. Red moves first.",
+ lvd_g1r:"one move ahead, at random among the best",lvd_beam:"{n} moves ahead, on the best candidates",
  st_play:"Your move ({c}).",st_turnC:"{name} to move ({c}).",st_passed:" {name} passed: passing too ends the game.",st_passedY:" Your opponent passed: passing too ends the game.",
  st_openOther:"{name} is placing the opening.",st_chooseOther:"{name} is choosing a colour.",
  pend_open:"Opening: red on {a}, white on {b}.",pend_mv:"{c}: stack of {k}.",pend_pass:"Pass?",pend_passEnd:"Passing ends the game: {a} to {b}.",
@@ -346,21 +344,18 @@ const TW_I18N={fr:{
  <li><b>Move</b>: place a stack of your colour on a cell, as high as the number of your stacks that see that cell. A stack sees in straight lines in the 6 directions, up to the first stack met (of any colour), which blocks the view. At least one stack must see the cell.</li>
  <li><b>On an occupied cell</b>: an opponent's, neutral or your own stack, only if the new stack is strictly higher; it replaces it (capture or reinforcement).</li>
  <li><b>Passing</b> is always allowed. Two passes in a row end the game.</li>
- <li><b>Score</b>: your stacks, plus the empty cells seen by more of your stacks than of your opponent's. The higher total wins; equal, a draw. The neutral stack counts for no one.</li>
- <li><b>Player cards</b>: each player's colour (dashed before the choice) and current points. On the board (option), a coloured dot marks each empty cell held.</li>
- <li><b>Playing</b>: click a cell; hovering shows the stack you would place there in transparency, with its height. On a touch screen, a first tap places it provisionally (dashed frame). The opening always waits for Confirm; a single move too with “Confirm each move”. Clicking a provisional stack removes it. The move commands are in the bar under the board: Pass, Red or White for the colour choice, Reset, Confirm; depending on the game, Undo last move and Hint.</li>
- <li><b>Games</b>: <i>with a link</i>, against an opponent on another device; against the <i>computer</i>, with undo and hints; <i>face to face</i>, two players on the same screen, with an optional clock; <i>in analysis</i>, both sides on this screen, no clock, with stepping back, variations and hints.</li>
- <li><b>Clock</b>: chosen when the game is created, with a link or face to face. With a link, it starts when both players have clicked Start the game, and stops while a player is disconnected; face to face, it starts at once.</li></ul>
+ <li><b>Score</b>: your stacks, plus the empty cells seen by more of your stacks than of your opponent's. The higher total wins; equal, a draw. The neutral stack counts for no one.</li></ul>
  <p class="hint" style="margin-top:.6em">Tumbleweed — Mike Zapawa (2020).</p>`
 },es:{
  title:"Tumbleweed",lede:"Apila para controlar el tablero.",by:"Un juego de Michał Zapała.",
  sizeOpt:"Tablero",size_fmt:"Lado {n} ({c} casillas)",
- firstIs:"Quién coloca la apertura",opener:"¿Quién coloca la apertura?",needConfirm:"Confirmar cada jugada",zones:"Mostrar las casillas controladas",
+ firstIs:"Quién coloca la apertura",needConfirm:"Confirmar cada jugada",zones:"Mostrar las casillas controladas",
  cRed:"Rojo",cWhite:"Blanco",cRedL:"rojo",cWhiteL:"blanco",
  takeRed:"Tomar Rojo",takeWhite:"Tomar Blanco",takeRedT:"Tomar Rojo: haces la primera jugada.",takeWhiteT:"Tomar Blanco: tu adversario hace la primera jugada.",
  n_open:"Coloca una pila roja y una pila blanca, donde quieras ({n}/2); tu adversario elegirá su color.",
  n_openN:"{name} coloca una pila roja y una pila blanca ({n}/2); {other} elegirá su color.",
  n_choose:"Elige tu color. Rojo juega primero.",n_chooseN:"{name} elige su color. Rojo juega primero.",
+ lvd_g1r:"una jugada de antelación, al azar entre las mejores",lvd_beam:"{n} jugadas de antelación, sobre las mejores candidatas",
  st_play:"Te toca jugar ({c}).",st_turnC:"Turno de {name} ({c}).",st_passed:" {name} ha pasado: pasar también termina la partida.",st_passedY:" Tu adversario ha pasado: pasar también termina la partida.",
  st_openOther:"{name} coloca la apertura.",st_chooseOther:"{name} elige su color.",
  pend_open:"Apertura: rojo en {a}, blanco en {b}.",pend_mv:"{c}: pila de {k}.",pend_pass:"¿Pasar?",pend_passEnd:"Pasar termina la partida: {a} a {b}.",
@@ -377,11 +372,7 @@ const TW_I18N={fr:{
  <li><b>Jugada</b>: coloca una pila de tu color en una casilla, de altura igual al número de pilas tuyas que ven esa casilla. Una pila ve en línea recta en las 6 direcciones, hasta la primera pila que encuentra (de cualquier color), que bloquea la vista. Al menos una pila debe ver la casilla.</li>
  <li><b>En una casilla ocupada</b>: por una pila adversaria, neutra o tuya, solo si la nueva pila es estrictamente más alta; la sustituye (captura o refuerzo).</li>
  <li><b>Pasar</b> siempre está permitido. Dos pases seguidos terminan la partida.</li>
- <li><b>Recuento</b>: tus pilas, más las casillas vacías que ven más pilas tuyas que adversarias. Gana el total más alto; en caso de empate, tablas. La pila neutra no cuenta para nadie.</li>
- <li><b>Tarjetas de los jugadores</b>: el color de cada uno (en línea discontinua antes de la elección) y sus puntos actuales. En el tablero (opción), un punto de color marca cada casilla vacía controlada.</li>
- <li><b>Jugar</b>: haz clic en una casilla; al pasar el ratón, la pila que se colocaría allí se muestra en transparencia, con su altura. En pantalla táctil, un primer toque la coloca de forma provisional (marco discontinuo). La apertura siempre espera a Confirmar; una jugada simple también con «Confirmar cada jugada». Hacer clic en una pila provisional la retira. Los mandos de la jugada están en la barra bajo el tablero: Pasar, Rojo o Blanco al elegir color, Reiniciar, Confirmar; según la partida, Deshacer la última jugada y Sugerencia.</li>
- <li><b>Partidas</b>: <i>por enlace</i>, contra un adversario en otro dispositivo; contra el <i>ordenador</i>, con deshacer y sugerencias; <i>cara a cara</i>, dos jugadores en la misma pantalla, con reloj opcional; <i>en análisis</i>, los dos bandos en esta pantalla, sin reloj, con vuelta atrás, variantes y sugerencias.</li>
- <li><b>Reloj</b>: a elegir al crear la partida, por enlace o cara a cara. Por enlace, arranca cuando los dos jugadores han hecho clic en Empezar la partida, y se detiene durante una desconexión; cara a cara, arranca enseguida.</li></ul>
+ <li><b>Recuento</b>: tus pilas, más las casillas vacías que ven más pilas tuyas que adversarias. Gana el total más alto; en caso de empate, tablas. La pila neutra no cuenta para nadie.</li></ul>
  <p class="hint" style="margin-top:.6em">Tumbleweed — Mike Zapawa (2020).</p>`
 }};
 const CN=c=>t(c===TW.RED?'cRed':'cWhite'),CNL=c=>t(c===TW.RED?'cRedL':'cWhiteL'),CK=c=>c===TW.RED?'r':c===TW.WHITE?'w':'u';
@@ -433,10 +424,10 @@ function twTurnStatus({r,prep,idle,RST}){const st=r.st,S=solo(),me=seatName(st.t
     const tip=(id,txt,c)=>{const e=$(id);if(!e)return;e.title=txt;e.setAttribute('aria-label',txt);const s=document.createElement('span');s.className='tw '+c;e.insertBefore(s,e.firstChild);};
     tip('bRed',t('takeRedT'),'tw r');tip('bWhite',t('takeWhiteT'),'tw w');return;}
   const c=TW.colorToMove(st),pas=st.passes?(S?t('st_passed',{name:seatName(1-st.turn)}):t('st_passedY')):'';
-  status((S?t('st_turnC',{name:me,c:CNL(c)}):t('st_play',{c:CNL(c)}))+pas,'turn',prep?[RST]:[{id:'bPass',label:t('pass'),on:passBtn},...idle]);}
+  status((S?tN('st_turnC',{name:me,c:CNL(c)}):t('st_play',{c:CNL(c)}))+pas,'turn',prep?[RST]:[{id:'bPass',label:t('pass'),on:passBtn},...idle]);}
 // The opponent's turn: who places the opening, who chooses; a move: the colour to play
 function twWaitStatus({r}){const st=r.st,n=seatName(st.turn);
-  status(st.phase==='setup'?t('st_openOther',{name:n}):st.phase==='color'?t('st_chooseOther',{name:n}):t('st_turnC',{name:n,c:CNL(TW.colorToMove(st))})+(st.passes?t('st_passed',{name:seatName(1-st.turn)}):''));return true;}
+  status(st.phase==='setup'?t('st_openOther',{name:n}):st.phase==='color'?t('st_chooseOther',{name:n}):tN('st_turnC',{name:n,c:CNL(TW.colorToMove(st))})+(st.passes?t('st_passed',{name:seatName(1-st.turn)}):''));return true;}
 function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
 function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
 function pick(c){dropHint();const st=myState();if(!st||st.phase!=='color')return;clearPrep();send(c);}
@@ -467,7 +458,7 @@ function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i
   if(st.phase==='setup'){const k=ui.tent.indexOf(i);ui.pending=null;
     if(k>=0)ui.tent[k]=-1;else if(!st.h[i]){if(ui.tent[0]<0)ui.tent[0]=i;else if(ui.tent[1]<0)ui.tent[1]=i;}
     if(ui.tent[0]>=0&&ui.tent[1]>=0)ui.pending=nameOf(st,ui.tent[0])+'/'+nameOf(st,ui.tent[1]);
-    tone(880,.05,.03);renderGame();return;}
+    renderGame();return;}
   if(st.phase!=='play'){renderGame();return;}
   const c=TW.colorToMove(st);
   if(ui.cell===i){if(!confirmOn()){const code=nameOf(st,i);clearPrep();send(code);return;}clearPrep();renderGame();return;}
@@ -519,7 +510,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
     // a pointer only where a click acts
     if(mine&&(ms.phase==='setup'?!ms.h[i]||ui.tent.includes(i):ms.phase==='play'&&(TW.placeH(ms,i,c)||ui.cell===i))||alt.has(i))e.setAttribute('class','pt');}
   // coordinates (core: coordsOn): each row's number on its left, each column's letter beyond its top cell
-  if(coordsOn)for(const l of labels(st.size)){const x=l.x.toFixed(2),y=l.y.toFixed(2),e=el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-family':'var(--f-mono)','font-size':S*.5,fill:'var(--lab)','pointer-events':'none',...(l.rot?{transform:`rotate(${l.rot} ${x} ${y})`}:{})},svg);e.textContent=l.s;}
+  if(coordsOn)for(const l of labels(st.size)){const x=l.x.toFixed(2),y=l.y.toFixed(2),e=el('text',{class:'coord',x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.5,...(l.rot?{transform:`rotate(${l.rot} ${x} ${y})`}:{})},svg);e.textContent=l.s;}
   const pcs=el('g',{'pointer-events':'none'},svg);
   // the cells held (option): a dot of the colour that holds the empty cell, in the position shown
   if(zonesOn&&st.phase==='play'){const ctl=TW.score(st).ctl;for(let i=0;i<N;i++)if(!st.h[i]&&ctl[i]>=0){const [x,y]=pts[i];el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.2,fill:FILL[ctl[i]],stroke:EDGE[ctl[i]],'stroke-width':1,opacity:.8},pcs);}}
@@ -589,12 +580,16 @@ function gen(S){const c=S.c,v=S.v[c],h=S.h,base=evalS(S,c),out=[{m:-1,s:base}];
   for(let i=0;i<S.N;i++){const k=v[i];if(k>=1&&h[i]<k)out.push({m:i,s:base+delta(S,i,c)});}
   out.sort((a,b)=>b.s-a.s);return out;}
 function play(S,m){const T=clone(S);if(m<0){T.passes++;T.c=1-T.c;}else place(T,m,T.c);return T;}
-const KS=AISearch({moves:gen,play,turn:S=>S.c,done:S=>S.passes>=2,result,eval:evalS,playout:()=>{},scratch:S=>S});
+// TELL: the search in flight is the move's own (not a sub-search): its best move so far goes to aiBest (core's worker,
+// « Jouer maintenant »); the cell names of the size searched (GN)
+let TELL=false,GN=null;
+const KS=AISearch({moves:gen,play,turn:S=>S.c,done:S=>S.passes>=2,result,eval:evalS,playout:()=>{},scratch:S=>S,
+  best:r=>{if(TELL&&GN)aiBest({move:r.m<0?'pass':GN[r.m].name,score:r.s,depth:r.depth});}});
 // the value of S for the side to move, by a short search
 function value(S,o){if(S.passes>=2)return result(S,S.c);const C=gen(S);if(C.length===1)return C[0].s;
   return o.algo==='greedy'?C[0].s:KS.beam(S,C,o).s;}
 const SHORT={depth:2,widths:[8,6]};
-function search(P,opt){const g=TW.geo(P.size),N=g.cells.length;KS.start(opt.time);
+function search(P,opt){const g=TW.geo(P.size),N=g.cells.length;KS.start(opt.nodes);
   if(P.phase==='setup'){
     // candidates: two cells away from the edge and from the centre, not next to each other
     const inner=[];for(let i=0;i<N;i++){const c=g.cells[i],dd=Math.max(Math.abs(c.q),Math.abs(c.r),Math.abs(c.q+c.r));if(dd>=1&&dd<=P.size-2&&!P.h[i])inner.push(i);}
@@ -608,14 +603,19 @@ function search(P,opt){const g=TW.geo(P.size),N=g.cells.length;KS.start(opt.time
     return {move:v>=0?'R':'W',score:Math.abs(v),depth:2,kind:'color'};}
   const S=fromPos({size:P.size,h:P.h,o:P.o,c:P.col[P.turn],passes:P.passes}),C=gen(S);
   if(C.length===1)return {move:'pass',score:C[0].s,depth:0,forced:true};
-  const r=KS[opt.algo](S,C,opt);
+  GN=g.cells;TELL=typeof aiBest==='function';const r=KS[opt.algo](S,C,opt);TELL=false;
   return {move:r.m<0?'pass':g.cells[r.m].name,score:r.s,depth:r.depth,nodes:KS.nodes()};}
 return {search,fromPos,gen,play,evalS,delta};
 }
 /*AIEND*/
-// Levels: Débutant, one move ahead with some randomness among the best; Moyen, two plies; Fort, four plies on the best
-// candidates (beam, common/ai.js). The hints use Fort.
-const LEVELS={debutant:{algo:'greedy',pick:6,temp:1.5},moyen:{algo:'beam',depth:2,widths:[12,8],time:2000},fort:{algo:'beam',depth:4,widths:[24,14,8,6],time:4000}};
+// Levels (named by the core: Niveau 0, 1, 2): one move ahead with some randomness among the best; two plies; four plies
+// on the best candidates (beam, common/ai.js). The hints use level 2. A level is its depth, never a time (main,
+// 16.11.2026): the former caps of 2 and 4 s were never reached (at most 0.07 s a move at level 2, side 11, on this Mac).
+const LEVELS={debutant:{algo:'greedy',pick:6,temp:1.5},moyen:{algo:'beam',depth:2,widths:[12,8]},fort:{algo:'beam',depth:4,widths:[24,14,8,6]}};
+// The engine: its version (a new scale, a new number) and its kind, under the level and in « Signaler un défaut » ·
+// levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
+const ENGINE={v:1,fr:"recherche en faisceau",en:"beam search",es:"búsqueda en haz"};
+const levelDesc=o=>o.algo==='greedy'?['lvd_g1r']:['lvd_beam',o.depth];
 const HINT={...LEVELS.fort};
 const aiPos=st=>({size:st.size,h:Array.from(st.h),o:Array.from(st.o),col:st.col.slice(),phase:st.phase,turn:st.turn,passes:st.passes});
 let pageAI=null;   // the search on the page itself, when no worker can be made
@@ -627,7 +627,9 @@ function evalInfo(r){const m=r.move;if(m==='R')return {k:'ai_tookRed'};if(m==='W
 
 // ---------- the interface with common/core.js ----------
 const sizeOpts=()=>TW.SIZES.map(n=>`<option value="${n}">${t('size_fmt',{n,c:3*n*(n-1)+1})}</option>`).join('');
-const GAME={id:'tumbleweed',size:'hexhex',codeTag:'TUMBLEWEED1',i18n:TW_I18N,
+// seatCol: a seat is named by its colour once chosen (Rouge, Blanc), « Joueur 1 / 2 » before
+const GAME={id:'tumbleweed',seatCol:s=>{if(!view)return null;const c=replay(view,view.moves,view.result).st.col[s];return c===TW.RED?'cRed':c===TW.WHITE?'cWhite':null;},
+  size:'hexhex',codeTag:'TUMBLEWEED1',i18n:TW_I18N,
   rules:g=>TW.rules(g),
   form:p=>{const s=TW.rules({size:$(p+'Size').value}).size;LS.set('tumbleweed-size',s);return {size:s};},
   replay:twReplay,
@@ -637,7 +639,7 @@ const GAME={id:'tumbleweed',size:'hexhex',codeTag:'TUMBLEWEED1',i18n:TW_I18N,
   playerCard,logNode,logText,
   applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeSize();s.innerHTML=sizeOpts();s.value=v;}},
   home:()=>{shown=null;drawBoard();},
-  levels:LEVELS,levelDefault:'moyen',hintLevel:HINT,
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
   aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||TumbleAI(TW)).search(aiPos(st),opt),
   evalInfo};
 for(const p of ['c','a','f','t'])if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('tumbleweed-size',+e.target.value);if(!view)GAME.home();});
