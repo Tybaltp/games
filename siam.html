@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Siam</title>
+<script src="common/theme.js?v=5"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=53">
+<style>
+/* Siam: palette « Savane » (light, dark), board, markers, players' cards; the shared layout is in common/games.css.
+   --act: the one colour of everything that is touched (chevrons, rings of the squares to move to, entry bars, exit slot,
+   ring of the animal in hand), --act-on under the finger, --halo round the chevrons (half-way between the two squares); --rim: the border round the board. The pieces keep their own colours (img/siam/gen.py). */
+:root{
+  --bg:#e6dccb;--panel:#f3eee4;--ink:#272219;--muted:#6b6152;--line:#d3c6b0;
+  --accent:#a0522d;--accent-ink:#ffffff;--danger:#b3261e;
+  --cell:#efe4cc;--cell2:#e7d9bc;--cell-e:#cbb892;--rim:#dccdb2;--rim-e:#c4b08a;--lab:#8a7656;
+  --ele:#d9ab3a;--ele-e:#6b4b10;--rhi:#b7c1c9;--rhi-e:#3d474f;--mk:#272219;--act:#0f5a63;--act-on:#083b42;--halo:#ebdfc4;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#191612;--panel:#231f19;--ink:#ece6da;--muted:#a39a8a;--line:#3a3329;
+  --accent:#e0915f;--accent-ink:#1f120a;--danger:#ef8579;
+  --cell:#3a3328;--cell2:#342d23;--cell-e:#574c3b;--rim:#26211a;--rim-e:#453c2e;--lab:#a3937a;
+  --ele:#d9ab3a;--ele-e:#f8e4a4;--rhi:#b7c1c9;--rhi-e:#fbfdfe;--mk:#f3ede0;--act:#74cdd0;--act-on:#b9eeee;--halo:#373026;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#191612;--panel:#231f19;--ink:#ece6da;--muted:#a39a8a;--line:#3a3329;
+  --accent:#e0915f;--accent-ink:#1f120a;--danger:#ef8579;
+  --cell:#3a3328;--cell2:#342d23;--cell-e:#574c3b;--rim:#26211a;--rim-e:#453c2e;--lab:#a3937a;
+  --ele:#d9ab3a;--ele-e:#f8e4a4;--rhi:#b7c1c9;--rhi-e:#fbfdfe;--mk:#f3ede0;--act:#74cdd0;--act-on:#b9eeee;--halo:#373026;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{--bp:0px;padding:0;background:transparent;border:0;border-radius:8px;overflow:hidden}
+.board .pt{cursor:pointer}
+/* the markers (family « Filet », maquettes/siam-marqueurs): thin strokes in the one action colour. Chevrons (> turns,
+   >> pushes), a ring on a square to move to, bars (entering), dotted slot (leaving), an open ring round the animal in
+   hand (its square tinted once a move is prepared); the last move drawn as a move prepared */
+.chev,.trail{fill:none;stroke:var(--act);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke-width .12s,stroke .12s}.trail{opacity:.45}
+.chevh{fill:none;stroke:var(--halo);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+@media (hover:hover){.arrow:hover .chev{stroke-width:4.8}}
+.arrow:active .chev{stroke:var(--act-on)}
+.tdot{fill:none;stroke:var(--act);stroke-width:3.2}
+.selS,.pendS{fill:none;stroke:var(--act);stroke-width:3.2;stroke-linecap:round}
+.pendF{fill:var(--act);opacity:.13}.trF{fill:var(--act);opacity:.09}.hovW{fill:var(--act);opacity:.08}
+.bar{fill:var(--act);opacity:.45;transition:opacity .12s}.bar.on{opacity:1}
+.slotF{fill:var(--act);opacity:0;transition:opacity .12s}.slotF.on{opacity:.14}
+.slotS{fill:none;stroke:var(--act);stroke-width:3.2;stroke-dasharray:.1 6.707;stroke-linecap:round}
+.lastD{fill:var(--mk);opacity:.4}
+.altC{fill:none;stroke:var(--mk);stroke-width:2.6;opacity:.55}
+.nope{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;opacity:.6}
+svg .coord{font-weight:500;opacity:.75}
+/* a marker that was not there at the last drawing fades in */
+@keyframes siamIn{from{opacity:0}}.mkin{animation:siamIn .16s ease-out}
+@media (prefers-reduced-motion:reduce){.mkin{animation:none}.chev,.bar,.slotF{transition:none}}
+/* players' cards: the camp, its animals in reserve as small pieces (dots when the drawings are not loaded) */
+.player .dot.art{width:auto;height:auto;border:0;border-radius:0;background:none;display:inline-flex;vertical-align:middle;margin-right:5px}
+.player svg.pm{display:block;flex:none;overflow:visible}
+.player .resv{display:flex;align-items:center;gap:1px;font-size:.74rem;color:var(--muted)}
+.player .resv .vide{fill:none;stroke:var(--muted);stroke-width:1;opacity:.4}
+.dot.cmp{width:16px;height:16px;border-radius:50%;box-sizing:border-box}
+.cmp.e{background:var(--ele);border:1.5px solid var(--ele-e)}.cmp.r{background:var(--rhi);border:1.5px solid var(--rhi-e)}
+.player .resv i{display:inline-block;width:10px;height:10px;margin-right:2px;border-radius:50%;box-sizing:border-box;border:1px dashed var(--muted)}
+.player .resv i.on.e{background:var(--ele);border:1px solid var(--ele-e)}.player .resv i.on.r{background:var(--rhi);border:1px solid var(--rhi-e)}
+ol.log li{align-items:center}
+ol.log .smm{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+ol.log .smm .tag{color:var(--muted);font-size:.72rem}
+.mini{display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.e{background:var(--ele);border:1px solid var(--ele-e)}.mini.r{background:var(--rhi);border:1px solid var(--rhi-e)}
+.notice.dirs .btns{flex-wrap:wrap;justify-content:center;row-gap:4px}
+@media (max-width:560px){.notice.dirs{height:auto;min-height:var(--barH);align-items:stretch}}
+</style>
+<style>
+/* accueil : ce qui est propre à Siam ; le reste dans common/accueil.css. Le fond : le plateau entier en cours de partie,
+   sur le fond de la page (première version rapide, à revoir) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/siam.svg);--accImgD:url(../img/accueil/siam-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#a0522d;--accTintD:#e0915f}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=4">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">games</a><span class="sep">/</span><a class="gname" id="crumbGame" href="siam.html"><b id="ttl" style="font-weight:inherit">Siam</b></a><span data-i18n="sub">peer to peer</span></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="si-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 700" role="img" aria-label="Siam board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/core.js?v=93"></script>
+<script src="common/codes.js?v=9"></script>
+<script src="common/ai.js?v=3"></script>
+<script src="img/siam/siam-art.js?v=2"></script>
+<script>
+// ===== Siam (Didier Dhorbait, Ferti, 2005) =====
+// Rules kept (from memory and public summaries; to be checked against the publisher's rules): a 5 × 5 board; three rocks
+// on b3, c3, d3; five elephants and five rhinoceroses off the board. The elephants start. Each animal faces a direction
+// (N, E, S, W). A turn, one action with one of one's animals:
+//  · enter on an empty edge square, facing any way .................................. « +a1N »
+//  · enter by pushing: on an occupied edge square, facing inwards (corner: either of the two) « +a1N »
+//  · move one square orthogonally to an empty square, facing any way .................. « a1-a2E »
+//  · push: move the way it faces onto an occupied square, without turning ............. « a1-a2N »
+//  · turn on the spot (a different direction) ........................................ « a1=E »
+//  · leave the board from an edge square (back to the reserve) ....................... « a1-x »
+// A push: on the unbroken row of pieces pushed (pusher included), F = animals facing the push, B = animals facing the
+// other way, R = rocks; animals facing sideways do not count. The push is possible if F − B ≥ 1 and F − B ≥ R. An animal
+// pushed off goes back to its camp's reserve. A rock pushed off ends the game: the camp of the animal nearest the rock,
+// behind it in the row, facing the push wins (not necessarily the pusher).
+function SiamEngine(){
+ const N=5,ELE=0,RHI=1,ROCK=2;
+ const DIRS={N:[0,1],E:[1,0],S:[0,-1],W:[-1,0]},OPP={N:'S',S:'N',E:'W',W:'E'};
+ const name=i=>String.fromCharCode(97+i%N)+(Math.floor(i/N)+1);
+ function parse(s){const m=/^([a-e])([1-5])$/.exec(s);return m?m[1].charCodeAt(0)-97+N*(+m[2]-1):-1;}
+ const xy=i=>[i%N,Math.floor(i/N)],at=(x,y)=>x<0||y<0||x>=N||y>=N?-1:x+N*y;
+ const onEdge=i=>{const[x,y]=xy(i);return x===0||y===0||x===N-1||y===N-1;};
+ // the directions entering the board from the edge square i (two for a corner)
+ function inward(i){const[x,y]=xy(i),out=[];if(y===0)out.push('N');if(y===N-1)out.push('S');if(x===0)out.push('E');if(x===N-1)out.push('W');return out;}
+ function rules(){return{};}
+ // st: p (piece on each square: null, {t:ROCK}, {t:ELE|RHI,d}), res[seat] (animals in reserve), turn (seat), col[seat]
+ function init(){const p=new Array(N*N).fill(null);[parse('b3'),parse('c3'),parse('d3')].forEach(i=>p[i]={t:ROCK});
+  return{p,res:[5,5],turn:0,col:[ELE,RHI],n:0};}
+ // c1 and c5 (the marked squares): no animal enters on them during each player's first two moves (Thibault, 15.11 and 16.11.2026)
+ const MARKED=[2,22],OPENING=4,marked=(st,i)=>(st.n||0)<OPENING&&MARKED.includes(i);
+ const toMove=st=>st.col[st.turn];
+ // the row of pieces from the square start in direction d
+ function pushLine(st,start,d){const[dx,dy]=DIRS[d],line=[];let[x,y]=xy(start);
+  while(true){const i=at(x,y);if(i<0||!st.p[i])break;line.push(i);x+=dx;y+=dy;}
+  return line;}
+ // the push (decision of Thibault, 15.11.2026): from the pusher along the row, each animal counts +1 facing the push, −1
+ // facing against it, 0 sideways, whatever its camp; a rock −0.99; every partial sum must stay above 0 (in hundredths)
+ function strength(st,line,d,extra){let s=extra?100:0;
+  for(const i of line){const q=st.p[i];s+=q.t===ROCK?-99:q.d===d?100:q.d===OPP[d]?-100:0;if(s<=0)return false;}
+  return true;}
+ // plays the push (the pusher is already in line[0], or enters on line[0]); returns {out, winner}
+ function doPush(st,line,d,entering){const[dx,dy]=DIRS[d];let out=null,winner=null;
+  const last=line[line.length-1],[lx,ly]=xy(last);
+  if(at(lx+dx,ly+dy)<0){out=st.p[last];
+   if(out.t===ROCK){ // the winner: the animal nearest the rock, behind it, facing d
+    const chain=line.slice(0,-1).reverse().map(i=>st.p[i]);if(entering)chain.push(entering);
+    const w=chain.find(q=>q.t!==ROCK&&q.d===d);winner=w?w.t:null;}
+   else st.res[st.col.indexOf(out.t)]++;}
+  for(let k=line.length-1;k>=0;k--){const i=line[k],[x,y]=xy(i),j=at(x+dx,y+dy);if(j>=0)st.p[j]=st.p[i];st.p[i]=null;}
+  if(entering)st.p[line[0]]=entering;
+  return{out,winner};}
+ // a code read: a function playing the move on st, or null if it is illegal
+ function plan(st,code){const c=toMove(st);let m;
+  if((m=/^\+([a-e][1-5])([NESW])$/.exec(code))){const i=parse(m[1]),d=m[2];
+   if(!st.res[st.turn]||!onEdge(i)||marked(st,i))return null;
+   if(!st.p[i])return()=>{st.p[i]={t:c,d};st.res[st.turn]--;return{};};
+   if(!inward(i).includes(d))return null;
+   const line=pushLine(st,i,d);if(!strength(st,line,d,true))return null;
+   return()=>{st.res[st.turn]--;return doPush(st,line,d,{t:c,d});};}
+  if((m=/^([a-e][1-5])=([NESW])$/.exec(code))){const i=parse(m[1]),q=st.p[i];
+   if(!q||q.t!==c||q.d===m[2])return null;return()=>{q.d=m[2];return{};};}
+  if((m=/^([a-e][1-5])-x$/.exec(code))){const i=parse(m[1]),q=st.p[i];
+   if(!q||q.t!==c||!onEdge(i))return null;return()=>{st.p[i]=null;st.res[st.turn]++;return{};};}
+  if((m=/^([a-e][1-5])-([a-e][1-5])([NESW])$/.exec(code))){const f=parse(m[1]),t=parse(m[2]),d2=m[3],q=st.p[f];
+   if(!q||q.t!==c)return null;const[fx,fy]=xy(f),[tx,ty]=xy(t);
+   const d=Object.keys(DIRS).find(k=>DIRS[k][0]===tx-fx&&DIRS[k][1]===ty-fy);if(!d)return null;
+   if(!st.p[t])return()=>{st.p[t]={t:c,d:d2};st.p[f]=null;return{};};
+   if(q.d!==d||d2!==d)return null;
+   const line=pushLine(st,f,d);if(!strength(st,line,d,false))return null;
+   return()=>doPush(st,line,d,null);}
+  return null;}
+ function legal(st,code){if(typeof code!=='string')return null;code=code.trim();
+  const k=code.replace(/^(\+?)([A-Ea-e])/,(s,a,b)=>a+b.toLowerCase()).replace(/[nesw]$/,s=>s.toUpperCase()).replace(/O$/,'W');
+  return plan(st,k)?k:null;}
+ function clone(st){return{p:st.p.map(q=>q&&{...q}),res:st.res.slice(),turn:st.turn,col:st.col,n:st.n||0};}
+ function legalMoves(st){const out=[],c=toMove(st),D='NESW';
+  for(let i=0;i<N*N;i++){
+   if(onEdge(i))for(const d of D)if(plan(st,'+'+name(i)+d))out.push('+'+name(i)+d);
+   const q=st.p[i];if(!q||q.t!==c)continue;
+   for(const d of D)if(plan(st,name(i)+'='+d))out.push(name(i)+'='+d);
+   if(onEdge(i))out.push(name(i)+'-x');
+   const[x,y]=xy(i);for(const k of D){const j=at(x+DIRS[k][0],y+DIRS[k][1]);if(j<0)continue;
+    for(const d of D)if(plan(st,name(i)+'-'+name(j)+d))out.push(name(i)+'-'+name(j)+d);}}
+  return out;}
+ // what a code does: {kind:'enter'|'turn'|'exit'|'move', f, t, d}
+ function info(code){let m;
+  if((m=/^\+(..)(.)$/.exec(code)))return{kind:'enter',f:-1,t:parse(m[1]),d:m[2]};
+  if((m=/^(..)=(.)$/.exec(code)))return{kind:'turn',f:parse(m[1]),t:parse(m[1]),d:m[2]};
+  if((m=/^(..)-x$/.exec(code)))return{kind:'exit',f:parse(m[1]),t:-1,d:''};
+  m=/^(..)-(..)(.)$/.exec(code);return{kind:'move',f:parse(m[1]),t:parse(m[2]),d:m[3]};}
+ // {st, log:[{p (seat),s,code,c,kind,f,t,d,push,out}], last, over:null|{w,why}}
+ function replay(r,moves){const st=init(),log=[];let last=null,over=null;
+  for(const mv of moves||[]){if(over)break;const code=legal(st,mv);
+   if(code===null){over={w:-1,why:'w_bad'};break;}
+   const s=st.turn,c=toMove(st),inf=info(code),occ=inf.t>=0&&!!st.p[inf.t]&&inf.kind!=='turn',res=plan(st,code)();
+   const e={p:s,s,code,c,...inf,push:occ,out:res.out?res.out.t:-1};log.push(e);last=e;
+   if(res.out&&res.out.t===ROCK)over={w:st.col.indexOf(res.winner),why:'w_rock'};
+   st.turn=1-st.turn;st.n=(st.n||0)+1;}
+  return{st,log,last,over};}
+ // sig: a position for the repetition (pieces with their direction, reserves, side to move)
+ const sig=st=>st.p.map(q=>!q?'.':q.t===ROCK?'r':(q.t===ELE?'e':'h')+q.d).join('')+'|'+st.res.join(',')+'|'+st.turn;
+ return{N,ELE,RHI,ROCK,DIRS,OPP,MARKED,marked,sig,name,parse,xy,at,onEdge,inward,rules,init,toMove,plan,legal,legalMoves,info,pushLine,strength,replay,clone};
+}
+const SM=SiamEngine();
+
+// ===== Siam: the page's side of common/core.js =====
+const SM_I18N={fr:{
+ title:"Siam",lede:"Éléphants contre rhinocéros : poussez un rocher hors du plateau.",by:"Un jeu de Didier Dhorbait.",
+ needConfirm:"Confirmer chaque coup",
+ camp0:"Éléphants",camp1:"Rhinocéros",an0:"éléphant",an1:"rhinocéros",resv:"{n} en réserve",
+ dN:"↑",dE:"→",dS:"↓",dW:"←",dNl:"Nord",dEl:"Est",dSl:"Sud",dWl:"Ouest",
+ enterAt:"Entrer en {t}",exitT:"Sortir cet animal du plateau (il retourne en réserve)",turnT:"Tourner vers le {d}",pushT:"Pousser vers le {d}",
+ st_play:"À vous ({camp}) : choisissez un animal, ou une case du bord pour entrer.",st_playN:"{name} ({c}) : choisissez un animal, ou une case du bord pour entrer.",
+ st_play0:"À vous ({camp}) : choisissez un animal.",st_playN0:"{name} ({c}) : choisissez un animal.",
+ st_sel:"Avancez (anneaux), tournez (>) ou poussez (>>).",st_selX:" Ou sortez (pointillé).",
+ st_turnC:"Au trait : {name} ({c}).",
+ lvd_g1r:"un coup d'avance, au hasard parmi les meilleurs",lvd_beam:"{n} coups d'avance, sur les meilleurs candidats",
+ p_dir:"{m} ; choisissez l'orientation (chevrons), puis confirmez.",p_mv:"{m}.",confirm1:"Confirmer",
+ p_push:"Poussée essayée, {m} : confirmez ou réinitialisez.",
+ d_enter:"entre en {t}, {d}",d_enterP:"entre en {t} en poussant, {d}",d_turn:"{f} tourne : {d}",d_exit:"{f} sort",d_move:"{f} → {t}, {d}",d_push:"{f} pousse vers {t}",
+ l_out:"sort {x}",w_rock:"un rocher est sorti",
+ boardLbl:"Plateau de Siam",
+ rules:`<summary>Règles en bref</summary><ul>
+ <li><b>Matériel</b> : un plateau de 5 × 5 cases, trois rochers au centre (b3, c3, d3), cinq éléphants et cinq rhinocéros hors du plateau. Chaque animal regarde dans une direction (sa pointe). Les éléphants commencent.</li>
+ <li><b>Un tour</b>, une seule action avec un de ses animaux : <i>entrer</i> sur une case libre du bord, orientation au choix (pendant les deux premiers coups de chaque joueur, pas sur c1 ni c5) ; <i>avancer</i> d'une case vers une case libre, orientation au choix ; <i>tourner</i> sur place ; <i>sortir</i> du plateau depuis une case du bord (il revient en réserve) ; <i>pousser</i>.</li>
+ <li><b>Pousser</b> : un animal avance dans la direction où il regarde sur une case occupée, ou entre sur une case du bord occupée en regardant vers l'intérieur, et pousse toute la file d'une case. Le long de la file, en partant de l'animal qui pousse, chaque animal compte +1 s'il regarde dans le sens de la poussée, −1 s'il regarde en sens contraire, 0 de côté, quel que soit son camp ; un rocher compte −0,99. La poussée passe si chaque somme partielle reste au-dessus de 0. Un animal poussé hors du plateau retourne dans sa réserve.</li>
+ <li><b>Victoire</b> : un rocher poussé hors du plateau termine la partie. Gagne le camp de l'animal le plus proche du rocher, derrière lui dans la file, qui regarde dans le sens de la poussée, même si ce n'est pas lui qui a poussé.</li>
+ <li><b>Répétition</b> : la troisième fois qu'une même position revient (pièces, réserves et trait), chaque joueur peut proposer la nulle ; la quatrième fois, la partie est nulle.</li></ul>
+ <p class="hint" style="margin-top:.6em">Siam — Didier Dhorbait (Ferti, 2005).</p>`
+},en:{
+ title:"Siam",lede:"Elephants against rhinos: push a rock off the board.",by:"A game by Didier Dhorbait.",
+ needConfirm:"Confirm each move",
+ camp0:"Elephants",camp1:"Rhinoceroses",an0:"elephant",an1:"rhino",resv:"{n} in reserve",
+ dN:"↑",dE:"→",dS:"↓",dW:"←",dNl:"North",dEl:"East",dSl:"South",dWl:"West",
+ enterAt:"Enter on {t}",exitT:"Take this animal off the board (back to the reserve)",turnT:"Turn {d}",pushT:"Push {d}",
+ st_play:"Your move ({camp}): choose an animal, or an edge square to enter.",st_playN:"{name} ({c}): choose an animal, or an edge square to enter.",
+ st_play0:"Your move ({camp}): choose an animal.",st_playN0:"{name} ({c}): choose an animal.",
+ st_sel:"Move (rings), turn (>) or push (>>).",st_selX:" Or leave (dotted slot).",
+ st_turnC:"To move: {name} ({c}).",
+ lvd_g1r:"one move ahead, at random among the best",lvd_beam:"{n} moves ahead, on the best candidates",
+ p_dir:"{m}; choose the direction (chevrons), then confirm.",p_mv:"{m}.",confirm1:"Confirm",
+ p_push:"Push tried, {m}: confirm or reset.",
+ d_enter:"enters on {t}, {d}",d_enterP:"enters on {t} pushing, {d}",d_turn:"{f} turns: {d}",d_exit:"{f} leaves",d_move:"{f} → {t}, {d}",d_push:"{f} pushes towards {t}",
+ l_out:"{x} off",w_rock:"a rock was pushed off",
+ boardLbl:"Siam board",
+ rules:`<summary>Rules in brief</summary><ul>
+ <li><b>Material</b>: a board of 5 × 5 squares, three rocks in the middle (b3, c3, d3), five elephants and five rhinoceroses off the board. Each animal faces a direction (its point). The elephants start.</li>
+ <li><b>A turn</b>, a single action with one of your animals: <i>enter</i> on a free edge square, facing any way (not on c1 or c5 during each player's first two moves); <i>move</i> one square to a free square, facing any way; <i>turn</i> on the spot; <i>leave</i> the board from an edge square (back to the reserve); <i>push</i>.</li>
+ <li><b>Pushing</b>: an animal moves the way it faces onto an occupied square, or enters on an occupied edge square facing inwards, and pushes the whole row one square. Along the row, starting from the pusher, each animal counts +1 if it faces the push, −1 if it faces the other way, 0 sideways, whatever its camp; a rock counts −0.99. The push goes through if every partial sum stays above 0. An animal pushed off the board goes back to its reserve.</li>
+ <li><b>Winning</b>: a rock pushed off the board ends the game. The camp of the animal nearest the rock, behind it in the row, facing the push wins, even if it is not the one that pushed.</li>
+ <li><b>Repetition</b>: the third time the same position comes back (pieces, reserves and side to move), each player may offer a draw; the fourth time, the game is drawn.</li></ul>
+ <p class="hint" style="margin-top:.6em">Siam — Didier Dhorbait (Ferti, 2005).</p>`
+},es:{
+ title:"Siam",lede:"Elefantes contra rinocerontes: empuja una roca fuera del tablero.",by:"Un juego de Didier Dhorbait.",
+ needConfirm:"Confirmar cada jugada",
+ camp0:"Elefantes",camp1:"Rinocerontes",an0:"elefante",an1:"rinoceronte",resv:"{n} en reserva",
+ dN:"↑",dE:"→",dS:"↓",dW:"←",dNl:"Norte",dEl:"Este",dSl:"Sur",dWl:"Oeste",
+ enterAt:"Entrar en {t}",exitT:"Sacar este animal del tablero (vuelve a la reserva)",turnT:"Girar hacia el {d}",pushT:"Empujar hacia el {d}",
+ st_play:"Te toca ({camp}): elige un animal, o una casilla del borde para entrar.",st_playN:"{name} ({c}): elige un animal, o una casilla del borde para entrar.",
+ st_play0:"Te toca ({camp}): elige un animal.",st_playN0:"{name} ({c}): elige un animal.",
+ st_sel:"Avanza (anillos), gira (>) o empuja (>>).",st_selX:" O sal (hueco punteado).",
+ st_turnC:"Turno: {name} ({c}).",
+ lvd_g1r:"una jugada de antelación, al azar entre las mejores",lvd_beam:"{n} jugadas de antelación, sobre las mejores candidatas",
+ p_dir:"{m}; elige la orientación (cheurones) y luego confirma.",p_mv:"{m}.",confirm1:"Confirmar",
+ p_push:"Empuje probado, {m}: confirma o reinicia.",
+ d_enter:"entra en {t}, {d}",d_enterP:"entra en {t} empujando, {d}",d_turn:"{f} gira: {d}",d_exit:"{f} sale",d_move:"{f} → {t}, {d}",d_push:"{f} empuja hacia {t}",
+ l_out:"sale {x}",w_rock:"ha salido una roca",
+ boardLbl:"Tablero de Siam",
+ rules:`<summary>Reglas en breve</summary><ul>
+ <li><b>Material</b>: un tablero de 5 × 5 casillas, tres rocas en el centro (b3, c3, d3), cinco elefantes y cinco rinocerontes fuera del tablero. Cada animal mira en una dirección (su punta). Empiezan los elefantes.</li>
+ <li><b>Un turno</b>, una sola acción con uno de tus animales: <i>entrar</i> en una casilla libre del borde, con la orientación que quieras (durante las dos primeras jugadas de cada jugador, ni en c1 ni en c5); <i>avanzar</i> una casilla hasta una casilla libre, con la orientación que quieras; <i>girar</i> en el sitio; <i>salir</i> del tablero desde una casilla del borde (vuelve a la reserva); <i>empujar</i>.</li>
+ <li><b>Empujar</b>: un animal avanza en la dirección en que mira hacia una casilla ocupada, o entra en una casilla ocupada del borde mirando hacia el interior, y empuja toda la fila una casilla. A lo largo de la fila, empezando por el animal que empuja, cada animal cuenta +1 si mira en el sentido del empuje, −1 si mira en sentido contrario, 0 de lado, sea cual sea su bando; una roca cuenta −0,99. El empuje pasa si cada suma parcial se mantiene por encima de 0. Un animal empujado fuera del tablero vuelve a su reserva.</li>
+ <li><b>Victoria</b>: una roca empujada fuera del tablero termina la partida. Gana el bando del animal más cercano a la roca, detrás de ella en la fila, que mira en el sentido del empuje, aunque no sea él quien ha empujado.</li>
+ <li><b>Repetición</b>: la tercera vez que vuelve la misma posición (piezas, reservas y turno), cada jugador puede proponer tablas; la cuarta vez, la partida es tablas.</li></ul>
+ <p class="hint" style="margin-top:.6em">Siam — Didier Dhorbait (Ferti, 2005).</p>`
+}};
+const CAMP=c=>t('camp'+c),CK=c=>c===SM.ELE?'e':'r',DL=d=>t('d'+d+'l').toLowerCase(),NM=SM.name;
+function describe(mv,st){const c=String(mv),e=SM.info(c);
+  if(e.kind==='enter')return t(st.p[e.t]?'d_enterP':'d_enter',{t:NM(e.t),d:DL(e.d)});
+  if(e.kind==='turn')return t('d_turn',{f:NM(e.f),d:DL(e.d)});
+  if(e.kind==='exit')return t('d_exit',{f:NM(e.f)});
+  return st.p[e.t]?t('d_push',{f:NM(e.f),t:NM(e.t)}):t('d_move',{f:NM(e.f),t:NM(e.t),d:DL(e.d)});}
+function logNode(e){const s=document.createElement('span');s.className='smm';const ar=d=>t('d'+d);
+  let h=`<span class="mini ${CK(e.c)}"></span>`;
+  h+=e.kind==='enter'?'+'+NM(e.t)+ar(e.d):e.kind==='turn'?NM(e.f)+' ⟳'+ar(e.d):e.kind==='exit'?NM(e.f)+' ⤴':NM(e.f)+'→'+NM(e.t)+(e.push?'':ar(e.d));
+  if(e.push)h+=` <span class="tag">⇢</span>`;
+  if(e.out>=0)h+=` <span class="tag">${t('l_out',{x:e.out===SM.ROCK?'▲':`<span class="mini ${CK(e.out)}"></span>`})}</span>`;
+  s.innerHTML=h;return s;}
+function logText(e){return e.code;}
+
+// ---------- the move being prepared ----------
+// ui.f: the animal in hand (-1), ui.pending: the code of the move prepared (core's Confirm), shown played on the board.
+// Everything is done on the board (Thibault, 17.11.2026): no button to enter or to leave. Changes of mind are free, except
+// after a push tried: the board is locked then, the pusher touched again (or Confirm) plays it, any other click drops it.
+const newUi=()=>({f:-1,pending:null,hover:-1});
+const prepared=()=>ui.f>=0||!!ui.pending;
+function clearPrep(){ui.f=-1;ui.pending=null;}
+function cancelPrep(){clearPrep();ui.hover=-1;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null,lmCache={key:'',list:[]};
+function moves(st){const k=JSON.stringify(st.p)+st.turn+st.res;if(lmCache.key!==k)lmCache={key:k,list:SM.legalMoves(st)};return lmCache.list;}
+// a push: a move or an entry onto an occupied square (on the position before the move)
+const isPush=(st,code)=>{const e=SM.info(code);return (e.kind==='enter'||e.kind==='move')&&!!st.p[e.t];};
+const lockedOn=st=>!!ui.pending&&!!SM.legal(st,ui.pending)&&isPush(st,ui.pending);
+// the sides of the board an edge square touches
+const outward=i=>{const[x,y]=SM.xy(i),o=[];if(y===0)o.push('S');if(y===4)o.push('N');if(x===0)o.push('W');if(x===4)o.push('E');return o;};
+// what a move displaces: [{from (square, −1: the reserve), to (square, −1: off the board), d (its new direction), dir (the
+// way it leaves), side (the side it enters from), exit (it leaves by itself), t (the camp entering)}]
+function effects(st,code){const e=SM.info(code),out=[];
+  const shift=(line,d)=>{for(const i of line){const[x,y]=SM.xy(i);out.push({from:i,to:SM.at(x+SM.DIRS[d][0],y+SM.DIRS[d][1]),dir:d});}};
+  if(e.kind==='turn')out.push({from:e.f,to:e.f,d:e.d});
+  else if(e.kind==='exit')out.push({from:e.f,to:-1,dir:outward(e.f)[0],exit:true});
+  else if(e.kind==='enter'){const occ=!!st.p[e.t],o=outward(e.t);if(occ)shift(SM.pushLine(st,e.t,e.d),e.d);
+    out.push({from:-1,to:e.t,d:e.d,t:SM.toMove(st),side:occ||o.includes(SM.OPP[e.d])?SM.OPP[e.d]:o[0]});}
+  else if(st.p[e.t])shift(SM.pushLine(st,e.f,e.d),e.d);else out.push({from:e.f,to:e.t,d:e.d});
+  return out;}
+function smBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!(mine&&live)&&!ui.pending)ui.f=-1;   // not my turn (or looking back): nothing in hand
+  if(mine&&live&&ui.f>=0&&!(ms.p[ui.f]&&ms.p[ui.f].t===SM.toMove(ms)))clearPrep();
+  if(mine&&live&&ui.pending&&!SM.legal(ms,ui.pending))clearPrep();
+  shown={d,ms,mine:mine&&live};drawBoard();return {};}
+function smTurnStatus({r,idle,RST}){const st=r.st,S=solo(),c=SM.toMove(st),me=seatName(st.turn);
+  if(ui.f>=0){status(soloWho(st.turn,t('st_sel')+(moves(st).includes(NM(ui.f)+'-x')?t('st_selX'):'')),'turn',[RST]);return;}
+  const k=st.res[st.turn]&&moves(st).some(m=>m[0]==='+')?'':'0';   // 0: nothing to bring in
+  status(S?tN('st_playN'+k,{name:me,c:CAMP(c)}):t('st_play'+k,{camp:CAMP(c)}),'turn',idle);}
+function smWaitStatus({r}){status(tN('st_turnC',{name:seatName(r.st.turn),c:CAMP(SM.toMove(r.st))}));return true;}
+// the bar of a move prepared: a push tried says so (the core's « click again » covers the other moves: GAME.again)
+function pendText(mv,st){const c=String(mv),e=SM.info(c),free=(e.kind==='enter'||e.kind==='move')&&!st.p[e.t];
+  return [isPush(st,c)?t('p_push',{m:describe(mv,st)}):free?t('p_dir',{m:describe(mv,st),d:DL(e.d)}):t('p_mv',{m:describe(mv,st)}),t('confirm1')];}
+function pendBtns(){return [];}   // the directions: the chevrons on the board
+// a small piece in a player's card: the real one (its point up in the reserve); empty: its outline, dotted
+function miniPiece(par,t0,full,ang,R){const p=SIAM_ART.pointe,l=R*(1+p)+5,w=2*R+5,up=ang===270;
+  const s=el('svg',{class:'pm',viewBox:up?`${-w/2} ${-(R*p+2.5)} ${w} ${l}`:`${-w/2} ${-w/2} ${l} ${w}`,width:up?w:l,height:up?l:w,'aria-hidden':'true'},par);
+  if(full)siamSprite(s,KN(t0),R,null,true).set({x:0,y:0,ang,flip:1});
+  else{const a=ang*Math.PI/180,u=Math.acos(1/p),q=(v,k)=>`${(k*Math.cos(a+v)).toFixed(2)} ${(k*Math.sin(a+v)).toFixed(2)}`;
+    el('path',{class:'vide',d:`M ${q(-u,R)} L ${q(0,R*p)} L ${q(u,R)} A ${R} ${R} 0 1 1 ${q(-u,R)} z`},s);}
+  return s;}
+// the camp beside a player's name: its medal without the point (not to be taken for the animals in reserve), a little larger
+function campMark(par,t0,R){const w=2*R+4,pc=SIAM_ART.pieces[KN(t0)],k=pc[2];
+  const s=el('svg',{class:'pm',viewBox:`${-w/2} ${-w/2} ${w} ${w}`,width:w,height:w,'aria-hidden':'true'},par);
+  pc[2]='rond';try{siamSprite(s,KN(t0),R,null,true).set({x:0,y:0,ang:0,flip:1});}finally{pc[2]=k;}return s;}
+// the reserve follows the move prepared (an entry tried takes a small piece away)
+function playerCard(elx,p,d){let st=d.st;const col=st.col[p],dot=elx.querySelector&&elx.querySelector('.dot');
+  if(shown&&shown.mine&&d===shown.d){const code=hintOn()?String(hintMv):ui.pending;if(code&&SM.legal(shown.ms,code)){st=SM.clone(shown.ms);SM.plan(st,code)();}}
+  const x=document.createElement('div');x.className='resv';x.title=t('resv',{n:st.res[p]});
+  if(!ART){if(dot){dot.className='dot cmp '+CK(col);dot.title=CAMP(col);}
+    x.innerHTML=[0,1,2,3,4].map(k=>`<i class="${k<st.res[p]?'on '+CK(col):''}"></i>`).join('');elx.appendChild(x);return;}
+  if(dot){dot.className='dot art';dot.title=CAMP(col);campMark(dot,col,11.5);}
+  for(let k=0;k<5;k++)miniPiece(x,col,k<st.res[p],270,9);elx.appendChild(x);}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+
+// ---------- input ----------
+// a click elsewhere while a push tried locks the board: the push is dropped, and nothing else is played (Thibault, 17.11.2026)
+function dropPush(){PA.hit=true;cancelPrep();}
+// the move prepared touched again: played (the core's second click, GAME.again; the fallback keeps the same guard)
+function again(){if(againOn()){pendAgain();return;}PA.hit=true;if(!ui.pending||sending||Date.now()-PA.t<PA_GAP)return;send(ui.pending);}
+const myTurnSt=()=>{if(!view||navAt!==null)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;};
+// A chevron: the move it stands for, prepared (« Confirm each move ») or played at once
+function onArrow(code){const st=myTurnSt();if(!st)return;if(lockedOn(st)){dropPush();return;}dropHint();
+  if(code==='back'){ui.pending=null;renderGame();return;}   // a turn prepared, taken back
+  if(!SM.legal(st,code))return;if(SM.info(code).kind==='enter')ui.f=-1;
+  if(!confirmOn()){clearPrep();send(code);return;}ui.pending=code;renderGame();}
+// The dotted slot in the border: the animal in hand leaves the board
+function onExit(code){const st=myTurnSt();if(!st)return;if(lockedOn(st)){dropPush();return;}if(ui.pending===code){again();return;}dropHint();
+  if(!SM.legal(st,code))return;if(!confirmOn()){clearPrep();send(code);return;}ui.pending=code;renderGame();}
+// A bar in the border (or its free edge square, see onCell): an animal of the reserve is put there, facing inwards from
+// the side touched; its direction is free, so it waits there for its chevrons or a second click
+function onEntry(i,d){const st=myTurnSt();if(!st)return;if(lockedOn(st)){dropPush();return;}const code='+'+NM(i)+d;if(!moves(st).includes(code))return;
+  if(ui.pending===code){again();return;}dropHint();ui.f=-1;ui.pending=code;renderGame();}
+// Nothing in hand: one of my animals takes it in hand; a free edge square (with animals in reserve) brings one in there.
+// In hand: a ringed square moves it there provisionally, facing the way it moved. The provisional animal touched again:
+// played. Another animal, another square, another chevron: free, except after a push tried.
+function onCell(i){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!prepared()){anaAltGo(ac);return;}
+  const st=myTurnSt();if(!st)return;const c=SM.toMove(st),L=moves(st),p=ui.pending&&SM.legal(st,ui.pending)?ui.pending:null,inf=p?SM.info(p):null,q=st.p[i];
+  if(p&&isPush(st,p)){if(i===inf.t)again();else dropPush();return;}             // a push tried: played, or dropped
+  if(p&&i===(inf.kind==='turn'?inf.f:inf.t)){again();return;}                  // the animal prepared, touched again: played
+  dropHint();
+  if(q&&q.t===c){if(i!==ui.f){ui.f=i;ui.pending=null;}else if(p)ui.pending=null;else ui.f=-1;renderGame();return;}
+  if(ui.f>=0){const[a,b]=SM.xy(ui.f),[x,y]=SM.xy(i),d=DK.find(k=>SM.DIRS[k][0]===x-a&&SM.DIRS[k][1]===y-b),code=d?NM(ui.f)+'-'+NM(i)+d:'';
+    if(d&&!q&&L.includes(code)){ui.pending=code;renderGame();return;}
+    if(!p){ui.f=-1;renderGame();}return;}
+  if(!q&&SM.onEdge(i)){const d=SM.inward(i).find(k=>L.includes('+'+NM(i)+k));if(d){ui.pending='+'+NM(i)+d;renderGame();}}}
+$('needConfirm').checked=LS.get('siam-confirm',true)!==false;
+$('needConfirm').onchange=e=>LS.set('siam-confirm',e.target.checked);
+$('svg').addEventListener('click',e=>{const f=s=>e.target.closest&&e.target.closest(s);let g;
+  if((g=f('[data-a]')))onArrow(g.dataset.a);else if((g=f('[data-x]')))onExit(g.dataset.x);
+  else if((g=f('[data-e]'))){const[i,d]=g.dataset.e.split(':');onEntry(+i,d);}
+  else if((g=f('[data-i]')))onCell(+g.dataset.i);
+  else if(shown&&shown.mine&&lockedOn(shown.ms))dropPush();});
+// under the mouse: a square (or the strip of border by it: d, the way in from there), or the slot to leave (x)
+function hoverAt(i,d,x){if(i===ui.hover&&d===ui.hovD&&x===ui.hovX)return;ui.hover=i;ui.hovD=d;ui.hovX=x;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const g=e.target.closest&&e.target.closest('[data-i],[data-e],[data-x]'),a=g&&g.dataset.e!==undefined?g.dataset.e.split(':'):null;
+    hoverAt(!g?-1:a?+a[0]:g.dataset.i!==undefined?+g.dataset.i:-1,a?a[1]:null,!!(g&&g.dataset.x));});
+  $('svg').addEventListener('pointerleave',()=>hoverAt(-1,null,false));}
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown)return out;
+  for(const c of anaAlts()){const e=SM.info(c);const i=e.t>=0?e.t:e.f;if(i>=0)out.set(i,c);}return out;}
+// stepping through a game (the bar under the board, the list of moves, the arrow keys) never animates: the next drawing
+// of the board places the pieces at once
+let navStep=false;
+{const mark=()=>{navStep=true;setTimeout(()=>{navStep=false;},0);};
+  for(const id of ['nav','log'])if($(id))$(id).addEventListener('click',mark,true);
+  document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))mark();},true);}
+
+// ---------- drawing ----------
+const NS='http://www.w3.org/2000/svg',CS=100;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+// MG: the border all round the board: the entries (a bar by each free edge square, a double chevron where an animal
+// enters pushing) and the way out (the dotted slot); XD: how far out the slot is
+const MG=62,XD=36;
+const PX=i=>MG+(i%5)*CS+CS/2,PY=i=>MG+(4-Math.floor(i/5))*CS+CS/2,DV={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]},ANG={E:0,S:90,W:180,N:270},FLIP={E:1,N:1,W:-1,S:-1},DK=['N','E','S','W'];
+// the pieces drawn (img/siam/siam-art.js, written by img/siam/gen.py): an animal engraved in its disc, its point and its
+// dark nose showing where it faces (ART false: the drawing file is not loaded, as in the regression's page, which keeps
+// only common/ scripts: a board without pieces, nothing animated)
+const ART=typeof siamSprite==='function',KN=t0=>t0===SM.ELE?'elephant':t0===SM.RHI?'rhino':'rocher',RA=34,RR=37;
+// --- the pieces on screen: kept from one drawing to the next, so that they slide, turn, come in and go out ---
+// DUR: a move prepared or taken back; DUR2: a move played elsewhere (the opponent, the computer). No animation when the
+// device asks for less motion, nor when stepping through the game.
+const DUR=260,DUR2=420,LESS=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+let gB=null,gU,gP,gHv,gH,gO,sprites=[],raf=0,fbT=0,SPR={key:'',st:null,len:-1,live:false,code:null};
+function layers(svg){if(gB&&gB.parentNode===svg)return;svg.textContent='';gB=el('g',{},svg);gU=el('g',{'pointer-events':'none'},svg);gP=el('g',{'pointer-events':'none'},svg);
+  gHv=el('g',{id:'hov','pointer-events':'none'},svg);gH=el('g',{fill:'transparent'},svg);gO=el('g',{},svg);sprites=[];SPR={key:'',st:null,len:-1,live:false,code:null};}
+const spot=(cell,d,k)=>({x:PX(cell),y:PY(cell),ang:k==='rocher'?0:ANG[d],flip:k==='rocher'?1:FLIP[d],op:1,sc:1});
+// off the board, in the border, smaller: where a piece comes in from, where it goes out to
+const off=(cell,dir,op,dist,sc)=>({x:PX(cell)+DV[dir][0]*(CS/2+(dist||MG/2)),y:PY(cell)+DV[dir][1]*(CS/2+(dist||MG/2)),op,sc:sc||.6});
+function mkSprite(k,d,cell){return {k,d,cell,pz:siamSprite(gP,k,k==='rocher'?RR:RA),cur:null,goal:null,anim:null,dead:false,temp:false};}
+function snap(sp,s){sp.cur={...s};sp.goal=s;sp.anim=null;sp.pz.set(sp.cur);}
+const sameSpot=(a,b)=>a.x===b.x&&a.y===b.y&&a.op===b.op&&a.sc===b.sc&&a.flip===b.flip&&((a.ang-b.ang)%360+360)%360===0;
+function drop(sp){sp.pz.el.remove();sprites=sprites.filter(x=>x!==sp);}
+function glide(sp,s,dur){if(!sp.cur||LESS||!dur){snap(sp,s);if(sp.dead)drop(sp);return;}if(sp.goal&&sameSpot(sp.goal,s))return;sp.goal=s;
+  const from={...sp.cur},da=(((s.ang-from.ang)%360)+540)%360-180;sp.anim={from,to:{...s,ang:from.ang+da},t0:performance.now(),dur};
+  if(!raf)raf=requestAnimationFrame(tick2);clearTimeout(fbT);fbT=setTimeout(()=>tick2(performance.now()+1e4),dur+120);}   // a hidden tab draws no frame: the pieces still arrive
+function tick2(now){raf=0;let busyA=false;
+  for(const sp of sprites.slice()){const a=sp.anim;if(!a)continue;const p=Math.min(1,Math.max(0,(now-a.t0)/a.dur)),e=1-Math.pow(1-p,3);
+    if(p>=1){sp.anim=null;sp.cur={...sp.goal};sp.pz.set(sp.cur);if(sp.dead)drop(sp);continue;}
+    for(const k of ['x','y','ang','flip','op','sc'])sp.cur[k]=a.from[k]+(a.to[k]-a.from[k])*e;sp.pz.set(sp.cur);busyA=true;}
+  if(busyA)raf=requestAnimationFrame(tick2);}
+const liveSp=()=>sprites.filter(s=>!s.dead&&!s.temp);
+function rebuild(st){for(const sp of sprites)sp.pz.el.remove();sprites=[];
+  for(let i=0;i<25;i++){const q=st.p[i];if(!q)continue;const k=KN(q.t),sp=mkSprite(k,q.d||'E',i);snap(sp,spot(i,sp.d,k));sprites.push(sp);}}
+// each piece where the move shown (prepared, suggested, being played) puts it; without one, where it stands
+function place(st,code,dur){const eff=code?effects(st,code):[],by=new Map(eff.filter(e=>e.from>=0).map(e=>[e.from,e]));
+  for(const sp of liveSp()){const e=by.get(sp.cell);
+    glide(sp,!e?spot(sp.cell,sp.d,sp.k):e.to<0?{...spot(sp.cell,sp.d,sp.k),...(e.exit?off(sp.cell,e.dir,.6,XD,.5):off(sp.cell,e.dir,.5))}:spot(e.to,e.d||sp.d,sp.k),dur);}
+  const en=eff.find(e=>e.from<0);let tmp=sprites.find(s=>s.temp&&!s.dead);
+  if(en){const k=KN(en.t);if(tmp&&tmp.k!==k){drop(tmp);tmp=null;}
+    if(!tmp){tmp=mkSprite(k,en.d,-1);tmp.temp=true;sprites.push(tmp);snap(tmp,{...spot(en.to,en.d,k),...off(en.to,en.side,0)});}
+    tmp.d=en.d;glide(tmp,spot(en.to,en.d,k),dur);}
+  else if(tmp){tmp.dead=true;glide(tmp,{...tmp.cur,op:0,sc:.6},160);}}
+// a move played on the position the pieces stand for: each piece takes its new square, one pushed off fades away
+function advance(st0,code,dur){const eff=effects(st0,code);place(st0,code,dur);
+  const by=new Map(liveSp().map(s=>[s.cell,s])),tmp=sprites.find(s=>s.temp&&!s.dead);
+  for(const e of eff){if(e.from<0){if(tmp){tmp.temp=false;tmp.cell=e.to;tmp.d=e.d;}continue;}
+    const sp=by.get(e.from);if(!sp)continue;if(e.to<0){sp.dead=true;glide(sp,{...sp.goal,op:0},dur);}else{sp.cell=e.to;if(e.d)sp.d=e.d;}}}
+// st: the position drawn; code: the move shown played on it (on eb); one move more than the last drawing, live: animated
+function syncSprites(st,live,code,eb){const key=SM.sig(st),len=live?view.moves.length:-1,last=live&&shown.d.last?shown.d.last.code:null;let dur=DUR;
+  if(key!==SPR.key){let adv=false;
+    if(SPR.st&&live&&SPR.live&&!navStep&&len===SPR.len+1&&last&&SM.legal(SPR.st,last)){const s2=SM.clone(SPR.st);SM.plan(s2,last)();s2.turn=1-s2.turn;adv=SM.sig(s2)===key;}
+    if(adv){if(SPR.code!==last)dur=DUR2;advance(SPR.st,last,dur);}else rebuild(st);
+    SPR.key=key;SPR.st=SM.clone(st);}
+  SPR.len=len;SPR.live=live;SPR.code=code;place(eb,code,dur);}
+// --- the board ---
+function drawSquares(){const g=gB,x0=MG,W=5*CS+2*MG;g.textContent='';
+  el('rect',{x:5,y:5,width:W-10,height:W-10,rx:26,fill:'var(--rim)',stroke:'var(--rim-e)','stroke-width':1.5},g);
+  el('clipPath',{id:'siamClip'},g).appendChild(el('rect',{x:x0,y:x0,width:5*CS,height:5*CS,rx:9}));const c=el('g',{'clip-path':'url(#siamClip)'},g);
+  for(let i=0;i<25;i++)el('rect',{x:PX(i)-CS/2,y:PY(i)-CS/2,width:CS,height:CS,fill:(i%5+Math.floor(i/5))%2?'var(--cell2)':'var(--cell)'},c);
+  for(let k=1;k<5;k++)el('path',{d:`M ${x0+k*CS} ${x0} V ${x0+5*CS} M ${x0} ${x0+k*CS} H ${x0+5*CS}`,fill:'none',stroke:'var(--cell-e)','stroke-width':1.2},g);
+  el('rect',{x:x0,y:x0,width:5*CS,height:5*CS,rx:9,fill:'none',stroke:'var(--cell-e)','stroke-width':2},g);
+  // the coordinates: in the squares (the border is kept for the entries and the way out), clear of the brackets of the last move
+  if(coordsOn)for(let k=0;k<5;k++){el('text',{class:'coord',x:MG+k*CS+CS-13,y:MG+5*CS-10.5,'text-anchor':'middle','font-size':14},g).textContent=String.fromCharCode(97+k);
+    el('text',{class:'coord',x:MG+13,y:MG+(4-k)*CS+21,'text-anchor':'middle','font-size':14},g).textContent=String(k+1);}}
+function drawBoard(){const svg=$('svg');layers(svg);svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown,on=!!(sh&&view),live=on&&navAt===null,st=on?sh.d.st:SM.init(),W=5*CS+2*MG;
+  svg.setAttribute('viewBox',`0 0 ${W} ${W}`);document.documentElement.style.setProperty('--board-ar',`${W}/${W}`);
+  drawSquares();
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,hint=mine&&hintOn();
+  // the move shown played: the suggestion, or the move prepared
+  let code=hint?String(hintMv):mine&&ui.pending?ui.pending:null;if(code&&!SM.legal(ms,code))code=null;
+  if(ART)syncSprites(st,live,code,code?ms:st);
+  drawMarks(st,ms,mine,hint,code);drawHover();}
+// --- the markers (family « Filet », maquettes/siam-marqueurs) ---
+// > turns the animal that way, >> pushes (an open angle of 113°, a thin rounded stroke, no disc behind); CD: how far from
+// the centre of the square they stand, in the free space between two pieces
+const CH1='M -4.35 -13 L 4.35 0 L -4.35 13',CH2='M -9.6 -13 L -0.9 0 L -9.6 13 M 0.9 -13 L 9.6 0 L 0.9 13',CD=54;
+// a marker that was not there at the last drawing fades in (class mkin); one already there does not blink
+let mkPrev=new Set(),mkCur=new Set();
+let mkQuiet=false;   // the last move's marks: no fade (they come with the move, and a redraw must not change them)
+const fr=k=>{mkCur.add(k);return mkQuiet||mkPrev.has(k)?'':' mkin';};
+// zs: what the finger reaches, whatever the drawing: rectangles [from, to, half width] along the chevron's axis
+function chevron(x,y,d,two,code,title,zs){const g=el('g',{class:'arrow pt'+fr('c'+code+d+(two?2:1)),'data-a':code,transform:`translate(${x} ${y}) rotate(${ANG[d]})`},gO);
+  el('path',{d:two?CH2:CH1,class:'chevh'},g);el('path',{d:two?CH2:CH1,class:'chev'},g);
+  for(const z of zs)el('rect',{x:z[0],y:-z[2],width:z[1]-z[0],height:2*z[2],fill:'transparent'},g);el('title',{},g).textContent=title;}
+// the animal in hand: an open ring round its disc (the piece stands back by 5 in its square), open where it faces (d).
+// A move prepared or suggested: the same ring, and its square tinted (bare: the ring alone)
+// The last move, an animal turned without moving (from: the way it faced; the last move only, Thibault 17.11.2026): instead of the ring, a circular arrow on the same circle, from
+// its former direction to the new one (a quarter turn the short way, a half turn clockwise), its head short of the point
+function hand(i,d,pend,bare,from){const k=fr((pend?'p':'s')+i+(from||'')),R=39.5,cx=PX(i)-DV[d][0]*5,cy=PY(i)-DV[d][1]*5,A=ANG[d]*Math.PI/180,o=28*Math.PI/180;
+  const P=a=>`${(cx+R*Math.cos(a)).toFixed(2)} ${(cy+R*Math.sin(a)).toFixed(2)}`;
+  if(pend&&!bare)el('rect',{x:PX(i)-CS/2+4,y:PY(i)-CS/2+4,width:CS-8,height:CS-8,rx:12,class:'pendF'+k},gU);
+  if(from&&from!==d){const RT=45,PT=a=>`${(cx+RT*Math.cos(a)).toFixed(2)} ${(cy+RT*Math.sin(a)).toFixed(2)}`;   // a little wider than the ring: the head clears the piece
+    const dl=((ANG[d]-ANG[from])%360+360)%360,sg=dl===270?-1:1,span=(dl===270?90:dl)*Math.PI/180,a0=ANG[from]*Math.PI/180,a1=a0+sg*(span-o);
+    const tx=cx+RT*Math.cos(a1),ty=cy+RT*Math.sin(a1),f=v=>v.toFixed(2),
+      // the head's axis follows the chord over its length, not the tangent at the tip: on the curve, both arms then look alike
+      bx=cx+RT*Math.cos(a1-sg*9/RT),by=cy+RT*Math.sin(a1-sg*9/RT),ql=Math.hypot(tx-bx,ty-by),ux=(tx-bx)/ql,uy=(ty-by)/ql,nx=uy,ny=-ux;   // u: the way the arrow runs, n: across
+    const head=`M ${f(tx-9*ux+6*nx)} ${f(ty-9*uy+6*ny)} L ${f(tx)} ${f(ty)} L ${f(tx-9*ux-6*nx)} ${f(ty-9*uy-6*ny)}`;
+    el('path',{d:`M ${PT(a0)} A ${RT} ${RT} 0 ${span-o>Math.PI?1:0} ${sg>0?1:0} ${PT(a1)} ${head}`,class:(pend?'pendS':'selS')+k,'stroke-linejoin':'round'},gU);return;}
+  el('path',{d:`M ${P(A+o)} A ${R} ${R} 0 1 1 ${P(A-o)}`,class:(pend?'pendS':'selS')+k},gU);}
+// the position before the last move shown (its push is drawn on it)
+function lastPre(){const n=navAt===null?view.moves.length:navAt;return n>0?replay(view,view.moves.slice(0,n-1),null).st:null;}
+// a push shown (tried, or suggested): its row tinted in one piece, the pusher ringed, a pale double chevron behind it
+function pushTrace(st,code){const inf=SM.info(code),xs=[],ys=[];for(const e of effects(st,code))for(const i of [e.from,e.to])if(i>=0){xs.push(PX(i));ys.push(PY(i));}
+  const x0=Math.min(...xs)-CS/2+6,y0=Math.min(...ys)-CS/2+6;
+  el('rect',{x:x0,y:y0,width:Math.max(...xs)+CS/2-6-x0,height:Math.max(...ys)+CS/2-6-y0,rx:12,class:'trF'},gU);
+  hand(inf.t,inf.d,true,true);const back=inf.kind==='enter'?CS/2+MG/2:CS;
+  el('path',{d:CH2,class:'trail',transform:`translate(${PX(inf.t)-DV[inf.d][0]*back} ${PY(inf.t)-DV[inf.d][1]*back}) rotate(${ANG[inf.d]})`},gU);}
+function drawMarks(st,ms,mine,hint,code){gU.textContent='';gO.textContent='';gH.textContent='';mkPrev=mkCur;mkCur=new Set();
+  const my=mine&&!hint,c=my?SM.toMove(ms):-1,L=my?moves(ms):[],pend=my?code:null,inf=pend?SM.info(pend):null,lock=!!pend&&isPush(ms,pend),sel=my?ui.f:-1;
+  const ptr=new Set(),h=o=>o==='N'||o==='S';   // ptr: the squares where a click does something
+  // the zone of a chevron round the square i, towards d: 40 × 72 (from 36 to 76 of the centre of the square); the whole
+  // next square too if it holds a rock or an animal of the other camp (touching the piece pushed pushes it), the whole
+  // border if the chevron points off the board, unless the slot to leave is there
+  const zone=(i,d)=>{const z=[[36-CD,76-CD,36]],[x,y]=SM.xy(i),j=SM.at(x+SM.DIRS[d][0],y+SM.DIRS[d][1]);
+    if(j>=0){if(ms.p[j]&&ms.p[j].t!==c)z.push([50-CD,150-CD,50]);}
+    else if(!(i===sel&&outward(i)[0]===d&&L.includes(NM(i)+'-x')))z.push([50-CD,50+MG-CD,50]);return z;};
+  // the last move, drawn as a move prepared (Thibault, 17.11.2026): a push, its row tinted, the pusher ringed and the pale
+  // double chevron behind it; another move, the animal ringed on its tinted square, a dot where it came from (left the
+  // board: the dot alone)
+  const last=shown?shown.d.last:null;
+  if(view&&last&&!code&&!(mine&&prepared())){const pre=lastPre();mkQuiet=true;
+    if(pre&&isPush(pre,last.code))pushTrace(pre,last.code);
+    else{if(last.kind!=='exit')hand(last.kind==='turn'?last.f:last.t,last.d,true,false,last.kind==='turn'&&pre&&pre.p[last.f]?pre.p[last.f].d:null);
+      if(last.f>=0&&last.f!==last.t&&!st.p[last.f])el('circle',{cx:PX(last.f),cy:PY(last.f),r:4.5,class:'lastD'},gU);}
+    mkQuiet=false;}
+  const alts=shown?altCells():new Map();for(const [i] of alts){el('circle',{cx:PX(i),cy:PY(i),r:12,class:'altC'},gU);if(!prepared())ptr.add(i);}
+  if(hint&&code){const e=SM.info(code);if(isPush(ms,code))pushTrace(ms,code);else if(e.kind!=='exit')hand(e.kind==='turn'?e.f:e.t,e.d,true);}
+  if(my){for(let i=0;i<25;i++)if(ms.p[i]&&ms.p[i].t===c&&!lock)ptr.add(i);
+    // the entries: a bar in the border by each free edge square; a double chevron where an animal enters pushing
+    if(!lock&&sel<0&&(!pend||inf.kind==='enter')&&ms.res[ms.turn]){const free=new Set();
+      for(const m of L){const e=SM.info(m);if(e.kind!=='enter')continue;
+        if(!ms.p[e.t])free.add(e.t);
+        else{const o=SM.OPP[e.d];chevron(PX(e.t)+DV[o][0]*(CS/2+MG/2),PY(e.t)+DV[o][1]*(CS/2+MG/2),e.d,true,m,t('pushT',{d:DL(e.d)}),[[-MG/2,MG/2,CS/2]]);}}
+      for(const i of free){ptr.add(i);if(pend&&inf.t===i)continue;
+        for(const o of outward(i)){const cx=PX(i)+DV[o][0]*(CS/2+11),cy=PY(i)+DV[o][1]*(CS/2+11);
+          el('rect',{x:cx-(h(o)?17:1.6),y:cy-(h(o)?1.6:17),width:h(o)?34:3.2,height:h(o)?3.2:34,rx:1.6,class:'bar'+fr('e'+i+o),'data-b':i},gU);
+          const z=el('rect',{x:PX(i)+DV[o][0]*(CS/2+MG/2)-(h(o)?CS/2:MG/2),y:PY(i)+DV[o][1]*(CS/2+MG/2)-(h(o)?MG/2:CS/2),width:h(o)?CS:MG,height:h(o)?MG:CS,class:'pt','data-e':i+':'+SM.OPP[o]},gH);
+          el('title',{},z).textContent=t('enterAt',{t:NM(i)});}}
+      // c1 and c5 during the first four moves: a cross where the bar would be
+      for(let i=0;i<25;i++)if(SM.marked(ms,i))for(const o of outward(i)){const cx=PX(i)+DV[o][0]*(CS/2+11),cy=PY(i)+DV[o][1]*(CS/2+11);
+        el('path',{d:`M ${cx-4} ${cy-4} L ${cx+4} ${cy+4} M ${cx+4} ${cy-4} L ${cx-4} ${cy+4}`,class:'nope'},gU);}}
+    if(lock){pushTrace(ms,pend);ptr.add(inf.t);}   // a push tried: nothing else to touch
+    else{const kind=inf?inf.kind:'',pc=!inf?sel:kind==='turn'?inf.f:kind==='exit'?-1:inf.t;   // the square where the animal in hand is shown
+      if(pc>=0){hand(pc,pend?inf.d:ms.p[sel].d,!!pend);if(pend)ptr.add(pc);}
+      if(sel>=0){const f=NM(sel),q=ms.p[sel],[x,y]=SM.xy(sel);
+        if(pend&&kind!=='turn')el('circle',{cx:PX(sel),cy:PY(sel),r:4.5,class:'lastD'},gU);
+        // moving: a ring on the free squares next to it
+        for(const d of DK){const j=SM.at(x+SM.DIRS[d][0],y+SM.DIRS[d][1]);if(j<0||ms.p[j]||!L.includes(f+'-'+NM(j)+d)||j===pc)continue;
+          el('circle',{cx:PX(j),cy:PY(j),r:8.5,class:'tdot'+fr('m'+j)},gU);ptr.add(j);}
+        // leaving: a dotted slot in the border
+        if(L.includes(f+'-x')){const o=outward(sel)[0],cx=PX(sel)+DV[o][0]*(CS/2+XD),cy=PY(sel)+DV[o][1]*(CS/2+XD);
+          const k=fr('x'+sel);el('circle',{cx,cy,r:13,class:'slotF'+k},gU);el('circle',{cx,cy,r:13,class:'slotS'+k},gU);
+          const z=el('rect',{x:PX(sel)+DV[o][0]*(CS/2+MG/2)-(h(o)?CS/2:MG/2),y:PY(sel)+DV[o][1]*(CS/2+MG/2)-(h(o)?MG/2:CS/2),width:h(o)?CS:MG,height:h(o)?MG:CS,class:'pt','data-x':f+'-x'},gH);
+          el('title',{},z).textContent=t('exitT');}
+        // turning (>) and pushing (>>): round the animal, never towards the way it faces as shown; round a turn prepared,
+        // the chevron of its former direction takes the turn back (or pushes, if it can)
+        if(!pend||kind==='turn'){const disp=pend?inf.d:q.d,j=SM.at(x+SM.DIRS[q.d][0],y+SM.DIRS[q.d][1]),push=j>=0&&ms.p[j]&&L.includes(f+'-'+NM(j)+q.d)?f+'-'+NM(j)+q.d:null;
+          for(const d of DK){const cx=PX(sel)+DV[d][0]*CD,cy=PY(sel)+DV[d][1]*CD;
+            if(d===q.d&&push)chevron(cx,cy,d,true,push,t('pushT',{d:DL(d)}),zone(sel,d));
+            else if(d===q.d&&pend)chevron(cx,cy,d,false,'back',t('turnT',{d:DL(d)}),zone(sel,d));
+            else if(d!==disp&&d!==q.d&&L.includes(f+'='+d))chevron(cx,cy,d,false,f+'='+d,t('turnT',{d:DL(d)}),zone(sel,d));}}}
+      // an animal put on a free square (moved or brought in): its other directions
+      if(pend&&(kind==='move'||kind==='enter')){const pre=pend.slice(0,-1);
+        for(const d of DK)if(d!==inf.d&&L.includes(pre+d))chevron(PX(inf.t)+DV[d][0]*CD,PY(inf.t)+DV[d][1]*CD,d,false,pre+d,t('turnT',{d:DL(d)}),zone(inf.t,d));}}}
+  for(let i=0;i<25;i++){const r=el('rect',{x:PX(i)-CS/2,y:PY(i)-CS/2,width:CS,height:CS,'data-i':i},gH);if(ptr.has(i))r.setAttribute('class','pt');}}
+// under the mouse: the animal, in transparency, on a square where it can go or come in, the square washed, its entry bar
+// in full; the slot to leave filled
+function drawHover(){const g=gHv;if(!g)return;g.textContent='';gU.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));const sh=shown,i=ui.hover;
+  if(!sh||!sh.mine||hintOn()||busy==='hint'||sending)return;
+  if(ui.hovX){gU.querySelectorAll('.slotF').forEach(b=>b.classList.add('on'));return;}
+  if(i<0)return;const ms=sh.ms,L=moves(ms),p=ui.pending&&SM.legal(ms,ui.pending)?ui.pending:null,inf=p?SM.info(p):null;
+  if(ms.p[i]||(p&&isPush(ms,p))||(inf&&inf.t===i))return;let d;
+  if(ui.f>=0){const[a,b]=SM.xy(ui.f),[x,y]=SM.xy(i);d=DK.find(k=>SM.DIRS[k][0]===x-a&&SM.DIRS[k][1]===y-b);if(!d||!L.includes(NM(ui.f)+'-'+NM(i)+d))return;}
+  else{if(!SM.onEdge(i))return;d=ui.hovD&&L.includes('+'+NM(i)+ui.hovD)?ui.hovD:SM.inward(i).find(k=>L.includes('+'+NM(i)+k));if(!d)return;
+    gU.querySelectorAll(`.bar[data-b="${i}"]`).forEach(b=>b.classList.add('on'));}
+  el('rect',{x:PX(i)-CS/2+4,y:PY(i)-CS/2+4,width:CS-8,height:CS-8,rx:12,class:'hovW'},g);
+  if(ART){const k=KN(SM.toMove(ms));siamSprite(g,k,RA).set({...spot(i,d,k),op:.4});}}
+
+// ---------- computer opponent ----------
+// Evaluation, for each rock and each direction it could leave by: the camp that would win that exit (the nearest animal
+// behind the rock facing that way), worth more the nearer the rock is to that edge and if the push already goes through;
+// plus a little per animal on the board.
+/*AI*/
+function SiamAI(SM){
+'use strict';
+const D=['N','E','S','W'];
+function evalS(S,p){const st=S.st,me=st.col[p],op=st.col[1-p];let v=0;
+  for(let i=0;i<25;i++){const q=st.p[i];if(!q)continue;if(q.t===me)v+=.3;else if(q.t===op)v-=.3;
+    if(q.t!==SM.ROCK)continue;const[x,y]=SM.xy(i);
+    for(const d of D){const[dx,dy]=SM.DIRS[d],dist=d==='N'?4-y:d==='S'?y:d==='E'?4-x:x;
+      // behind the rock (towards -d): the row of pieces; the nearest animal facing d
+      let X=x-dx,Y=y-dy,who=-1,j;const row=[i];
+      while((j=SM.at(X,Y))>=0&&st.p[j]){row.push(j);if(who<0&&st.p[j].t!==SM.ROCK&&st.p[j].d===d)who=st.p[j].t;X-=dx;Y-=dy;}
+      if(who<0)continue;
+      // the pieces ahead of the rock, to the edge, are pushed too
+      let ax=x+dx,ay=y+dy;const ahead=[];while((j=SM.at(ax,ay))>=0&&st.p[j]){ahead.push(j);ax+=dx;ay+=dy;}
+      const line=row.slice().reverse().concat(ahead),go=SM.strength(st,line,d,false);
+      const w=(go?1:.35)/(dist+1-ahead.length>0?dist+1-ahead.length:1);v+=who===me?w:-w;}}
+  return v;}
+function result(S,p){return S.win===p?1000:-1000;}
+// Repetition (decision of Thibault, 15.11.2026): opt.hist = {sig: occurrences} of the positions of the game so far; in the
+// tree, a position already seen, in the game or higher on the line searched, is a finished game worth a draw (0)
+let REP=null;
+function play(S,m){const st=SM.clone(S.st),r=SM.plan(st,m)();let win=-1;
+  if(r.out&&r.out.t===SM.ROCK)win=st.col.indexOf(r.winner);st.turn=1-st.turn;st.n++;const T={st,win};
+  if(REP&&win<0){const k=SM.sig(st);T.k=k;T.up=S;let rp=REP.has(k);for(let A=S;!rp&&A;A=A.up)rp=A.k===k;T.rp=rp;}
+  return T;}
+function gen(S){const out=[];for(const m of SM.legalMoves(S.st)){const T=play(S,m),p=S.st.turn;out.push({m,s:T.win>=0?(T.win===p?2000:-2000):T.rp?0:evalS(T,p)});}
+  out.sort((a,b)=>b.s-a.s);return out;}
+// TELL: the search in flight is the move's own: its best move so far goes to aiBest (core's worker, « Jouer maintenant »)
+let TELL=false;
+const KS=AISearch({moves:gen,play,turn:S=>S.st.turn,done:S=>S.win>=0||!!S.rp,result:(S,p)=>S.win<0?0:result(S,p),eval:evalS,playout:()=>{},scratch:S=>S,
+  best:r=>{if(TELL)aiBest({move:r.m,score:r.s,depth:r.depth});}});
+function search(P,opt){const st={p:P.p.map(q=>q&&{...q}),res:P.res.slice(),turn:P.turn,col:P.col.slice(),n:P.n||0},S={st,win:-1};
+  REP=opt.hist?new Map(Object.entries(opt.hist)):null;if(REP)S.k=SM.sig(st);KS.start(opt.nodes);
+  const C=gen(S);if(!C.length)return null;if(C[0].s>=2000)return {move:C[0].m,score:1000,depth:1};
+  TELL=typeof aiBest==='function';const r=C.length===1?{m:C[0].m,s:C[0].s,depth:0}:KS[opt.algo](S,C,opt);TELL=false;
+  return {move:r.m,score:r.s,depth:r.depth,forced:C.length===1};}
+return {search,evalS,gen};
+}
+/*AIEND*/
+// Levels (named by the core: Niveau 0, 1, 2): one move ahead with some randomness; three plies; four (beam). Over 10
+// games from varied openings: level 1 beats level 0 8 times, level 2 beats level 1 7 times. A level is its depth, never
+// a time (main, 16.11.2026): the former caps of 4 and 5 s were never reached (at most 0.14 s a move at level 2 on this
+// Mac, 31 positions of a game). Hints use level 2, the highest.
+const LEVELS={debutant:{algo:'greedy',pick:6,temp:.5},moyen:{algo:'beam',depth:3,widths:[12,8,6]},fort:{algo:'beam',depth:4,widths:[16,10,8,6]}};
+const HINT={...LEVELS.fort};
+// The engine: its version (a new scale, a new number) and its kind, under the level and in « Signaler un défaut » ·
+// levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
+const ENGINE={v:1,fr:"recherche en faisceau",en:"beam search",es:"búsqueda en haz"};
+const levelDesc=o=>o.algo==='greedy'?['lvd_g1r']:['lvd_beam',o.depth];
+const aiPos=st=>({p:st.p.map(q=>q&&{...q}),res:st.res.slice(),turn:st.turn,col:st.col.slice(),n:st.n||0});
+let pageAI=null;
+const aiSrc=()=>AISearch.toString()+'\n'+SiamEngine.toString()+'\n'+SiamAI.toString()+'\nconst XA=SiamAI(SiamEngine());function aiSearch(pos,opt){return XA.search(pos,opt);}';
+function evalInfo(r){const s=r.score;if(r.forced)return {k:'ai_forced'};if(s>900)return {k:'ai_win'};if(s<-900)return {k:'ai_lost'};
+  return {k:Math.abs(s)<.3?'ai_eq':s>0?(s>1.5?'ai_much':'ai_better'):(s<-1.5?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+// the positions of the game so far with their occurrences (core's replayKept keeps their sig): the computer and the hints
+// know the repetition (decision of Thibault, 15.11.2026)
+function histOf(v){GAME.replay(v,v.moves);const h={};for(const k of RK.sigs.slice(0,v.moves.length+1))h[k]=(h[k]||0)+1;return h;}
+// the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy
+// again: the core's second click (and its « a click elsewhere drops the move ») covers every move prepared; on the board, a
+// push tried is dropped by any other click without starting another move (see dropPush)
+const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Éléphants (seat 0) / Rhinocéros
+  size:5,codeTag:'SIAM1',i18n:SM_I18N,
+  rules:()=>({}),form:()=>({}),
+  replay:(r,m)=>replayKept(r,m,{init:()=>SM.init(),
+    play(prev,mv){const st=deepCopy(prev),code=SM.legal(st,mv);if(code===null)return null;   // as SM.replay, move by move
+      const s=st.turn,c=SM.toMove(st),inf=SM.info(code),occ=inf.t>=0&&!!st.p[inf.t]&&inf.kind!=='turn',res=SM.plan(st,code)();
+      const e={p:s,s,code,c,...inf,push:occ,out:res.out?res.out.t:-1};
+      const over=res.out&&res.out.t===SM.ROCK?{w:st.col.indexOf(res.winner),why:'w_rock'}:null;st.turn=1-st.turn;st.n=(st.n||0)+1;
+      return {st,e,last:e,over};},
+    sig:st=>SM.sig(st)}),
+  legal:(st,code)=>SM.legal(st,code),
+  enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
+  board:smBoard,turnStatus:smTurnStatus,waitStatus:smWaitStatus,pendText,pendBtns,
+  playerCard,logNode,logText,
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiOpt:v=>({hist:histOf(v)}),aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
+  evalInfo};
+coreStart();
+</script>
+<script src="common/accueil.js?v=1"></script>
+</body></html>
