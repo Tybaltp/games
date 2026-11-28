@@ -116,7 +116,7 @@ const I18C={fr:{
  codeEmpty:"Tapez ou collez d'abord le code reçu.",codeShort:"Ce code est trop court : vérifiez qu'il est complet.",codeLong:"Ce code est trop long : vérifiez-le.",codeBad:"Ce code ne correspond à aucun jeu du site.",
  noPeer:"La bibliothèque de connexion n'a pas pu se charger : vérifiez votre accès Internet, puis rechargez la page.",
  st_open:"Ouverture de la table…",st_lostMm:"Contact perdu avec le service de mise en relation, reconnexion…",st_noMm:"Pas de connexion au service de mise en relation. Vérifiez votre accès Internet.",
- st_conn:"Connexion à la table…",st_none:"Aucune partie ne répond à ce code.",retry:"Réessayer",st_nack:"Coup refusé : la position a changé. Rejouez.",st_noHost2:"Pas de connexion à la table pour le moment : réessayez dans un instant.",
+ st_conn:"Connexion à la table…",st_netBad:"Ce réseau (hôtel, entreprise…) bloque les parties en ligne : passez en 4G ou en partage de connexion.",st_netFail:"Liaison impossible avec l'autre appareil : son réseau (hôtel, entreprise…) bloque sans doute les parties en ligne. La 4G ou un partage de connexion règle cela.",st_none:"Aucune partie ne répond à ce code.",retry:"Réessayer",st_nack:"Coup refusé : la position a changé. Rejouez.",st_noHost2:"Pas de connexion à la table pour le moment : réessayez dans un instant.",
  t_refused:"Deux joueurs sont déjà dans cette partie.",watchThis:"Observer cette partie",t_dup:"Cette partie est ouverte dans un autre onglet.",seat_ask:"Quelqu'un veut reprendre la place de {n} depuis un autre appareil.",seat_wait:"Cette place est tenue par un autre appareil : {n} doit accepter que vous la repreniez. En attente de sa réponse…",seat_no:"Votre adversaire a refusé que vous repreniez cette place.",seat_gone:"Le joueur de cette place est revenu : la demande est annulée.",
  draw:"Nulle : {why}.",youWin:"Vous gagnez : {why}.",wins:"{n} gagne : {why}.",drawQ:"Nulle.",youWinQ:"Vous gagnez.",winsQ:"{n} gagne.",st_waitOpp:"En attente de votre adversaire : envoyez-lui le code de la partie.",
  st_pausedHost:"{n} est injoignable. Les pendules sont arrêtées jusqu'à son retour.",st_pausedGuest:"Votre adversaire ne répond plus, reconnexion… Les pendules sont arrêtées.",st_lostWatch:"La table ne répond plus, nouvel essai…",st_pausedWatch:"Un joueur est déconnecté. Les pendules sont arrêtées.",
@@ -151,7 +151,7 @@ const I18C={fr:{
  codeEmpty:"Type or paste the code you received first.",codeShort:"This code is too short: check that it is complete.",codeLong:"This code is too long: check it.",codeBad:"This code matches none of the site's games.",
  noPeer:"The connection library could not load: check your Internet access, then reload the page.",
  st_open:"Opening the table…",st_lostMm:"Lost contact with the matchmaking service, reconnecting…",st_noMm:"No connection to the matchmaking service. Check your Internet access.",
- st_conn:"Connecting to the table…",st_none:"No game answers to this code.",retry:"Try again",st_nack:"Move rejected: the position has changed. Play again.",st_noHost2:"No connection to the table right now: try again in a moment.",
+ st_conn:"Connecting to the table…",st_netBad:"This network (hotel, office…) blocks online games: switch to mobile data or a hotspot.",st_netFail:"No link with the other device: its network (hotel, office…) probably blocks online games. Mobile data or a hotspot will fix it.",st_none:"No game answers to this code.",retry:"Try again",st_nack:"Move rejected: the position has changed. Play again.",st_noHost2:"No connection to the table right now: try again in a moment.",
  t_refused:"Two players are already in this game.",watchThis:"Watch this game",t_dup:"This game is open in another tab.",seat_ask:"Someone wants to take {n}'s seat from another device.",seat_wait:"This seat is held on another device: {n} must agree to let you take it. Waiting for their answer…",seat_no:"Your opponent declined to let you take this seat.",seat_gone:"The player in this seat is back: the request is cancelled.",
  draw:"Draw: {why}.",youWin:"You win: {why}.",wins:"{n} wins: {why}.",drawQ:"Draw.",youWinQ:"You win.",winsQ:"{n} wins.",st_waitOpp:"Waiting for your opponent: send them the game code.",
  st_pausedHost:"{n} is unreachable. The clocks are stopped until they are back.",st_pausedGuest:"Your opponent is not responding, reconnecting… The clocks are stopped.",st_lostWatch:"The table is not responding, trying again…",st_pausedWatch:"A player is disconnected. The clocks are stopped.",
@@ -186,7 +186,7 @@ const I18C={fr:{
  codeEmpty:"Escribe o pega primero el código recibido.",codeShort:"Este código es demasiado corto: comprueba que esté completo.",codeLong:"Este código es demasiado largo: compruébalo.",codeBad:"Este código no corresponde a ningún juego del sitio.",
  noPeer:"La biblioteca de conexión no se ha podido cargar: comprueba tu acceso a Internet y recarga la página.",
  st_open:"Abriendo la mesa…",st_lostMm:"Contacto perdido con el servicio de conexión, reconectando…",st_noMm:"Sin conexión con el servicio de conexión. Comprueba tu acceso a Internet.",
- st_conn:"Conectando con la mesa…",st_none:"Ninguna partida responde a este código.",retry:"Reintentar",st_nack:"Jugada rechazada: la posición ha cambiado. Vuelve a jugar.",st_noHost2:"Sin conexión con la mesa por ahora: vuelve a intentarlo en un momento.",
+ st_conn:"Conectando con la mesa…",st_netBad:"Esta red (hotel, empresa…) bloquea las partidas en línea: usa datos móviles o comparte conexión.",st_netFail:"No hay enlace con el otro dispositivo: su red (hotel, empresa…) probablemente bloquea las partidas en línea. Los datos móviles o compartir conexión lo resuelven.",st_none:"Ninguna partida responde a este código.",retry:"Reintentar",st_nack:"Jugada rechazada: la posición ha cambiado. Vuelve a jugar.",st_noHost2:"Sin conexión con la mesa por ahora: vuelve a intentarlo en un momento.",
  t_refused:"Ya hay dos jugadores en esta partida.",watchThis:"Observar esta partida",t_dup:"Esta partida está abierta en otra pestaña.",seat_ask:"Alguien quiere ocupar el puesto de {n} desde otro dispositivo.",seat_wait:"Este puesto está ocupado en otro dispositivo: {n} tiene que aceptar que lo retomes. Esperando su respuesta…",seat_no:"Tu adversario no ha aceptado que retomes este puesto.",seat_gone:"El jugador de este puesto ha vuelto: la solicitud se ha cancelado.",
  draw:"Tablas: {why}.",youWin:"Ganas: {why}.",wins:"{n} gana: {why}.",drawQ:"Tablas.",youWinQ:"Ganas.",winsQ:"{n} gana.",st_waitOpp:"Esperando a tu adversario: envíale el código de la partida.",
  st_pausedHost:"{n} no responde. Los relojes están parados hasta que vuelva.",st_pausedGuest:"Tu adversario no responde, reconectando… Los relojes están parados.",st_lostWatch:"La mesa no responde, nuevo intento…",st_pausedWatch:"Un jugador está desconectado. Los relojes están parados.",
@@ -336,7 +336,45 @@ function fitBtns(){const n=$('notice'),bx=n&&n.querySelector('.btns');if(!bx)ret
   n.classList.add('rows2');}
 
 function quiet(){barLast={txt:'',cls:'',btns:[]};const n=$('notice');if(n){n.className='notice';n.textContent='';}bandSync(true);}
-function peerOpts(){return {debug:1};}
+// The ICE servers, in one place for PeerJS and for the network test below: PeerJS's STUN; a TURN relay goes into ICE_TURN
+// (e.g. {urls:'turns:…:443',username,credential}). With ICE_TURN empty, PeerJS keeps its own config as before.
+// ?netblock in the address (the page, or the site's frame: /?pente&netblock): a blocked network, for trying (no candidate at all, the test fails, links never form)
+const ICE_TURN=[],ICE_STUN=[{urls:'stun:stun.l.google.com:19302'}],NETSIM=(()=>{try{return /[?&]netblock\b/.test(location.search+' '+top.location.search);}catch(e){return /[?&]netblock\b/.test(location.search);}})();
+const iceServers=()=>[...ICE_STUN,...ICE_TURN];
+function peerOpts(){return NETSIM?{debug:1,config:{iceServers:[],iceTransportPolicy:'relay'}}:ICE_TURN.length?{debug:1,config:{iceServers:iceServers()}}:{debug:1};}
+// The network test, when a game over the network begins (host, guest, spectator): a connection gathers its candidates
+// with the STUN server; none from outside (srflx, relay) within 3.5 s, nor a public address of its own: this network
+// lets no direct link out (a hotel, an office blocking UDP), and the page says so. It only warns: nothing waits for it.
+const NETW={st:''};   // '' not known, 'ok', 'bad'
+const ipPublic=a=>{a=String(a||'').toLowerCase();if(!a||a.endsWith('.local'))return false;
+  if(a.includes(':'))return !/^(fe[89ab]|f[cd]|::1?$|::ffff:)/.test(a);
+  const q=a.split('.').map(Number);if(q.length!==4||q.some(isNaN))return false;
+  return !(q[0]===10||q[0]===127||q[0]===0||q[0]===169&&q[1]===254||q[0]===172&&q[1]>=16&&q[1]<32||q[0]===192&&q[1]===168||q[0]===100&&q[1]>=64&&q[1]<128);};
+function netProbe(){if(NETW.st==='ok'||NETW.run||typeof RTCPeerConnection==='undefined')return;let pc;
+  try{pc=new RTCPeerConnection({iceServers:NETSIM?[]:iceServers()});}catch(e){return;}
+  NETW.run=true;let done=false,pub=false;
+  const end=ok=>{if(done)return;done=true;NETW.run=false;clearTimeout(to);try{pc.close();}catch(e){}const was=NETW.st;NETW.st=ok?'ok':'bad';if(was!==NETW.st)netShow();};
+  const to=setTimeout(()=>end(pub),3500);
+  pc.onicecandidate=e=>{const c=e.candidate;if(!c||!c.candidate){if(!c)end(pub);return;}
+    const f=c.candidate.split(' '),i=f.indexOf('typ'),typ=c.type||(i>0?f[i+1]:'');
+    if(typ&&typ!=='host')end(true);else if(ipPublic(c.address||f[4]))pub=true;};
+  try{pc.createDataChannel('t');pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(()=>end(true));}catch(e){end(true);}}
+// The link itself fails (the answer came, the connectivity checks found no way): NETF.fail (guest, spectator; kept per
+// code, across a takeover tried and given up), H.netFail (host, for a guest that could not come in). Cleared by a link
+// that opens.
+const NETF={code:'',n:0,fail:false};
+const iceUp=conn=>{const pc=conn&&conn.peerConnection;return !pc||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed';};
+function netWarn(){if(role==='guest'||role==='watch'){if(C.stop||C.refused||C.conn&&C.conn.open)return '';}
+  else if(role==='host'){if(H.guestConn&&H.guestConn.open)return '';}else return '';
+  return NETW.st==='bad'?t('st_netBad'):(role==='host'?H.netFail:NETF.fail)?t('st_netFail'):'';}
+function netRetry(){NETW.st='';H.netFail=0;NETF.fail=false;NETF.n=0;netProbe();
+  if(role==='guest'||role==='watch'){if(!view)status(t('st_conn'));clientWait();clearTimeout(C.t);C.t=null;if(peer&&peer.open)clientConnect();else clientRetry();}
+  netShow();}
+const netBtns=()=>[{label:t('retry'),primary:true,on:netRetry},view?null:{label:t('home'),on:()=>$('homeBtn').onclick()}];
+function netShow(){if(view)renderGame();else if(role==='guest'||role==='watch'){const w=netWarn();if(w)status(w,'',netBtns());else if(barLast.txt===t('st_netBad')||barLast.txt===t('st_netFail'))status(t('st_conn'));}}
+function hostNetWatch(conn){const tw=setTimeout(()=>{if(!conn.open&&role==='host'&&!iceUp(conn)&&conn.peerConnection&&conn.peerConnection.remoteDescription){H.netFail=Date.now();netShow();}},12000);
+  conn.on('open',()=>{clearTimeout(tw);if(H.netFail){H.netFail=0;netShow();}});
+  conn.on('error',e=>{if(e&&e.type==='negotiation-failed'&&role==='host'&&!conn.open){H.netFail=Date.now();netShow();}});}
 function newPeer(id){return id?new Peer(id,peerOpts()):new Peer(peerOpts());}
 
 // --- host ---
@@ -348,9 +386,9 @@ const simMode=g=>!!GAME.simMode&&GAME.simMode(g);
 // Keep seat s's move in the simultaneous phase: 'ok' (kept; both revealed if the other one is in), 'dup' (already kept), 'bad'
 function hostHold(s,code){const g=H.game;if(!g.hold)g.hold=[null,null];if(g.hold[s])return g.hold[s]===code?'dup':'bad';
   const r=replay(g,g.moves,g.result);if(!simHold(g,r)||!GAME.holdLegal(r,s,code,g))return 'bad';
-  g.hold[s]=code;if(g.hold[0]&&g.hold[1]){g.moves=[g.hold[0],g.hold[1]];g.hold=null;g.running=true;H.turnStart=Date.now();g.ver=(g.ver||0)+1;}return 'ok';}
+  g.hold[s]=code;if(g.hold[0]&&g.hold[1]){g.moves=[g.hold[0],g.hold[1]];ctRec(g,2);g.hold=null;g.running=true;H.turnStart=Date.now();g.ver=(g.ver||0)+1;}return 'ok';}
 const myHoldOf=s=>H.game.hold&&s>=0?H.game.hold[s]||null:null;
-function hostPublic(){const g=H.game,run=g.running&&!g.result&&!g.paused;return {size:g.size,...GAME.rules(g),held:[0,1].map(q=>!!(g.hold&&g.hold[q])),tc:g.tc||null,names:g.names.slice(),first:g.first,moves:g.moves.slice(),clock:g.clock.slice(),
+function hostPublic(){const g=H.game,run=g.running&&!g.result&&!g.paused;return {size:g.size,...GAME.rules(g),held:[0,1].map(q=>!!(g.hold&&g.hold[q])),tc:g.tc||null,names:g.names.slice(),first:g.first,moves:g.moves.slice(),clock:g.clock.slice(),ct:g.tc&&Array.isArray(g.ct)?g.ct.slice(0,g.moves.length):null,
   running:run,elapsed:run?Date.now()-H.turnStart:0,result:g.result,guestOn:!!H.guestConn,watchers:H.watchers.size,wnames:[...H.watchers].map(c=>c.wname||''),
   started:!!g.started,goIn:g.goAt&&!g.started?Math.max(0,g.goAt-Date.now()):null,ready:(g.ready||[false,false]).slice(),th:g.th.slice(),paused:!!g.paused,ver:g.ver||0,wcode:H.wcode||null,rematch:g.rematch||null,draw:g.draw||null,chat:(g.chat||[]).filter(x=>(!x.w||x.v)&&!chatHeld(g,x)),match:g.match?{...g.match,res:MATCH?MATCH.res:{}}:null,an:anPublic(g),anOnly:!!g.anOnly};}
 // Only the guest also gets what it needs to take the table over (becomeHost): the whole chat, spectators' messages
@@ -367,7 +405,7 @@ function rematchOp(s,op){const g=H.game,rm=g.rematch;if(!replay(g,g.moves,g.resu
   else if(op==='cancel'&&rm&&rm.from===s&&rm.st==='ask')g.rematch=null;
   else if(op==='no'&&rm&&rm.from!==s&&rm.st==='ask')g.rematch={from:rm.from,st:'no'};
   else if(op==='yes'&&rm&&rm.from!==s&&rm.st==='ask'){
-    g.first=g.first==='host'?'guest':'host';g.names.reverse();g.th.reverse();g.moves=[];g.hold=null;g.result=null;g.rematch=null;g.draw=null;g.away=null;g.an=null;AN.free=false;AN.pt=null;
+    g.first=g.first==='host'?'guest':'host';g.names.reverse();g.th.reverse();g.moves=[];g.ct=[];g.hold=null;g.result=null;g.rematch=null;g.draw=null;g.away=null;g.an=null;AN.free=false;AN.pt=null;
     g.clock=[g.tc?g.tc.base:0,g.tc?g.tc.base:0];g.started=true;g.running=true;g.ready=[true,true];g.paused=false;g.ver=(g.ver||0)+1;H.turnStart=Date.now();
     hostLog('lg_rematch',null,true);
     mySeat=netSeat=1-seatN();if(H.guestConn){H.guestConn.seat=1-H.guestConn.seat;try{H.guestConn.send({t:'welcome',role:'guest',seat:H.guestConn.seat});}catch(e){}}}
@@ -436,11 +474,11 @@ function hostBroadcast(bump){if(bump)H.game.ver=(H.game.ver||0)+1;hostSyncPause(
 // The host listens on both; a spectator's code does not give the game's.
 function wpeerStop(){const w=H.wpeer;H.wpeer=null;try{w&&w.destroy();}catch(e){}}
 function hostWatchPeer(){wpeerStop();if(!H.wcode)return;const wp=newPeer(PID(H.wcode));H.wpeer=wp;
-  wp.on('connection',conn=>{if(H.wpeer!==wp||role!=='host'){try{conn.close();}catch(e){}return;}conn.watchOnly=true;
+  wp.on('connection',conn=>{if(H.wpeer!==wp||role!=='host'){try{conn.close();}catch(e){}return;}conn.watchOnly=true;hostNetWatch(conn);
     conn.on('data',d=>{if(H.wpeer===wp)hostOnData(conn,d);});conn.on('close',()=>{if(H.wpeer===wp)hostDrop(conn);});conn.on('error',()=>{if(H.wpeer===wp)hostDrop(conn);});});
   wp.on('disconnected',()=>{if(H.wpeer!==wp)return;setTimeout(()=>{try{if(!wp.destroyed)wp.reconnect();}catch(e){}},1500);});
   wp.on('error',()=>{});}
-function hostStart(saved){role='host';CH={seen:-1,key:''};H.conns=new Set();H.watchers=new Set();H.guestConn=null;H.seatReq=null;C.stop=true;clearTimeout(C.t);clearTimeout(C.ct);
+function hostStart(saved){role='host';H.netFail=0;netProbe();CH={seen:-1,key:''};H.conns=new Set();H.watchers=new Set();H.guestConn=null;H.seatReq=null;C.stop=true;clearTimeout(C.t);clearTimeout(C.ct);
   if(saved){Object.assign(H,{code:saved.code,wcode:saved.wcode,guestCid:saved.guestCid,game:saved.game});H.turnStart=Date.now()-(saved.elapsed||0);if(saved.cid)MYID=saved.cid;}   // the identity this game knows
   if(!H.wcode)H.wcode=newCode(9);
   H.peerId=PID(H.code);const g0=H.game;if(!g0.ready)g0.ready=[false,false];if(g0.started===undefined)g0.started=!!(g0.running||g0.moves.length);Object.assign(g0,GAME.rules(g0));if(!Array.isArray(g0.chat))g0.chat=[];
@@ -456,7 +494,7 @@ function hostStart(saved){role='host';CH={seen:-1,key:''};H.conns=new Set();H.wa
   const me=newPeer(H.peerId);peer=me;
   me.on('open',()=>{if(peer!==me)return;TAKE.at=0;fillCodes();hostBroadcast();hostWatchPeer();});
   me.on('call',c=>{if(peer===me)voiceIncoming(c);else{try{c.close();}catch(e){}}});
-  me.on('connection',conn=>{if(peer!==me){try{conn.close();}catch(e){}return;}conn.on('data',d=>{if(peer===me)hostOnData(conn,d);});conn.on('close',()=>{if(peer===me)hostDrop(conn);});conn.on('error',()=>{if(peer===me)hostDrop(conn);});});
+  me.on('connection',conn=>{if(peer!==me){try{conn.close();}catch(e){}return;}hostNetWatch(conn);conn.on('data',d=>{if(peer===me)hostOnData(conn,d);});conn.on('close',()=>{if(peer===me)hostDrop(conn);});conn.on('error',()=>{if(peer===me)hostDrop(conn);});});
   me.on('disconnected',()=>{if(peer!==me)return;status(t('st_lostMm'));setTimeout(()=>{try{if(!me.destroyed)me.reconnect();}catch(e){}},1500);});
   me.on('error',e=>{if(peer!==me)return;
     if(e.type==='unavailable-id'){try{me.destroy();}catch(_){}wpeerStop();becomeClient();}
@@ -467,11 +505,11 @@ function becomeClient(){if(V.st!=='off')voiceStop('',false);const seat=seatN(),p
   clientStart(code,nm,false);role='guest';mySeat=netSeat=seat;view={...pub,running:false,elapsed:0,paused:pub.started&&!pub.result,recvAt:Date.now()};if(pub.an){view.paused=false;anaNetView(view);}C.lostSince=tk&&Date.now()-tk<60000?tk:Date.now();renderGame();}   // a takeover that failed: tried again soon
 function becomeHost(){if(!view)return;if(V.st!=='off')voiceStop('',false);const me=seatN(),myOld=peer&&peer.id;const pm=!!C.pending&&view.moves.length===C.pending.n+1;if(C.pending){pendClear();delete view.runSeat;}TAKE.at=C.lostSince||Date.now();LS.del(netKey('guest',C.code));C.stop=true;clearTimeout(C.t);clearTimeout(C.ct);const old=peer;peer=null;try{old&&old.destroy();}catch(e){}
   const rem=remaining(),v=view.g0||view;   // a shared analysis: the game itself, not the position shown
-  H.code=C.code;H.wcode=v.wcode||newCode(9);H.guestCid=null;H.game={size:v.size,...GAME.rules(v),hold:v.myHold&&!v.moves.length?(me===0?[v.myHold,null]:[null,v.myHold]):null,tc:v.tc||null,first:v.first,names:v.names.slice(),moves:v.moves.slice(),clock:rem,running:!!v.started,result:v.result,started:!!v.started,
+  H.code=C.code;H.wcode=v.wcode||newCode(9);H.guestCid=null;H.game={size:v.size,...GAME.rules(v),hold:v.myHold&&!v.moves.length?(me===0?[v.myHold,null]:[null,v.myHold]):null,tc:v.tc||null,first:v.first,names:v.names.slice(),moves:v.moves.slice(),clock:rem,ct:Array.isArray(v.ct)?v.ct.slice(0,v.moves.length):[],running:!!v.started,result:v.result,started:!!v.started,
     ready:(v.ready||[false,false]).slice(),th:(v.th||[null,null]).slice(),paused:!!v.started&&!v.result,ver:v.ver||0,match:v.match?{...v.match}:null,chat:(Array.isArray(v.chatAll)?v.chatAll:Array.isArray(v.chat)?v.chat:[]).slice(),
     draw:v.draw||null,endLog:!!v.endLog,wseen:Array.isArray(v.wseen)?v.wseen.slice():[],away:v.away||null};
   if(typeof v.goIn==='number'&&!v.started)H.game.goAt=v.recvAt+v.goIn;   // the countdown goes on
-  if(pm&&H.game.tc)H.game.clock[me]+=H.game.tc.inc;   // my move the host never confirmed: kept, with its increment
+  if(pm&&H.game.tc){H.game.clock[me]+=H.game.tc.inc;ctRec(H.game);}   // my move the host never confirmed: kept, with its increment
   if(H.game.th.indexOf(hh(MYID))<0)H.game.th[me]=hh(MYID);
   if(v.an)H.game.an=anTaken(v.an,myOld,PID(C.code));mySeat=netSeat=me;hostAway(1-me,false);H.turnStart=Date.now();hostStart(null);}
 function hostDrop(conn){H.conns.delete(conn);H.watchers.delete(conn);anLeft(conn);if(H.seatReq&&H.seatReq.conn===conn)H.seatReq=null;if(H.guestConn===conn){H.guestConn=null;hostAway(conn.seat,false);if(V.st!=='off'&&!V.with)voiceStop(t('vEnd'),false);}hostBroadcast();}
@@ -493,7 +531,7 @@ function hostSeat(conn,d,s,known,took){const g=H.game;
   if(known&&H.seatReq&&H.seatReq.conn!==conn&&H.seatReq.s===s){hostReject(H.seatReq.conn,'seat_gone');H.seatReq=null;}   // the player is back: the request lapses
   g.th[s]=hh(d.cid);H.guestCid=d.cid;H.guestConn=conn;conn.seat=s;conn.inst=d.inst;H.conns.add(conn);if(d.name&&!took)g.names[s]=String(d.name).slice(0,24);
       const o=d.s;if(o&&typeof o==='object'&&o.size===g.size&&sameRules(o,g)&&Array.isArray(o.moves)&&o.moves.length>g.moves.length&&g.moves.every((x,k)=>o.moves[k]===x)){
-        g.moves=o.moves.slice();g.clock=o.clock.slice();g.result=o.result||null;g.started=!!o.started;g.running=!!o.started;g.paused=true;H.turnStart=Date.now();}
+        g.moves=o.moves.slice();g.clock=o.clock.slice();if(Array.isArray(o.ct))g.ct=o.ct.slice(0,o.moves.length);g.result=o.result||null;g.started=!!o.started;g.running=!!o.started;g.paused=true;H.turnStart=Date.now();}
       // a move the guest validated in a simultaneous phase that this host does not have (the host took over, or reloaded without it)
       else if(o&&typeof o==='object'&&typeof o.myHold==='string'&&!g.moves.length&&simMode(o)===simMode(g))hostHold(s,o.myHold);
   if(known||took)hostAway(s,true);
@@ -548,7 +586,7 @@ function hostMove(s,n,code,conn){const g=H.game,pubFor=()=>({...hostPublic(),myH
   const cc=GAME.legal(r.st,code,g);if(!cc){conn&&conn.send({t:'nack'});return false;}
   const now=Date.now();
   if(g.running&&g.tc){g.clock[s]-=now-H.turnStart;if(g.clock[s]<=0){g.clock[s]=0;g.result={winner:1-s,reason:'time'};hostBroadcast();return false;}g.clock[s]+=g.tc.inc;}
-  g.moves.push(cc);g.draw=drawAfter(g.draw,s);g.running=true;H.turnStart=now;hostBroadcast(true);return true;}
+  g.moves.push(cc);ctRec(g);g.draw=drawAfter(g.draw,s);g.running=true;H.turnStart=now;hostBroadcast(true);return true;}
 let saveTick=0;
 // Chat: the host keeps every message in H.game.chat ({n: author, w: from a spectator, m: text, v: shown to the players}).
 // Players' messages go to everyone at once; a spectator's reaches the players only once the game is over (chatReveal,
@@ -676,9 +714,9 @@ const nmClean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 // --- guest / spectator ---
 let C={};   // {code,cid,name,conn,retry}
 function clientStart(raw,nm,asWatch){const code=cleanCode(raw);if(code.length<4){$('joinErr').textContent=t('codeShort');return;}
-  clearTimeout(C.t);clearTimeout(C.ct);CH={seen:-1,key:''};C={hold:null,code,host:PID(code),play:!asWatch,name:nm,cid:MYID,retry:0,lostSince:0};
+  clearTimeout(C.t);clearTimeout(C.ct);CH={seen:-1,key:''};C={hold:null,code,host:PID(code),play:!asWatch,name:nm,cid:MYID,retry:0,lostSince:0};if(NETF.code!==code)Object.assign(NETF,{code,n:0,fail:false});
   $('joinErr').textContent='';setHash((asWatch?'watch-':'join-')+codeShow(code));
-  role='watch';mySeat=netSeat=-1;view=null;showGame();AN.free=false;AN.pt=null;status(t('st_conn'));clientWait();
+  role='watch';mySeat=netSeat=-1;view=null;showGame();AN.free=false;AN.pt=null;status(t('st_conn'));clientWait();netProbe();if(NETW.st==='bad')netShow();
   const sv=LS.get(netKey('guest',code),null);   // last position seen as a guest: shown at once, and used to take over if the host does not come back
   if(!asWatch&&sv&&sv.code===code&&sv.cid){MYID=sv.cid;C.cid=MYID;}   // the identity this game knows (another tab of this browser may have given this one another)
   if(!asWatch&&sv&&sv.code===code&&sv.view&&!sv.view.result){role='guest';mySeat=netSeat=sv.seat;view={...sv.view,recvAt:Date.now()};C.lostSince=Date.now();renderGame();}
@@ -690,13 +728,16 @@ function clientStart(raw,nm,asWatch){const code=cleanCode(raw);if(code.length<4)
   me.on('disconnected',()=>setTimeout(()=>{try{if(!me.destroyed)me.reconnect();}catch(e){}},1500));}
 // no table answers the code: said after about twenty seconds, with Retry and Home; the attempts go on meanwhile
 function clientWait(){const c1=C;C.none=false;clearTimeout(C.nt);C.nt=setTimeout(()=>{if(C===c1&&!view&&!C.stop){C.none=true;clientNone();}},20000);}
-function clientNone(){status(t('st_none'),'',[{label:t('retry'),primary:true,on:()=>{clientWait();status(t('st_conn'));clearTimeout(C.t);C.t=null;if(peer&&peer.open)clientConnect();else clientRetry();}},{label:t('home'),on:()=>$('homeBtn').onclick()}]);}
+function clientNone(){if(netWarn()){netShow();return;}status(t('st_none'),'',[{label:t('retry'),primary:true,on:()=>{clientWait();status(t('st_conn'));clearTimeout(C.t);C.t=null;if(peer&&peer.open)clientConnect();else clientRetry();}},{label:t('home'),on:()=>$('homeBtn').onclick()}]);}
 function clientConnect(){if(C.stop||!peer||!peer.open)return;const conn=peer.connect(C.host,{reliable:true});C.conn=conn;clearTimeout(C.ct);
-  C.ct=setTimeout(()=>{if(C.conn===conn&&!conn.open)clientLost();},7000);
-  conn.on('open',()=>{clearTimeout(C.ct);C.retry=0;conn.send({t:'hello',role:C.play?'play':'watch',cid:C.cid,inst:INST,name:C.name,ask:!!C.ask,s:mySeat>=0&&view?(C.pending&&C.pending.base||view):null});C.lastSeen=Date.now();
+  C.ct=setTimeout(()=>{if(C.conn===conn&&!conn.open){if(!iceUp(conn)&&conn.peerConnection&&conn.peerConnection.remoteDescription)clientNetFail();clientLost();}},7000);
+  conn.on('error',e=>{if(e&&e.type==='negotiation-failed'&&!(C.conn&&C.conn.open))clientNetFail(true);});   // the checks failed: no way between the two
+  conn.on('open',()=>{clearTimeout(C.ct);C.retry=0;NETF.n=0;if(NETF.fail){NETF.fail=false;netShow();}conn.send({t:'hello',role:C.play?'play':'watch',cid:C.cid,inst:INST,name:C.name,ask:!!C.ask,s:mySeat>=0&&view?(C.pending&&C.pending.base||view):null});C.lastSeen=Date.now();
     if(C.pending){C.pending.sent=Date.now();conn.send({t:'move',n:C.pending.n,code:C.pending.code});}});   // a move confirmed during the cut
   conn.on('data',d=>{if(C.conn===conn)clientOnData(d);});
   conn.on('close',()=>{if(C.conn===conn&&!C.stop)clientLost();});}
+// twice the answer came and no way was found (or once the checks failed outright): the link cannot form
+function clientNetFail(hard){if(C.stop)return;NETF.n++;if((hard||NETF.n>=2)&&!NETF.fail){NETF.fail=true;netShow();}}
 function clientLost(ms){if(C.stop)return;if(V.st!=='off')voiceStop(t('vEnd'),false);C.lostSince=C.lostSince||Date.now();sending=false;if(C.pending)sending=true;
   if(view&&!view.tree&&!view.paused&&view.started&&!view.result){const r=replay(view,view.moves,view.result);
     if(!r.over&&r.st.turn!==mySeat){view.clock=remaining();view.running=false;view.elapsed=0;view.paused=true;view.recvAt=Date.now();}}
@@ -743,6 +784,20 @@ function resetUi(){ui=GAME.newUi();}
 const netSim=r=>(role==='host'||role==='guest'||role==='watch')&&!anaNet()&&simHold(view,r);
 // The position as the player to act sees it: in a simultaneous network phase, with the turn set to my seat
 const meSt=r=>netSim(r)&&mySeat>=0?{...r.st,turn:mySeat}:r.st;
+// The clocks after each move (games with a clock): g.ct[i] = both times left once move i was played, increment added
+// (by the host, or the page face to face); shared in the state, ignored by an older page; null: not known (a game begun
+// before ct, or a move kept through a takeover). The last k moves recorded with the clocks as they are now.
+function ctRec(g,k=1){if(!g.tc)return;const n=g.moves.length,a=(Array.isArray(g.ct)?g.ct:[]).slice(0,Math.max(0,n-k));
+  while(a.length<n-k)a.push(null);for(let i=0;i<k;i++)a.push(g.clock.slice());g.ct=a;}
+// The clocks shown, frozen, when the board does not show the game as it goes: a step back through the moves (navAt), or
+// the analysis of a finished game. On the game's moves, the times left when the move shown was played (the start: the
+// main time); off them (a variation), those of the position where the variation leaves the game; the game's last
+// position: its final clocks. null: the clocks of the game in progress (remaining).
+function clockShown(){if(!view||!view.tc)return null;const g=view.g0||view;let k,L;
+  if(ana()){L=view.g0?view.g0.moves.length:view.gameLen??anaMainLine().length;const m=anaMainLine();k=0;while(k<view.moves.length&&k<m.length&&view.moves[k]===m[k])k++;k=Math.min(k,L);}
+  else if(navAt!==null){k=navAt;L=g.moves.length;}else return null;
+  if(k>=L)return g.clock.slice();if(k<=0)return [g.tc.base,g.tc.base];
+  const e=Array.isArray(g.ct)?g.ct[k-1]:null;return Array.isArray(e)?e.slice():g.clock.slice();}
 function remaining(){const c=view.clock.slice();if(view.tc&&view.running&&!view.result){const r=replay(view,view.moves,view.result);if(!r.over&&!simHold(view,r))c[view.runSeat??r.st.turn]-=view.elapsed+(Date.now()-view.recvAt);}return c;}
 const fmt=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0');};
 function isMyTurn(r){const ready=!!view.started&&!view.paused;return mySeat>=0&&!r.over&&(netSim(r)?!view.myHold:r.st.turn===mySeat)&&!sending&&!!view.names[1-mySeat]&&ready;}
@@ -762,7 +817,7 @@ function navGo(k){const n=view.moves.length;navAt=k===null||k>=n?null:Math.max(0
 // The line shown is that path, then the first child at each branching.
 const ana=()=>!!view&&(role==='test'||role==='file'||((role==='local'||role==='ai')&&!!view.tree)||anaNet());
 const meS=()=>role==='ai'&&view&&view.tree?view.names.indexOf('me'):seatN();   // against the computer: the player, whoever moves in the analysis
-function anaInit(){const root={c:[]};let n=root;for(const m of view.moves){const x={m,c:[]};n.c.push(x);n=x;}view.tree=root;view.gameResult=view.result||null;
+function anaInit(){const root={c:[]};let n=root;for(const m of view.moves){const x={m,c:[]};n.c.push(x);n=x;}view.tree=root;view.gameResult=view.result||null;view.gameLen=view.moves.length;
   if(role==='ai')view.aiGame=view.moves.slice();}   // against the computer: the game as it ended, for an undo (aiEnd)
 function anaNode(p){let n=view.tree;for(const m of p){n=n&&n.c.find(x=>x.m===m);}return n||null;}
 function anaLine(){const p=view.moves.slice();let n=anaNode(p);while(n&&n.c.length){n=n.c[0];p.push(n.m);}return p;}
@@ -1002,6 +1057,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   if(role==='guest'&&C.pending&&C.pending.shown&&!r.over)status(t('st_waitHost'));
   else if(role==='guest'&&C.nackAt&&Date.now()-C.nackAt<5000&&!r.over)status(t('st_nack'),'',mine&&prep?[RST]:null);
   else if(role==='watch'&&C.lostSince&&!C.stop)status(t('st_lostWatch'));
+  if(view.started&&!r.over){const w=netWarn();if(w)status(w,'',netBtns());}   // the network lets no link form (before the game: the frame says it)
   if(A&&anaNet())anBar(r);
   if(V.st==='in'&&(seatN()>=0||V.with))status(t('vInvite',{n:vNm()}),'turn',[{label:t('decline'),on:()=>voiceAnswer(false)},{label:t('accept'),primary:true,on:()=>voiceAnswer(true)}]);
   if(C.refused&&role==='watch')refusedBar();
@@ -1185,10 +1241,10 @@ function countdown(myRunning,ms){if(!myRunning){cdSec=null;return;}const s=Math.
   if(cdSec!==null&&s<cdSec){if(cdSec>10&&s<=10){tone(520,.22,.05);setTimeout(()=>tone(520,.22,.05),260);}else if(s>=1&&s<=5)tone(s===1?1175:880,s===1?.32:.09,.05);}
   cdSec=s;}
 function tick(){if(view&&typeof view.goIn==='number'&&!view.started)sfRender(replay(view,view.moves,view.result));
-  if(!view||!view.tc)return;const r=replay(view,view.moves,view.result),rem=remaining();
-  const sim=simHold(view,r);countdown(mySeat>=0&&view.running&&!r.over&&!sim&&(view.runSeat??r.st.turn)===mySeat,rem[Math.max(0,mySeat)]);
+  if(!view||!view.tc)return;const r=replay(view,view.moves,view.result),fz=clockShown(),rem=fz||remaining();
+  const sim=simHold(view,r),live=!fz&&view.running&&!r.over&&!view.result&&!sim;countdown(mySeat>=0&&live&&(view.runSeat??r.st.turn)===mySeat,rem[Math.max(0,mySeat)]);
   for(const p of [0,1]){const el=$('clock'+p);if(!el)continue;el.textContent=fmt(rem[p]);
-    const run=view.running&&!r.over&&!sim&&(view.runSeat??r.st.turn)===p;el.className='clock '+(run?'run':'idle')+(rem[p]<60000?' low':'');}}
+    const run=live&&(view.runSeat??r.st.turn)===p;el.className='clock '+(run?'run':'idle')+(rem[p]<60000?' low':'');}}
 
 // ---------- the frame over the board, from the opening of a game by link to its start ----------
 // One card (#startCard), at both players and at the spectators, for each step in turn: waiting for the opponent, the
@@ -1202,7 +1258,7 @@ function sfRender(r){const sc=$('startCard');if(!sc||!view)return;const net=role
   const stage=goLeft!==null?'go':!both?'wait':ch?'choose':'start';sc.dataset.stage=stage;
   const me=stage==='choose'&&pl&&!!MATCH&&MATCH.me===ch&&MTW!=='v',rd=pl&&!!(view.ready&&view.ready[mySeat]);
   let msg='',big='';
-  if(stage==='wait')msg=t(pl?'sf_waitOpp':'sf_waitPl');
+  if(stage==='wait')msg=netWarn()||t(pl?'sf_waitOpp':'sf_waitPl');
   else if(stage==='choose'){if(!me)msg=t('sf_choosing',{n:view.names[m.seats.indexOf(ch)]||'…'});}
   else if(stage==='start'){if(!pl)msg=t('sf_waitPl');   // a spectator is not told who has clicked
     else if(rd)msg=t('st_waitClick',{n:nm(1-mySeat)});else if(view.ready&&view.ready[1-mySeat])msg=t('sf_clicked',{n:nm(1-mySeat)});}
@@ -1337,7 +1393,7 @@ function localSave(){if(role!=='local'||!view)return;LS.set(LK(),{view:{...view,
 function localFreeze(){if(!view.tc)return;view.clock=remaining();view.running=false;view.elapsed=0;view.recvAt=Date.now();}
 function localPlay(code){if(view.result)return;const r=replay(view,view.moves,view.result);if(r.over)return;const s=r.st.turn;
   if(view.tc){const rem=remaining();if(view.running){if(rem[s]<=0){localFlag();return;}rem[s]+=view.tc.inc;}view.clock=rem;}
-  view.draw=drawAfter(view.draw,s);view.moves=view.moves.concat([code]);const r2=replay(view,view.moves,null);
+  view.draw=drawAfter(view.draw,s);view.moves=view.moves.concat([code]);ctRec(view);const r2=replay(view,view.moves,null);
   view.running=!r2.over&&localRuns(r2.st);view.elapsed=0;view.recvAt=Date.now();testTurn();}
 function localFlag(){const r=replay(view,view.moves,view.result);if(r.over)return;const tt=r.st.turn;localFreeze();view.clock[tt]=0;
   view.result={winner:1-tt,reason:'time'};resetUi();renderGame();}
