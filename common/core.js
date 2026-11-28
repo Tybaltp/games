@@ -336,25 +336,24 @@ function fitBtns(){const n=$('notice'),bx=n&&n.querySelector('.btns');if(!bx)ret
   n.classList.add('rows2');}
 
 function quiet(){barLast={txt:'',cls:'',btns:[]};const n=$('notice');if(n){n.className='notice';n.textContent='';}bandSync(true);}
-// The ICE servers, in one place for PeerJS and for the network test below: PeerJS's STUN; a TURN relay goes into ICE_TURN
-// (e.g. {urls:'turns:…:443',username,credential}). With ICE_TURN empty, PeerJS keeps its own config as before.
-// ?netblock in the address (the page, or the site's frame: /?pente&netblock): a blocked network, for trying (no candidate at all, the test fails, links never form)
-const ICE_TURN=[],ICE_STUN=[{urls:'stun:stun.l.google.com:19302'}],NETSIM=(()=>{try{return /[?&]netblock\b/.test(location.search+' '+top.location.search);}catch(e){return /[?&]netblock\b/.test(location.search);}})();
-const iceServers=()=>[...ICE_STUN,...ICE_TURN];
-function peerOpts(){return NETSIM?{debug:1,config:{iceServers:[],iceTransportPolicy:'relay'}}:ICE_TURN.length?{debug:1,config:{iceServers:iceServers()}}:{debug:1};}
+// The ICE servers (Google's STUN, Metered's relay) and the test switches ?netblock, ?relay: common/ice.js, one place for
+// the whole site (this page's table and voice, the coquille's link, Mochalunt's search)
+const ICE_OK=()=>typeof ICE!=='undefined';   // (a page or a test bench without common/ice.js: PeerJS's own config)
+function peerOpts(){return ICE_OK()?ICE.opts(1):{debug:1};}
 // The network test, when a game over the network begins (host, guest, spectator): a connection gathers its candidates
-// with the STUN server; none from outside (srflx, relay) within 3.5 s, nor a public address of its own: this network
-// lets no direct link out (a hotel, an office blocking UDP), and the page says so. It only warns: nothing waits for it.
+// with the STUN and relay servers; none from outside (srflx, or relay: the relay over TCP or TLS reaches the hotel that
+// blocks UDP) within 5 s, nor a public address of its own: this network lets nothing out, not even the relay, and the
+// page says so. It only warns: nothing waits for it.
 const NETW={st:''};   // '' not known, 'ok', 'bad'
 const ipPublic=a=>{a=String(a||'').toLowerCase();if(!a||a.endsWith('.local'))return false;
   if(a.includes(':'))return !/^(fe[89ab]|f[cd]|::1?$|::ffff:)/.test(a);
   const q=a.split('.').map(Number);if(q.length!==4||q.some(isNaN))return false;
   return !(q[0]===10||q[0]===127||q[0]===0||q[0]===169&&q[1]===254||q[0]===172&&q[1]>=16&&q[1]<32||q[0]===192&&q[1]===168||q[0]===100&&q[1]>=64&&q[1]<128);};
 function netProbe(){if(NETW.st==='ok'||NETW.run||typeof RTCPeerConnection==='undefined')return;let pc;
-  try{pc=new RTCPeerConnection({iceServers:NETSIM?[]:iceServers()});}catch(e){return;}
+  try{pc=new RTCPeerConnection(ICE_OK()?{iceServers:ICE.servers()}:{});}catch(e){return;}
   NETW.run=true;let done=false,pub=false;
   const end=ok=>{if(done)return;done=true;NETW.run=false;clearTimeout(to);try{pc.close();}catch(e){}const was=NETW.st;NETW.st=ok?'ok':'bad';if(was!==NETW.st)netShow();};
-  const to=setTimeout(()=>end(pub),3500);
+  const to=setTimeout(()=>end(pub),5000);
   pc.onicecandidate=e=>{const c=e.candidate;if(!c||!c.candidate){if(!c)end(pub);return;}
     const f=c.candidate.split(' '),i=f.indexOf('typ'),typ=c.type||(i>0?f[i+1]:'');
     if(typ&&typ!=='host')end(true);else if(ipPublic(c.address||f[4]))pub=true;};
@@ -620,8 +619,8 @@ let CH={seen:-1,key:''};
 // Voice chat, between the two players only (never the spectators): one proposes ({t:'voice',op:'ask'}), the other accepts
 // or declines; the microphone is asked only once accepted. The audio goes straight between the two pages (PeerJS media
 // call, the guest calls the host); the data link carries the offer, the answer and the hang-up. Mute: the track is
-// disabled; the voice's volume is its own <audio> element, apart from the game's sounds. No relay server (TURN): on some
-// networks the call cannot connect, said after 15 s.
+// disabled; the voice's volume is its own <audio> element, apart from the game's sounds. The call goes through the relay
+// (common/ice.js) when no direct way works; failing even that, said after 15 s.
 let V={st:'off',note:''};   // st: off | out (offered) | in (offered to me) | conn (accepted, connecting) | on; with: the other one at a table
 // At a shared analysis (decision of Thibault, 25.11.2026), a call between two of those there, players or spectators,
 // chosen in the card « Table d'analyse » (« Inviter au vocal », then a line): V.with is the other one's id (anMe()); one

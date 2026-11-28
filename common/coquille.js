@@ -37,7 +37,7 @@ const COQ=(()=>{
     ok:!!(L.o&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof Peer!=='undefined')});pill();}
   // ---- the link
   function linkStart(o){if(L.o&&L.o.me===o.me&&L.o.other===o.other)return;linkStop();if(typeof Peer==='undefined')return;L.o=o;open();push();}
-  function open(){const o=L.o;if(!o)return;const p=new Peer(o.me,{debug:0});L.peer=p;
+  function open(){const o=L.o;if(!o)return;const p=new Peer(o.me,typeof ICE!=='undefined'?ICE.opts(0):{debug:0});L.peer=p;
     p.on('open',()=>{L.tries=0;dial();});
     p.on('connection',c=>{if(c.peer!==o.other){try{c.close();}catch(e){}return;}adopt(c);});
     p.on('call',incoming);
