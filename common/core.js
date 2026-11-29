@@ -219,7 +219,7 @@ Object.assign(I18C.fr,{srv_conn:"Connexion au serveur de parties…",srv_down:"S
   ab_ajournee:"Partie ajournée : elle reprendra quand les deux joueurs seront revenus à la table.",
   lg_relance:"{n} a relancé la pendule de son adversaire absent.",lg_ajourne:"{n} a ajourné la partie.",lg_reprise:"Les deux joueurs sont de retour : la partie reprend.",
   w_claim:"victoire réclamée après l'absence de l'adversaire",w_abandon:"partie close après 7 jours sans joueur",w_efface:"compte effacé",
-  rf_salleEmpty:"Pas de table de ce jeu pour l'instant.",rf_wait1:"1 table attend",rf_waitN:"{n} tables attendent",rf_lvSimple:"Pour découvrir : niveaux 0 à {b}. Le plus fort : niveau {n}.",rf_lvMore:"Le détail des niveaux",rf_later:"Plus tard",
+  rf_salleEmpty:"Pas de table de ce jeu pour l'instant.",rf_wait1:"1 table attend",rf_waitN:"{n} tables attendent",rf_lvSimple:"Pour découvrir : niveaux 0 à {b}. Le plus fort : niveau {n}.",rf_lvMore:"Le détail des niveaux",rf_later:"Plus tard",rf_waits:"{n} vous attend à {g}, {tc}.",
   ac_need:"Il faut un compte pour jouer en ligne (pas pour observer).",ac_as:"Connecté : {n}",ac_open:"Se connecter ou créer un compte",ac_out:"Se déconnecter",ac_loginT:"Se connecter",ac_createT:"Créer un compte",
   ac_why_create:"Pour créer une table, il faut un compte.",ac_why_sit:"Pour vous asseoir à cette table, connectez-vous. Sans compte, vous pouvez l'observer.",ac_why_chat:"Pour écrire, connectez-vous.",ac_why_an:"Pour ouvrir une table d'analyse, il faut un compte.",
   ac_nom:"Nom",ac_nomTxt:"Le nom (3 à 24 caractères : lettres, chiffres, tiret) est celui que les autres verront.",ac_mdp:"Mot de passe",ac_mail:"E-mail (facultatif)",
@@ -244,7 +244,7 @@ Object.assign(I18C.en,{srv_conn:"Connecting to the game server…",srv_down:"Gam
   ab_ajournee:"Game adjourned: it will resume when both players are back at the table.",
   lg_relance:"{n} restarted the absent opponent's clock.",lg_ajourne:"{n} adjourned the game.",lg_reprise:"Both players are back: the game resumes.",
   w_claim:"win claimed after the opponent's absence",w_abandon:"game closed after 7 days without a player",w_efface:"account deleted",
-  rf_salleEmpty:"No table of this game right now.",rf_wait1:"1 table waiting",rf_waitN:"{n} tables waiting",rf_lvSimple:"To discover: levels 0 to {b}. The strongest: level {n}.",rf_lvMore:"The levels in detail",rf_later:"Later",
+  rf_salleEmpty:"No table of this game right now.",rf_wait1:"1 table waiting",rf_waitN:"{n} tables waiting",rf_lvSimple:"To discover: levels 0 to {b}. The strongest: level {n}.",rf_lvMore:"The levels in detail",rf_later:"Later",rf_waits:"{n} is waiting for you at {g}, {tc}.",
   ac_need:"You need an account to play online (not to watch).",ac_as:"Signed in: {n}",ac_open:"Sign in or create an account",ac_out:"Sign out",ac_loginT:"Sign in",ac_createT:"Create an account",
   ac_why_create:"Creating a table needs an account.",ac_why_sit:"To sit at this table, sign in. Without an account, you can watch it.",ac_why_chat:"To write, sign in.",ac_why_an:"Opening a table of analysis needs an account.",
   ac_nom:"Name",ac_nomTxt:"The name (3 to 24 characters: letters, digits, hyphen) is the one the others will see.",ac_mdp:"Password",ac_mail:"Email (optional)",
@@ -269,7 +269,7 @@ Object.assign(I18C.es,{srv_conn:"Conectando con el servidor de partidas…",srv_
   ab_ajournee:"Partida aplazada: se reanudará cuando los dos jugadores vuelvan a la mesa.",
   lg_relance:"{n} ha relanzado el reloj de su adversario ausente.",lg_ajourne:"{n} ha aplazado la partida.",lg_reprise:"Los dos jugadores han vuelto: la partida se reanuda.",
   w_claim:"victoria reclamada tras la ausencia del adversario",w_abandon:"partida cerrada tras 7 días sin jugadores",w_efface:"cuenta borrada",
-  rf_salleEmpty:"Ninguna mesa de este juego por ahora.",rf_wait1:"1 mesa espera",rf_waitN:"{n} mesas esperan",rf_lvSimple:"Para descubrir: niveles 0 a {b}. El más fuerte: nivel {n}.",rf_lvMore:"Los niveles en detalle",rf_later:"Más tarde",
+  rf_salleEmpty:"Ninguna mesa de este juego por ahora.",rf_wait1:"1 mesa espera",rf_waitN:"{n} mesas esperan",rf_lvSimple:"Para descubrir: niveles 0 a {b}. El más fuerte: nivel {n}.",rf_lvMore:"Los niveles en detalle",rf_later:"Más tarde",rf_waits:"{n} te espera en {g}, {tc}.",
   ac_need:"Hace falta una cuenta para jugar en línea (no para observar).",ac_as:"Sesión iniciada: {n}",ac_open:"Iniciar sesión o crear una cuenta",ac_out:"Cerrar sesión",ac_loginT:"Iniciar sesión",ac_createT:"Crear una cuenta",
   ac_why_create:"Para crear una mesa hace falta una cuenta.",ac_why_sit:"Para sentarte en esta mesa, inicia sesión. Sin cuenta, puedes observarla.",ac_why_chat:"Para escribir, inicia sesión.",ac_why_an:"Para abrir una mesa de análisis hace falta una cuenta.",
   ac_nom:"Nombre",ac_nomTxt:"El nombre (de 3 a 24 caracteres: letras, cifras, guion) es el que verán los demás.",ac_mdp:"Contraseña",ac_mail:"Correo (opcional)",
@@ -1171,7 +1171,9 @@ function acctOpen(why,after,watch){if(!$('acctOv'))acctUi();if(!$('acctOv'))retu
   $('acErr').hidden=true;$('acMdp').value='';if(!$('acNom').value)$('acNom').value=(LS.get(SRV_CK,null)||{}).nom||'';acctOvRender();$('acctOv').hidden=false;sheet(false);chatUp(false);setTimeout(()=>{try{($('acNom').value?$('acMdp'):$('acNom')).focus();}catch(e){}},30);}
 function acctClose(cancel){$('acctOv').hidden=true;const f=AC.after;AC.after=null;if(!cancel&&f)f();}
 function acctOvRender(){if(!$('acctOv'))return;const cr=AC.mode==='create',set=(id,k)=>{$(id).textContent=t(k);};
-  set('acT',cr?'ac_createT':'ac_loginT');$('acWhy').textContent=t('ac_why_'+AC.why);set('acNomT','ac_nom');set('acMdpT','ac_mdp');set('acMailT','ac_mail');
+  set('acT',cr?'ac_createT':'ac_loginT');$('acWhy').textContent=t('ac_why_'+AC.why);
+  // refonte (parcours 1): at a table by its link, who is waiting and for what, first
+  {const v=SRV.vue;if(AC.why==='sit'&&v&&v.proprio&&!v.demarree)$('acWhy').textContent=t('rf_waits',{n:v.proprio,g:t('title'),tc:typeof slTc==='function'?slTc(v.tc,lang):v.tc?tcLabel({id:'',base:v.tc.base,inc:v.tc.inc}):t('tc_none')})+' '+t('ac_why_sit');}set('acNomT','ac_nom');set('acMdpT','ac_mdp');set('acMailT','ac_mail');
   $('acMailL').hidden=!cr;$('acMailTxt').hidden=!cr;$('acMailTxt').textContent=t('ac_mailTxt')+' '+t('ac_nomTxt');$('acMdp').setAttribute('autocomplete',cr?'new-password':'current-password');
   set('acGo',cr?'ac_goCreate':'ac_goLogin');set('acSwap',cr?'ac_toLogin':'ac_toCreate');set('acForgot','ac_forgot');$('acForgot').hidden=$('acSep').hidden=cr;set('acData','ac_data');set('acNo',AC.watch?'ac_watch':'cancel');}
 function acctErr(k,v){const e=$('acErr');e.textContent=k?t(k,v):'';e.hidden=!k;}
