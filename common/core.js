@@ -2172,6 +2172,8 @@ function acctBtn(){if(typeof WH==='undefined'||!SRV.url||COQKIND==='match'||$('w
   const e=document.createElement('span');e.id='whAcct';(($('fsBtn')&&$('fsBtn').parentNode===h)?$('fsBtn'):$('optBtn')).before(e);WH.mount(e);}
 // An invitation received during a game does not interrupt it: it is shown at the end (question 6), in the end card
 function endInvRender(){const ec=$('endCard');if(!ec)return;let w=$('endInv');const L=(SRV.inv||[]).filter(x=>!x.vu);
+  // a game that did not need the server (the computer, face to face), over, for a signed-in account: connect now, to hear of its invitations
+  if(view&&!ec.hidden&&SRV.url&&SRV.st!=='on'&&!SRV.endAsk&&LS.get(SRV_JK,'')&&COQKIND!=='match'){SRV.endAsk=true;srvReady(()=>{});}
   const on=!!view&&!ec.hidden&&L.length>0&&typeof slTx==='function'&&!view.match;
   if(!w){if(!on)return;w=document.createElement('div');w.id='endInv';w.className='endinv';ec.prepend(w);}
   w.hidden=!on;if(!on)return;w.textContent='';const x=L[0],mo=x.jeu==='mochalunt';
