@@ -187,6 +187,7 @@ html.ingame.band #playersTop .tally .mb{grid-column:1 / -1;justify-self:center}
 <script src="common/core.js?v=115"></script>
 <script src="common/codes.js?v=9"></script>
 <script>
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function ZertzEngine(size){
   const B=size===48?[-3,4,-4,3,-3,4]:[-3,3,-3,3,-3,3],cells=[];
   for(let q=B[0];q<=B[1];q++)for(let r=B[2];r<=B[3];r++){const t=-q-r;if(t>=B[4]&&t<=B[5])cells.push([q,r]);}
@@ -300,6 +301,27 @@ function ZertzEngine(size){
 // ===== Zèrtz on the shared code (common/core.js) =====
 const ENG={37:ZertzEngine(37),48:ZertzEngine(48)};
 const GOAL=[4,5,6];
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+// ringsOf: the board's size from the rules (`rings` repeats `size` for the resume codes: core's importCode resets size to
+// GAME.size before reading the rules; missing in older saves and codes, where size alone says it)
+const ringsOf=g=>g&&ENG[g.rings]?+g.rings:g&&ENG[g.size]?+g.size:48;
+const enc=m=>m.t===1?'x'+m.path.join('.'):'p'+[m.c,m.at,m.rm].join('.');
+// the marbles a placement isolates (b before it, a after it); Z: the engine of the board's size
+const isoOf=(m,b,a,Z=E)=>{if(m.t===1)return [];const o=[];for(let i=0;i<Z.N;i++)if(b[i]&&!a[i]&&i!==m.rm){const c=i===m.at?m.c+1:b[Z.M+i];if(c)o.push([i,c]);}return o;};
+function reasonWin(st,p,Z){const c=Z.CAP+p*3;for(let k=0;k<3;k++)if(st[c+k]>=GOAL[k])return 'w_g'+k;return 'w_each';}
+// replay: st is the engine's array, with st.turn = the seat to move; the log keeps the move, the position it is played
+// from (b) and the marbles it isolates (iso): its text (txtOf) is written at display time
+const REGLES={id:'zertz',v:1,
+  rules:g=>{const n=ringsOf(g);return {size:n,rings:n};},
+  replay(rules,moves){const Z=ENG[ringsOf(rules)],{N,CAP,POOL,TURN}=Z;
+    return replayKept(rules,moves,{init:()=>{const st=Z.init();st.turn=st[TURN];return st;},
+      play(before,code){const p=before[TURN],mv=Z.gen(before).find(m=>enc(m)===code);if(!mv)return null;
+        const st=Z.apply(before,mv);st.turn=st[TURN];let g=0;
+        if(mv.t===0){for(let k=0;k<6;k++)g+=st[CAP+k]-before[CAP+k];if(before[POOL+mv.c]===0)g++;}
+        const removed=[];for(let i=0;i<N;i++)if(before[i]&&!st[i])removed.push(i);
+        return {st,e:{p,mv,g,b:before,iso:isoOf(mv,before,st,Z)},last:{mv,removed},over:Z.won(st,p)?{w:p,why:reasonWin(st,p,Z)}:!Z.gen(st).length?{w:p,why:'w_nomove'}:null};}});},
+  legal:(st,code,g)=>ENG[ringsOf(g)].gen(st).some(m=>enc(m)===code)?code:null};
+/*REGLES-FIN*/
 // The ladder (v1, 16.11.2026, outils/aitools/res/zertz/niveaux.md): each level beats the one below by 80-87 % (level 1
 // beats random play by 93 %), and the one two below by 93 % or more. random = a legal move at random; depth = depth of
 // the quiet moves, fb = forcing moves read beyond, nodes = positions searched at most, noise = randomness added to the
@@ -371,7 +393,6 @@ const CN=k=>t('c'+k);
 // ---------- board ----------
 // Board size: the game's `size` field (48 or 37 rings). `rings` repeats it for the resume codes (core's importCode resets
 // size to GAME.size before reading the rules); missing in older saves and codes, where size alone says it.
-const ringsOf=g=>g&&ENG[g.rings]?+g.rings:g&&ENG[g.size]?+g.size:48;
 let E,N,M,CAP,POOL,TURN,CX=0,CY=0,COLQ=[],RMAX={},BOTTOM=238,SIZE=0,VB=[0,0,0,0];
 const X=i=>60*E.Q[i]-CX,Y=i=>69.282*(E.R[i]+E.Q[i]/2)-CY;
 const name=i=>'abcdefgh'[COLQ.indexOf(E.Q[i])]+(RMAX[E.Q[i]]-E.R[i]+1);
@@ -382,7 +403,6 @@ function setBoard(sz){if(sz===SIZE)return;SIZE=sz;E=ENG[sz];({N,M,CAP,POOL,TURN}
   CX=sx/N;CY=sy/N;COLQ.sort((a,b)=>a-b);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,X(i));x1=Math.max(x1,X(i));y0=Math.min(y0,Y(i));y1=Math.max(y1,Y(i));}
   VB=[x0-40,y0-40,x1-x0+80,y1-y0+80];BOTTOM=y1+52;document.documentElement.classList.toggle('b37',sz===37);}
-const enc=m=>m.t===1?'x'+m.path.join('.'):'p'+[m.c,m.at,m.rm].join('.');
 // The notation of the publisher (gipf.com), the same in every language: the marbles W (white), G (grey), B (black); a
 // placement « Wd4,d1 » (the marble and its ring, then the ring removed), a capture « x d1Gd3Wd5 » (the start, then for
 // each jump the marble jumped and the landing ring), marbles won by isolating rings added « Bd7,b2 x Wa1Wa2 ». b: the
@@ -391,19 +411,10 @@ const CL='WGB';
 const txtOf=(m,b,iso)=>m.t===1?'x '+name(m.path[0])+m.path.slice(1).map((x,k)=>(b?CL[b[M+E.MID[m.path[k]*N+x]]-1]||'':'')+name(x)).join(''):
   CL[m.c]+name(m.at)+(m.rm>=0?','+name(m.rm):'')+(iso&&iso.length?' x '+iso.map(([i,c])=>CL[c-1]+name(i)).join(''):'');
 // the marbles a placement isolates (b before it, a after it)
-const isoOf=(m,b,a)=>{if(m.t===1)return [];const o=[];for(let i=0;i<N;i++)if(b[i]&&!a[i]&&i!==m.rm){const c=i===m.at?m.c+1:b[M+i];if(c)o.push([i,c]);}return o;};
-function reasonWin(st,p){const c=CAP+p*3;for(let k=0;k<3;k++)if(st[c+k]>=GOAL[k])return 'w_g'+k;return 'w_each';}
-// rules: the game or view object (its size); replay() in core memoises and adds the result, replayKept keeps the
-// positions already replayed (the board of that size is set at each call, as the drawing reads it). st is the engine's array,
-// with st.turn = the seat to move. The log keeps the move (its text is written at display time, in the current language).
-function zzReplay(rules,moves){setBoard(ringsOf(rules));
-  return replayKept(rules,moves,{init:()=>{const st=E.init();st.turn=st[TURN];return st;},
-    play(before,code){const p=before[TURN],mv=E.gen(before).find(m=>enc(m)===code);if(!mv)return null;
-      const st=E.apply(before,mv);st.turn=st[TURN];let g=0;
-      if(mv.t===0){for(let k=0;k<6;k++)g+=st[CAP+k]-before[CAP+k];if(before[POOL+mv.c]===0)g++;}
-      const removed=[];for(let i=0;i<N;i++)if(before[i]&&!st[i])removed.push(i);
-      return {st,e:{p,mv,g,txt:txtOf(mv,before,isoOf(mv,before,st))},last:{mv,removed},over:E.won(st,p)?{w:p,why:reasonWin(st,p)}:!E.gen(st).length?{w:p,why:'w_nomove'}:null};}});}
-const logTxt=e=>e.txt;
+// rules: the game or view object (its size); replay() in core memoises and adds the result; the board of that size is set
+// at each call, as the drawing reads it (REGLES.replay: the rules alone)
+function zzReplay(rules,moves){setBoard(ringsOf(rules));return REGLES.replay(rules,moves);}
+const logTxt=e=>txtOf(e.mv,e.b,e.iso);
 
 // ---------- game view ----------
 // ui: color (of the marble to place), at (marble placed, waiting for its ring removal), path (capture being played),
@@ -632,10 +643,10 @@ const GAME={howto:{off:true,titled:true,n:2,scene:zzHowto,vars:()=>({where:t(zBa
   // follow from the move)
   sgf:{gm:22,val:(code,st)=>{const m=E.gen(st).find(x=>enc(x)===code);return m?txtOf(m,st,isoOf(m,st,E.apply(st,m))):code;},
     code:(v,st)=>{v=String(v).trim().replace(/\s+/g,' ');if(/^[WGB]/i.test(v))v=v.split(' x ')[0];const m=E.gen(st).find(x=>txtOf(x,st)===v);return m?enc(m):null;}},
-  rules:g=>{const n=ringsOf(g);return {size:n,rings:n};},
+  rules:REGLES.rules,
   form:p=>{const n=+$(p+'Size').value;return {size:ENG[n]?n:48,rings:ENG[n]?n:48};},
   replay:zzReplay,
-  legal:(st,code,g)=>ENG[ringsOf(g)].gen(st).some(m=>enc(m)===code)?code:null,
+  legal:REGLES.legal,
   enc,describe:(mv,st)=>txtOf(mv,st),newUi,preparing:prepared,cancel:cancelPrep,
   board:zzBoard,turnStatus:zzTurnStatus,
   logText:e=>logTxt(e),

@@ -175,6 +175,7 @@ html:root{--accRight:0px}
 <script src="common/codes.js?v=9"></script>
 <script src="common/ai.js?v=3"></script>
 <script>
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function VoloEngine(){
   // Hexagonal board, edge 7 (radius 6), without the 6 corners and the centre: 120 intersections. Smaller boards (a trial,
   // 18.11.2026): VoloEngine(5) (11 rows, 84 points) or VoloEngine(4) (9 rows, 54 points), the same centre and corners
@@ -263,6 +264,7 @@ function VoloEngine(){
   return {RAD,N,Q,R,NB,AT,TURN,PASS,MAX,NEST,init,gen,flights,placements,canPass,expand,base,dest,apply,outcome,connected,regions,emptyClass,count,flockCount,comps};
 }
 // Volo strings, merged over the shared ones (core.js)
+/*REGLES-FIN*/
 const VO_I18N={fr:{
  rowsOpt:"Taille du plateau",rows_fmt:"{n} lignes",rows_std:"{n} lignes (le jeu)",rows_ai:"L’ordinateur n’est pas entraîné sur 11 et 9 lignes : il y joue moins bien qu’à 13 lignes.",
  mq_q:"Voulez-vous jouer Orange (premier) ou Bleu ?",mq_1:"Orange",mq_2:"Bleu",mq_p1:"Orange",mq_p2:"Bleu",
@@ -310,12 +312,17 @@ const VO_I18N={fr:{
 // (GAME.rules: {} at 13, so the 13-row games, links and saves are as before). E, N and TURN are the engine of the game
 // shown (view.rows), or of the size chosen on the home page (syncE); voReplay, the SGF and the worker take the engine of
 // the position or rules they are given.
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const ROWSET=[13,11,9],ENG={};
 const eng=rows=>ENG[rows]||(ENG[rows]=VoloEngine((rows-1)/2));
 const rowsOf=v=>ROWSET.includes(+(v&&v.rows))?+v.rows:13;
+// the engine of a position, told by its length
+const engOfPos=st=>ROWSET.map(eng).find(e=>e.N+2===st.length||e.N+3===st.length)||eng(13);
+// a move's code
+const enc=m=>m.t==='x'?'x':(m.t==='p'?'p'+m.at:'f'+m.cells.join('.')+'>'+m.d+'.'+m.k)+(m.keep>=0?'k'+m.keep:'');
+/*REGLES-FIN*/
 let homeR=null;   // the size chosen on the home page (volo-rows), read once
 const homeRows=()=>homeR??(homeR=rowsOf({rows:LS.get('volo-rows',13)}));
-const engOfPos=st=>ROWSET.map(eng).find(e=>e.N+2===st.length||e.N+3===st.length)||eng(13);
 let E=eng(13),N=E.N,TURN=E.TURN;
 // the engine of the game shown, or of the home page's size: set again on entering each function of the page that uses E
 // (core calls them after changing view)
@@ -340,7 +347,6 @@ function boardBox(){const e=E,k=e.RAD;if(!VBS[k]){let x0=1e9,x1=-1e9,y0=1e9,y1=-
   if(k===6)ds.removeProperty('--board-ar');else ds.setProperty('--board-ar',b.ar[coordsOn?0:1]);
   return b.vb[coordsOn?0:1];}
 const ROWSOF=()=>{const a=[];for(let r=-E.RAD;r<=E.RAD;r++)a.push(r);return a;};
-const enc=m=>m.t==='x'?'x':(m.t==='p'?'p'+m.at:'f'+m.cells.join('.')+'>'+m.d+'.'+m.k)+(m.keep>=0?'k'+m.keep:'');
 // the move list: a bird added « c4 », a flight « c3–c5→e4 » (first and last bird of the line, the first one's landing point)
 const txtOf=m=>(syncE(),txtIn(E,m));
 // SGF: the same without arrows, « c4 », « c3-c5 e4 » (« c3 e4 » for one bird), « pass »; « /d6 »: a bird of the opponent's
@@ -352,11 +358,19 @@ const describe=m=>m.t==='x'?t('pass'):txtOf(m)+(m.keep>=0?' ('+t('regions').toLo
 // Replaying a move means generating every legal move (flights included) to find the one with that code: costly, so
 // the positions already replayed are kept (core: replayKept). The rules: the board's size alone (rows).
 const txtIn=(e,m)=>m.t==='x'?t('l_pass'):m.t==='p'?nameIn(e,m.at):(m.cells.length>1?nameIn(e,m.cells[0])+'–'+nameIn(e,m.cells[m.cells.length-1]):nameIn(e,m.cells[0]))+'→'+nameIn(e,e.dest(m,m.cells[0]));
+
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+// the log keeps the move and how many birds it removes: its text (txtIn, GAME.logText) is written at display time
 function voReplay(rules,moves){const e=eng(rowsOf(rules)),T=e.TURN;
   return replayKept(rules,moves,{init:()=>{const st=e.init();st.turn=st[T];return st;},
   play(st,code){const p=st[T],mv=e.gen(st).find(m=>enc(m)===code);if(!mv)return null;
-    const r=e.apply(st,mv);let t=txtIn(e,mv);if(r.removed.length)t+=' ⊖'+r.removed.length;r.st.turn=r.st[T];
-    return {st:r.st,e:{p,txt:t},last:{mv,removed:r.removed},over:e.outcome(r.st,p,mv)};}});}
+    const r=e.apply(st,mv);r.st.turn=r.st[T];
+    return {st:r.st,e:{p,mv,rm:r.removed.length},last:{mv,removed:r.removed},over:e.outcome(r.st,p,mv)};}});}
+const REGLES={id:'volo',v:1,drawOffer:true,
+  rules:g=>{const n=rowsOf(g);return n===13?{}:{rows:n};},
+  replay:voReplay,
+  legal:(st,code)=>engOfPos(st).gen(st).some(m=>enc(m)===code)?code:null};
+/*REGLES-FIN*/
 
 // ---------- move preparation ----------
 // ui: sel (the birds selected to fly), hist (the successive selections), basemv (a move that cuts the opponent's birds
@@ -1613,10 +1627,10 @@ function voHowto(k,A){const {svg,wait,tween,mover,cursor,click}=A;
   return S[k]();}
 // ---------- the interface with common/core.js ----------
 const GAME={howto:{n:3,scene:voHowto,titled:true},id:'volo',seatCol:s=>s?'mq_2':'mq_1',   // Orange (seat 0) / Bleu
-  again:mv=>mv.t==='p'&&!(mv.keep>=0),size:SIZE,codeTag:'VOLO1',i18n:VO_I18N,drawOffer:true,
+  again:mv=>mv.t==='p'&&!(mv.keep>=0),size:SIZE,codeTag:'VOLO1',i18n:VO_I18N,drawOffer:REGLES.drawOffer,
   // the board's size: nothing at 13 rows (the games, links and files as before), {rows} at 11 or 9; kept between games
   // (volo-rows); a game by link gives it to the guest with the rest of its rules (core: hostPublic)
-  rules:g=>{const n=rowsOf(g);return n===13?{}:{rows:n};},
+  rules:REGLES.rules,
   form:p=>{const n=rowsOf({rows:$(p+'Rows')&&$(p+'Rows').value});LS.set('volo-rows',n);homeR=n;return n===13?{}:{rows:n};},
   rulesTxt:r=>{const n=rowsOf(r);return n===13?'':t('rows_fmt',{n});},
   applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Rows');if(!s)continue;const v=s.value||homeRows();
@@ -1627,8 +1641,9 @@ const GAME={howto:{n:3,scene:voHowto,titled:true},id:'volo',seatCol:s=>s?'mq_2':
     code:(v,st)=>{v=String(v).trim().toLowerCase().replace(/\s+/g,' ');const e=engOfPos(st),m=e.gen(st).find(x=>sgfV(x,e)===v);return m?enc(m):null;},
     sz:v=>{const n=rowsOf(v);return n===13?undefined:n;}},
   sgfHead:()=>{const o=role==='ai'&&LEVELS[level];return o?{XA:JSON.stringify({level,...o})}:{};},
-  replay:voReplay,
-  legal:(st,code)=>engOfPos(st).gen(st).some(m=>enc(m)===code)?code:null,
+  replay:REGLES.replay,
+  legal:REGLES.legal,
+  logText:(e,r)=>txtIn(engOfPos(r.st),e.mv)+(e.rm?' ⊖'+e.rm:''),
   enc,describe,newUi,preparing,cancel:cancelPrep,
   board:voBoard,turnStatus:voTurnStatus,
   levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,

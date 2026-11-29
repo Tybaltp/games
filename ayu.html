@@ -184,6 +184,7 @@ ol.log .aym .tag{color:var(--muted);font-size:.72rem}
 // joins the unit to another always reduces it. Swap (option, off by default): after Black's first move, White may change
 // sides (« swap »). The player who has no legal move on their turn wins (usually: all their stones in one group). A
 // position repeated with the same player to move: a draw.
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function AyuEngine(){
  const BLACK=0,WHITE=1,ORTH=[[1,0],[-1,0],[0,1],[0,-1]],SIZES=[9,11,13];
  function rules(src){const n=+(src&&src.size);return{size:SIZES.includes(n)?n:11,swap:!!(src&&src.swap)};}
@@ -250,6 +251,7 @@ function AyuEngine(){
  return{BLACK,WHITE,SIZES,nbs,rules,init,name,parse,toMove,unitOf,dist,after,legalMoves,legal,replay};
 }
 const AY=AyuEngine();
+/*REGLES-FIN*/
 
 // ===== Ayu: the page's side of common/core.js =====
 const AY_I18N={fr:{
@@ -987,13 +989,10 @@ function evalInfo(r){if(r.move==='swap')return {k:'ai_swapped'};const s=r.score;
 
 // ---------- the interface with common/core.js ----------
 // the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
 const ayKey=st=>st.turn+':'+st.col[st.turn]+':'+st.b.join('');   // the engine's key of a position (repetitions)
-const GAME={id:'ayu',seatCol:s=>(s===0)!==(!!view&&view.moves[1]==='swap')?'sB':'sW',   // seat 0 Black, White once the swap is taken
-  size:'square',codeTag:'AYU1',i18n:AY_I18N,
-  again:mv=>/^[a-z]\d+-[a-z]\d+$/.test(String(mv)),
+const REGLES={id:'ayu',v:1,
   rules:g=>AY.rules(g),
-  sgf:{sz:v=>AY.rules(v).size},   // the moves' codes are the notation (« c3-c4 », « swap »); B and W: seat 0 and seat 1 (games/ayu in ~/Jeux/ia reads them)
-  form:p=>{const r=AY.rules({size:$(p+'Size').value,swap:$(p+'Swap').checked});LS.set('ayu-size',r.size);LS.set('ayu-swap',r.swap);return r;},
   replay:(r,m)=>!m.length?AY.replay(r,m):replayKept(r,m,{init:g=>{const st=AY.init(AY.rules(g));st.seen[ayKey(st)]=1;return st;},
     play(prev,mv){const st=deepCopy(prev),code=AY.legal(st,mv);if(code===null)return null;   // as AY.replay, move by move
       const s=st.turn,c=AY.toMove(st);let res;
@@ -1001,7 +1000,16 @@ const GAME={id:'ayu',seatCol:s=>(s===0)!==(!!view&&view.moves[1]==='swap')?'sB':
       else{const [f,t]=code.split('-').map(x=>AY.parse(st.size,x));st.b=AY.after(st,f,t);st.turn=1-st.turn;res={kind:'move',c,f,t};}
       st.ply++;const k=ayKey(st);let over=null;if(!AY.legalMoves(st).length)over={w:st.turn,why:'w_stuck'};else if(st.seen[k])over={w:-1,why:'w_rep'};else st.seen[k]=1;
       return {st,e:{p:s,s,code,...res},last:{code,...res},over};}}),
-  legal:(st,code)=>AY.legal(st,code),
+  legal:(st,code)=>AY.legal(st,code)};
+/*REGLES-FIN*/
+const GAME={id:'ayu',seatCol:s=>(s===0)!==(!!view&&view.moves[1]==='swap')?'sB':'sW',   // seat 0 Black, White once the swap is taken
+  size:'square',codeTag:'AYU1',i18n:AY_I18N,
+  again:mv=>/^[a-z]\d+-[a-z]\d+$/.test(String(mv)),
+  rules:REGLES.rules,
+  sgf:{sz:v=>AY.rules(v).size},   // the moves' codes are the notation (« c3-c4 », « swap »); B and W: seat 0 and seat 1 (games/ayu in ~/Jeux/ia reads them)
+  form:p=>{const r=AY.rules({size:$(p+'Size').value,swap:$(p+'Swap').checked});LS.set('ayu-size',r.size);LS.set('ayu-swap',r.swap);return r;},
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
   board:ayBoard,turnStatus:ayTurnStatus,waitStatus:ayWaitStatus,pendText,
   playerCard,logNode,logText,

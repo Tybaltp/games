@@ -222,6 +222,7 @@ ol.log .pym .tag{color:var(--muted);font-size:.72rem;font-family:var(--f-body)}
 //    indifférent, le code canonique les range dans l'ordre des emplacements (socle d'abord, puis a1, a2…).
 // ============================================================================================================
 
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const MOTEUR=(()=>{
 
  const VARIANTS=['lines','square'];
@@ -389,6 +390,7 @@ const MOTEUR=(()=>{
 
  return{rules,geo,init,legalMoves,legal,apply,finished,replay,enc,describe};
 })();
+/*REGLES-FIN*/
 </script>
 <script src="common/ice.js?v=1"></script>
 <script src="common/core.js?v=115"></script>
@@ -814,18 +816,26 @@ function histOf(v){GAME.replay(v,v.moves);const h={};for(const k of RK.sigs.slic
 const homeVariant=()=>PY.rules({variant:LS.get('pylos-variant','lines')}).variant;
 // the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy;
 // sig: the position for the repetition, balls and side to move (core: a frame the third time, a draw the fourth, 15.11.2026)
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+// PYE: the engine, PY in the page (evaluated from the text block above), MOTEUR for the server
+const PYE=typeof PY!=='undefined'?PY:MOTEUR;
+const REGLES={id:'pylos',v:1,drawOffer:true,
+  rules:g=>PYE.rules(g),
+  replay:(r,m)=>replayKept(r,m,{init:g=>PYE.init(PYE.rules(g)),
+    play(prev,mv){const st=deepCopy(prev),code=PYE.legal(st,mv);if(code===null)return null;   // as PYE.replay, move by move
+      const p=st.turn,res=PYE.apply(st,code);return {st,e:{p,txt:res.txt,code},last:{code,cells:res.cells},over:PYE.finished(st)};},
+    sig:st=>Array.from(st.b).join(',')+'|'+st.turn}),
+  legal:(st,code)=>PYE.legal(st,code)};
+/*REGLES-FIN*/
 const GAME={id:'pylos',seatCol:s=>s?'cDark':'cLight',   // Clair (seat 0) / Foncé
   size:4,codeTag:'PYLOS1',i18n:PY_I18N,
-  rules:g=>PY.rules(g),
+  rules:REGLES.rules,
   form:p=>{const v=PY.rules({variant:$(p+'Variant').value}).variant;LS.set('pylos-variant',v);return {variant:v};},
-  replay:(r,m)=>replayKept(r,m,{init:g=>PY.init(PY.rules(g)),
-    play(prev,mv){const st=deepCopy(prev),code=PY.legal(st,mv);if(code===null)return null;   // as PY.replay, move by move
-      const p=st.turn,res=PY.apply(st,code);return {st,e:{p,txt:res.txt,code},last:{code,cells:res.cells},over:PY.finished(st)};},
-    sig:st=>Array.from(st.b).join(',')+'|'+st.turn}),
-  legal:(st,code)=>PY.legal(st,code),
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc:mv=>PY.enc(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
   board:pyBoard,turnStatus:pyTurnStatus,waitStatus:pyWaitStatus,pendText,again:()=>!!(ui.main&&!ui.bonus),
-  playerCard,logNode,logText,drawOffer:true,
+  playerCard,logNode,logText,drawOffer:REGLES.drawOffer,
   // SGF: the move as read (rows from the bottom, « a4>2b3/c3 »); a file of the site written before XV holds the codes (core)
   sgf:{val:c=>SHOWC(c),code:v=>SHOWC(String(v).trim().toLowerCase())},
   applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Variant');if(s&&!s.value)s.value=homeVariant();}},

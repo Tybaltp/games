@@ -181,6 +181,7 @@ ol.log .slm .tag{color:var(--muted);font-size:.72rem}
 // stones of a player must have a common orthogonal neighbour of their colour. Win: an orthogonal chain of one's stones
 // between one's two edges, at the end of one's turn. Without a legal move, one passes (« pass »); passing is not allowed
 // otherwise. No draws.
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function SlitherEngine(){
  const BLACK=0,WHITE=1,SIZES=[9,11,13];
  const ORTH=[[1,0],[-1,0],[0,1],[0,-1]],KING=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
@@ -253,6 +254,7 @@ function SlitherEngine(){
  return{BLACK,WHITE,SIZES,KING,rules,init,name,parse,split,toMove,after,legal,apply,replay,chain,connected,diagOk,anyMove};
 }
 const SL=SlitherEngine();
+/*REGLES-FIN*/
 
 // ===== Slither: the page's side of common/core.js =====
 const SL_I18N={fr:{
@@ -1109,9 +1111,18 @@ function evalInfo(r){if(r.move==='swap')return {k:'ai_swapped'};const s=r.score;
 
 // ---------- the interface with common/core.js ----------
 // the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+const REGLES={id:'slither',v:1,
+  rules:g=>SL.rules(g),
+  replay:(r,m)=>replayKept(r,m,{init:g=>SL.init(SL.rules(g)),
+    play(prev,mv){const st=deepCopy(prev),code=SL.legal(st,mv);if(code===null)return null;   // as SL.replay, move by move
+      const s=st.turn,res=SL.apply(st,code),ch=res.kind==='move'?SL.chain(st.size,st.b,res.c):null;
+      return {st,e:{...res,pl:res.p,p:s,s,code},last:{code,...res},over:ch?{w:s,why:'w_conn',chain:ch}:null};}}),
+  legal:(st,code)=>SL.legal(st,code)};
+/*REGLES-FIN*/
 const GAME={id:'slither',seatCol:s=>(s===0)!==(!!view&&view.moves[1]==='swap')?'sB':'sW',   // seat 0 Black, White once the swap is taken
   size:'square',codeTag:'SLITHER1',i18n:SL_I18N,
-  rules:g=>SL.rules(g),
+  rules:REGLES.rules,
   // SGF: Little Golem's format (the one archive of Slither games): a point in two letters as at go (column, then row from
   // the top), a turn « from, to, placed » in six letters (« malbhh ») or the point placed (« hh »), swap, pass; B and W the
   // stones' colours. Read: the values in their order, whatever B or W (Little Golem's files start with W); FF[Slither]
@@ -1126,11 +1137,8 @@ const GAME={id:'slither',seatCol:s=>(s===0)!==(!!view&&view.moves[1]==='swap')?'
       const N=k=>{const c=x.charCodeAt(k)-97,r=n-1-(x.charCodeAt(k+1)-97);return c>=0&&c<n&&r>=0&&r<n?SL.name(n,c+n*r):null;},pts=[];for(let k=0;k<x.length;k+=2){const q=N(k);if(!q)return null;pts.push(q);}
       return SL.legal(st,pts.length===3?pts[2]+','+pts[0]+'-'+pts[1]:pts[0]);}},
   form:p=>{const r=SL.rules({size:$(p+'Size').value,swap:$(p+'Swap').checked});LS.set('slither-size',r.size);LS.set('slither-swap',r.swap);return r;},
-  replay:(r,m)=>replayKept(r,m,{init:g=>SL.init(SL.rules(g)),
-    play(prev,mv){const st=deepCopy(prev),code=SL.legal(st,mv);if(code===null)return null;   // as SL.replay, move by move
-      const s=st.turn,res=SL.apply(st,code),ch=res.kind==='move'?SL.chain(st.size,st.b,res.c):null;
-      return {st,e:{...res,pl:res.p,p:s,s,code},last:{code,...res},over:ch?{w:s,why:'w_conn',chain:ch}:null};}}),
-  legal:(st,code)=>SL.legal(st,code),
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
   board:slBoard,turnStatus:slTurnStatus,waitStatus:slWaitStatus,pendText,
   playerCard,logNode,logText,

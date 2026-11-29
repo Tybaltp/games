@@ -175,6 +175,7 @@ html:root{--accRight:0px}
 // ===== Arimaa rules engine =====
 // Board: 64 squares, index = row*8+col, row 0 = rank 1 (Gold's home), col 0 = file a.
 // Values: 0 empty; Gold 1..6, Silver -1..-6 (1 rabbit, 2 cat, 3 dog, 4 horse, 5 camel, 6 elephant).
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function ArimaaEngine(){
   const LET='RCDHME',DIRS='nsew',TRAPS=[18,21,42,45];          // c3 f3 c6 f6
   const isTrap=new Uint8Array(64);TRAPS.forEach(i=>isTrap[i]=1);
@@ -244,6 +245,7 @@ function ArimaaEngine(){
     return null;}
   return {LET,TRAPS,isTrap,NB,SETUP_SQ,DEFAULT,sq,letter,sgn,frozen,actions,code,apply,bkey,setup,turn,hasLegal,outcome,rabbits,pieces};
 }
+/*REGLES-FIN*/
 // Arimaa strings, merged over the shared ones (core.js)
 const AR_I18N={fr:{
  mq_q:"Voulez-vous jouer Or (premier) ou Argent ?",mq_1:"Or",mq_p1:"Or",mq_p2:"Argent",mq_2:"Argent",
@@ -344,6 +346,7 @@ function pieceArt(g,L,cx,cy,R,gold){const NS='http://www.w3.org/2000/svg',mk=(t,
   if(big)art(gold?'var(--ghi)':'var(--shi)',R*.03,R*.04,.85);
   return art(gold?'var(--gk)':'var(--sk)');}
 // ===== Arimaa: the page's side of common/core.js =====
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const E=ArimaaEngine();
 // ---------- game replay ----------
 // moves[0] = Gold's setup, moves[1] = Silver's setup, then one full turn per entry, Gold and Silver alternately (seat = index % 2).
@@ -358,10 +361,12 @@ function turnDetail(b,s,code){const at=new Map(),paths=new Map(),acts=[];let cur
     if(a.k!=='m')acts.push({k:a.k,a:a.a,e:a.e,to:a.k==='P'?a.to:a.a,va:cur[a.a],ve:cur[a.e]});
     cur=r.b;used+=r.n;}
   return {paths:[...paths.values()],acts};}
+/*REGLES-FIN*/
 function turnPhrase(det){if(!det||!det.acts.length)return '';const pn=I18N[lang].pn,cap=w=>w.charAt(0).toUpperCase()+w.slice(1);
   return det.acts.map(a=>t(a.k==='P'?'push_t':'pull_t',{A:cap(pn[Math.abs(a.va)-1]),fa:E.sq(a.a),b:pn[Math.abs(a.ve)-1],fb:E.sq(a.e),to:E.sq(a.to)})).join(' · ');}
 // No rule options (rules = {}); replay() in core memoises and adds the result, replayKept keeps the positions replayed.
 // st: {b, turn, n (moves played), reps (how many times each position was seen, side to move included)}
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
 function arReplay(rules,moves){return replayKept(rules,moves,{init:()=>({b:new Int8Array(64),turn:0,n:0,reps:new Map()}),
   play(st,code,k){const p=k%2,reps=new Map(st.reps),nx=b=>({b,turn:(k+1)%2,n:k+1,reps});
     if(k<2){const r=E.setup(st.b,p,code);if(!r)return null;if(k===1)reps.set(E.bkey(r.b)+'0',1);
@@ -371,6 +376,8 @@ function arReplay(rules,moves){return replayKept(rules,moves,{init:()=>({b:new I
     return {st:nx(r.b),e:{p,txt:r.toks.join(' '),det},last:{mv:r.mv,caps:r.caps,det},over:E.outcome(r.b,p,reps)};}});}
 // the host checks every setup and turn with the rules engine before accepting it
 function legalCode(st,code){if(typeof code!=='string')return false;if(st.n<2)return !!E.setup(st.b,st.turn,code);return !!E.turn(st.b,st.turn,code,st.reps);}
+const REGLES={id:'arimaa',v:1,rules:()=>({}),replay:arReplay,legal:(st,code)=>legalCode(st,code)?code:null};
+/*REGLES-FIN*/
 function describe(code,st){const r=st.n<2?E.setup(st.b,st.turn,code):E.turn(st.b,st.turn,code,st.reps);return r?r.toks.join(' '):String(code);}
 
 // ---------- game view ----------
@@ -748,9 +755,9 @@ function arHowto(k,A){const {svg,wait,tween,mover,cursor,click}=A;
   return S1[k]();}
 // ---------- the interface with common/core.js ----------
 const GAME={id:'arimaa',howto:{n:4,scene:arHowto,titled:true},size:'arimaa',codeTag:'ARIMAA1',i18n:AR_I18N,
-  rules:()=>({}),form:()=>({}),
-  replay:arReplay,
-  legal:(st,code)=>legalCode(st,code)?code:null,
+  rules:REGLES.rules,form:()=>({}),
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc:c=>c,describe,newUi,preparing:prepared,cancel:cancelPrep,
   board:arBoard,turnStatus:arTurnStatus,waitStatus:arWaitStatus,
   // Hint (Suggestion): a whole turn (or the setup) by Sharp at its strongest level (HINT = l8, 8 steps deep)
