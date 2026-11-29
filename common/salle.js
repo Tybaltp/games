@@ -11,6 +11,8 @@
 // Il faut common/codes.js (CODE_GAMES : le nom et la page de chaque jeu).
 const SALLE_TXT={
  fr:{sl_title:"Salle",sl_lede:"Les tables publiques du site, en direct : s'asseoir à une table qui attend, observer une partie, revoir une partie finie.",
+  sl_mtable:"table {k} / {n}",sl_mgames:"{n} jeux",sl_invMatch:"{n} vous invite à un match Mochalunt",sl_invMatchW:"{n} vous invite à suivre un match Mochalunt",
+  jo_matchs:"Matchs Mochalunt",jo_mscore:"score {x} – {y}",jo_mdone:"match terminé",jo_mclosed:"match clos",jo_mlive:"en cours",jo_review:"Revoir",jo_follow:"Suivre",
   sl_all:"Tous les jeux",sl_filter:"Jeu",sl_home:"← Jeux",sl_salle:"Salle commune",sl_compte:"Mon compte",sl_inv:"Invitations",sl_mine:"Mes parties en cours et ajournées",
   sl_wait:"Tables qui attendent un adversaire",sl_live:"Parties en cours",sl_done:"Parties finies dans l'heure",
   sl_waitNone:"Aucune table n'attend un adversaire.",sl_liveNone:"Aucune partie en cours.",sl_doneNone:"Aucune partie finie dans l'heure.",
@@ -51,6 +53,8 @@ const SALLE_TXT={
   ive_compte_inconnu:"Aucun compte ne porte ce nom.",ive_soi_meme:"C'est votre propre compte.",ive_trop_d_invitations:"20 invitations par jour au plus : réessayez demain.",ive_muet:"Vous ne pouvez pas inviter pour l'instant.",
   pa_load:"Ouverture de la partie…",pa_gone:"Cette partie n'existe pas, ou elle est privée."},
  en:{sl_title:"Lobby",sl_lede:"The site's public tables, live: sit at a table waiting for an opponent, watch a game, replay a finished one.",
+  sl_mtable:"table {k} / {n}",sl_mgames:"{n} games",sl_invMatch:"{n} invites you to a Mochalunt match",sl_invMatchW:"{n} invites you to follow a Mochalunt match",
+  jo_matchs:"Mochalunt matches",jo_mscore:"score {x} – {y}",jo_mdone:"match over",jo_mclosed:"match closed",jo_mlive:"in progress",jo_review:"Review",jo_follow:"Follow",
   sl_all:"All games",sl_filter:"Game",sl_home:"← Games",sl_salle:"Main lobby",sl_compte:"My account",sl_inv:"Invitations",sl_mine:"My games in progress and adjourned",
   sl_wait:"Tables waiting for an opponent",sl_live:"Games in progress",sl_done:"Games finished in the last hour",
   sl_waitNone:"No table is waiting for an opponent.",sl_liveNone:"No game in progress.",sl_doneNone:"No game finished in the last hour.",
@@ -88,6 +92,8 @@ const SALLE_TXT={
   ive_compte_inconnu:"No account has this name.",ive_soi_meme:"This is your own account.",ive_trop_d_invitations:"20 invitations a day at most: try again tomorrow.",ive_muet:"You cannot invite for now.",
   pa_load:"Opening the game…",pa_gone:"This game does not exist, or it is private."},
  es:{sl_title:"Sala",sl_lede:"Las mesas públicas del sitio, en directo: sentarse en una mesa que espera, observar una partida, volver a ver una partida terminada.",
+  sl_mtable:"mesa {k} / {n}",sl_mgames:"{n} juegos",sl_invMatch:"{n} te invita a un encuentro Mochalunt",sl_invMatchW:"{n} te invita a seguir un encuentro Mochalunt",
+  jo_matchs:"Encuentros Mochalunt",jo_mscore:"marcador {x} – {y}",jo_mdone:"encuentro terminado",jo_mclosed:"encuentro cerrado",jo_mlive:"en curso",jo_review:"Revisar",jo_follow:"Seguir",
   sl_all:"Todos los juegos",sl_filter:"Juego",sl_home:"← Juegos",sl_salle:"Sala común",sl_compte:"Mi cuenta",sl_inv:"Invitaciones",sl_mine:"Mis partidas en curso y aplazadas",
   sl_wait:"Mesas que esperan a un adversario",sl_live:"Partidas en curso",sl_done:"Partidas terminadas en la última hora",
   sl_waitNone:"Ninguna mesa espera a un adversario.",sl_liveNone:"Ninguna partida en curso.",sl_doneNone:"Ninguna partida terminada en la última hora.",
@@ -169,20 +175,21 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
   const gname=x=>one?'':slGame(x.jeu).n;
   // invitations (a signed-in account)
   const inv=(d&&d.invitations)||[];
-  if(inv.length)sec('sl_inv',inv,null,(ul,x)=>row(ul,b=>{b.textContent=slTx(x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},l);},
+  const mo=x=>x.jeu==='mochalunt';   // a Mochalunt match (step 8): its table and score, not its moves
+  if(inv.length)sec('sl_inv',inv,null,(ul,x)=>row(ul,b=>{b.textContent=slTx(mo(x)?(x.quoi==='jouer'?'sl_invMatch':'sl_invMatchW'):x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},l);},
     [slGame(x.jeu).n,slAge(now-x.a,l)?slTx('sl_ago',{t:slAge(now-x.a,l)},l):slTx('sl_now',null,l)],
     [{label:slTx('sl_accept',null,l),primary:true,on:()=>o.inv&&o.inv('oui',x)},{label:slTx('sl_decline',null,l),on:()=>o.inv&&o.inv('non',x)},
      {label:slTx('sl_block',{n:x.de},l),on:()=>{if(confirm(slTx('sl_blockQ',{n:x.de},l))&&o.inv)o.inv('bloquer',x);}}]),'slInv');
   if(!s)return;
   // my tables (an account), private ones too
   if(s.miennes&&s.miennes.length)sec('sl_mine',one?s.miennes.filter(x=>x.jeu===o.jeu):s.miennes,null,(ul,x)=>row(ul,b=>{b.textContent=[gname(x),x.adversaire?slTx('sl_vs',{n:x.adversaire},l):slTx('sl_alone',null,l)].filter(Boolean).join(' · ');},
-    [x.phase==='attente'?slTx('sl_waiting',null,l):x.ajournee?slTx('sl_adj',null,l):slMoves(x.coups,l),slTc(x.tc,l),x.prive?slTx('sl_private',null,l):''],
+    [x.phase==='attente'?slTx('sl_waiting',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.prive?slTx('sl_private',null,l):''],
     [{label:slTx('sl_resume',null,l),primary:true,on:()=>go('mienne',x)}]));
   sec('sl_wait',s.attente||[],'sl_waitNone',(ul,x)=>row(ul,b=>{if(!one)b.append(slGame(x.jeu).n+' · ');who(x.createur,b);},
-    [o.rules?o.rules(x):'',slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
+    [mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
     [{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]));
   sec('sl_live',s.enCours||[],'sl_liveNone',(ul,x)=>row(ul,b=>{if(!one)b.append(slGame(x.jeu).n+' · ');names(x.joueurs,b);},
-    [slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
+    [mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
     [{label:slTx('sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]));
   sec('sl_done',s.finies||[],'sl_doneNone',(ul,x)=>row(ul,b=>{if(!one)b.append(slGame(x.jeu).n+' · ');names(x.joueurs,b);},
     [slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),slAge(now-x.finA,l)?slTx('sl_ago',{t:slAge(now-x.finA,l)},l):slTx('sl_now',null,l)],

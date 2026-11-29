@@ -2,12 +2,14 @@
 // right page; then 5 random characters for the players' code (the page opens on #join-…), 7 for the spectators'
 // (#watch-…). Shown and put in links with a dash after the two letters (pe-k7m2q); the code itself has none (PeerJS ids,
 // saved games), and when it is typed the dash may be left out, capitals and spaces are fine. The former codes (one
-// letter, 6 or 8 characters, until 11.2026) are still read: 6/8 and 7/9 characters never overlap. Mochalunt matches go
-// by their links only (mochalunt.html#join-<code>-…): their codes are not game codes.
+// letter, 6 or 8 characters, until 11.2026) are still read: 6/8 and 7/9 characters never overlap. Mochalunt matches
+// begun peer to peer go by their links only (mochalunt.html#join-<code>-…); a match of the game server (step 8) has a
+// code like a game's, mo + 5 (the players') or mo + 7 (the spectators'), opened on mochalunt.html.
 // n: the game's name (messages)
 const CODE_GAMES={pe:{id:'pente',n:'Pente',page:'pente',old:'p'},pd:{id:'pdd',n:'Ponte del Diavolo',page:'pontedeldiavolo',old:'d'},ze:{id:'zertz',n:'Zèrtz',page:'zertz',old:'z'},gy:{id:'gyges',n:'Gygès',page:'gyges',old:'g'},
   ar:{id:'arimaa',n:'Arimaa',page:'arimaa',old:'a'},vo:{id:'volo',n:'Volo',page:'volo',old:'v'},ti:{id:'tintas',n:'Tintas',page:'tintas',old:'t'},db:{id:'dblk',n:'Diagonal Blocks',page:'diagonalblocks',old:'b'},qu:{id:'quarto',n:'Quarto',page:'quarto',old:'q'},py:{id:'pylos',n:'Pylos',page:'pylos',old:'l'},
-  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'}};
+  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},
+  mo:{id:'mochalunt',n:'Mochalunt',page:'mochalunt'}};
 // games still on their branch (letters kept for them): tw Tumbleweed (old w)
 // the game of a code without its dash (new: 7 or 9 characters, former: 6 or 8), null if none; a spectators' code
 const codeGame=c=>{c=String(c||'');if(c.length===7||c.length===9)return CODE_GAMES[c.slice(0,2)]||null;

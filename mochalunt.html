@@ -134,14 +134,14 @@ body.vpillon main{padding-bottom:96px}
 <!-- the interrupted matches -->
 <section id="vResume" hidden>
   <p class="crumb"><a href="#">← Mochalunt</a></p>
-  <div class="panel"><h2 data-i18n="hRes"></h2><ul class="matches" id="resumeList"></ul><p class="hint" id="resumeNone" data-i18n="noRes"></p></div>
+  <div class="panel"><h2 data-i18n="hRes"></h2><ul class="matches" id="resumeSrv"></ul><ul class="matches" id="resumeList"></ul><p class="hint" id="resumeNone" data-i18n="noRes"></p></div>
 </section>
 
 <!-- all the matches of this device -->
 <section id="vMine" hidden>
   <p class="crumb"><a href="#">← Mochalunt</a></p>
-  <div class="panel"><h2 data-i18n="mine"></h2><ul class="matches" id="mineList"></ul><p class="hint" id="mineNone" data-i18n="noMine"></p>
-    <p class="hint" data-i18n="mineHint"></p></div>
+  <div class="panel"><h2 data-i18n="mine"></h2><ul class="matches" id="mineSrv"></ul><ul class="matches" id="mineList"></ul><p class="hint" id="mineNone" data-i18n="noMine"></p>
+    <p class="hint" data-i18n="mineHint"></p><p class="hint" id="mineSrvHint" data-i18n="sv_mineHint" hidden></p></div>
 </section>
 
 <!-- a new match: the settings on the left, the tables on the right -->
@@ -151,11 +151,13 @@ body.vpillon main{padding-bottom:96px}
   <form class="panel" id="newForm">
     <h2 data-i18n="newT"></h2>
     <div class="row"><label><span data-i18n="year"></span><select id="nYear"></select></label><label><span data-i18n="round"></span><select id="nRound"></select></label></div>
-    <label><span data-i18n="name"></span><input id="nName" maxlength="24" autocomplete="nickname"></label>
+    <label id="nNameW"><span data-i18n="name"></span><input id="nName" maxlength="24" autocomplete="nickname"></label>
+    <p class="hint" id="nAcct" hidden></p>
     <label><span data-i18n="j1"></span><select id="nJ1"><option value="c" data-i18n="j1Me"></option><option value="i" data-i18n="j1Opp"></option><option value="rnd" data-i18n="j1Rnd"></option></select></label>
     <label><span data-i18n="fmt"></span><select id="nFmt"><option value="all" data-i18n="fmtAll"></option><option value="team" data-i18n="fmtTeam"></option></select></label>
     <label id="nExclW" hidden><span data-i18n="excl"></span><select id="nExcl"></select></label>
     <label class="toggle" id="nBackW"><input type="checkbox" id="nNoBack" checked> <span data-i18n="noBack"></span></label>
+    <label class="toggle" id="nPrivW" hidden><input type="checkbox" id="nPriv"> <span data-i18n="sv_priv"></span></label>
     <p class="hint" id="nHint"></p>
     <p class="err" id="nErr" hidden></p>
     <button class="primary" type="submit" data-i18n="create"></button>
@@ -204,6 +206,24 @@ body.vpillon main{padding-bottom:96px}
   <div class="panel"><h2 data-i18n="prog"></h2><ol class="prog" id="watchPlan"></ol></div>
 </section>
 
+<!-- a match of the game server: connecting, the links while the opponent is awaited, an account needed, a refusal -->
+<section id="vSm" hidden>
+  <p class="crumb"><a href="#">← Mochalunt</a></p>
+  <div class="panel act">
+    <h2 id="smT"></h2>
+    <p class="who" id="smWho"></p>
+    <p class="hint" id="smMsg"></p>
+    <div id="smLinks" hidden>
+      <label><span data-i18n="invLink"></span><span class="link"><input id="smInv" readonly><button type="button" data-copy="smInv" data-i18n="copy"></button></span></label>
+      <label><span data-i18n="watchLink"></span><span class="link"><input id="smWatch" readonly><button type="button" data-copy="smWatch" data-i18n="copy"></button></span></label>
+      <form class="go" id="smInvF"><label><span id="smInvT"></span><input id="smInvNom" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="off"></label><button type="submit" id="smInvGo"></button></form>
+      <p class="hint" id="smInvMsg"></p>
+    </div>
+    <div class="row" id="smActs"></div>
+  </div>
+  <div class="panel"><h2 data-i18n="prog"></h2><ol class="prog" id="smPlan"></ol></div>
+</section>
+
 <!-- the result -->
 <section id="vRes" hidden>
   <p class="crumb"><a href="#">← Mochalunt</a></p>
@@ -214,6 +234,8 @@ body.vpillon main{padding-bottom:96px}
 </main>
 <section id="vPlay" hidden><div class="pass" id="pass"><p class="pk" id="passK"></p><div id="passC"></div><p class="hint" id="passS"></p><p class="hint" id="passL" data-i18n="passL"></p></div></section>
 <div class="ov" id="backOv" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="backT"><h2 id="backT" data-i18n="backT"></h2><p id="backTxt"></p><p class="hint" id="backBy"></p><button class="primary" type="button" id="backOk" data-i18n="backOk"></button></div></div>
+<script src="common/codes.js?v=10"></script>
+<script src="common/salle.js?v=2"></script>
 <script>
 'use strict';
 // The match: the plan below, the record kept on each device under mochalunt-<code> (see common/core.js, « Mochalunt
@@ -223,10 +245,11 @@ const MOCHA=[{id:'arimaa',page:'arimaa',name:'Arimaa',cls:'arimaa',tc:'20 min + 
 const GYI=MOCHA.findIndex(g=>g.id==='gyges');
 // A player's first step into the match (to the first table, or to the one open): the creator's choice for Gygès is said
 // once, in a window (Thibault, 20.11.2026); then go()
-function tellBack(rec,go){if(!rec.me||rec.backTold||!plan(rec.excl).some(g=>g.id==='gyges')){go();return;}
+function tellBack(rec,go){if(rec.srv)rec.backTold=!!LS.get('mochalunt-told-'+rec.code,false);   // a server's match: only this note is kept here
+  if(!rec.me||rec.backTold||!plan(rec.excl).some(g=>g.id==='gyges')){go();return;}
   $('backTxt').textContent=t(rec.gyb?'backYes':'backNo');const n=rec.names&&rec.names.c;
   $('backBy').textContent=rec.me==='c'?t('backMe'):n?t('backBy',{n}):'';$('backOv').hidden=false;$('backOk').focus();
-  $('backOk').onclick=()=>{$('backOv').hidden=true;rec.backTold=true;LS.set('mochalunt-'+rec.code,rec);go();};}
+  $('backOk').onclick=()=>{$('backOv').hidden=true;rec.backTold=true;if(rec.srv)LS.set('mochalunt-told-'+rec.code,true);else LS.set('mochalunt-'+rec.code,rec);go();};}
 // the editions: a year, a round, its five games in the tournament's order (only one so far, the games above)
 const EDITIONS=[{y:2026,r:7,games:MOCHA}];
 const I18N={
@@ -240,7 +263,12 @@ const I18N={
   j1Is:"Joueur 1 du match : {n}.",swap:"règle du swap",adv:"règle avancée",bad:"Ce lien de match n'est pas valide.",unknown:"Ce match n'est pas connu sur cet appareil.",noPeer:"Impossible de charger PeerJS : vérifiez la connexion.",
   noName:"Indiquez votre nom.",savedNote:"Le match n'est enregistré qu'une fois commencé, quand vous êtes tous les deux à une table : d'ici là, gardez ce lien.",
   joinFind:"Recherche de la table du match…",joinNone:"Aucune table de ce match n'est ouverte. Si votre adversaire vient de vous inviter, allez à la première table : il vous y rejoindra. Si le match a déjà commencé sur un autre appareil, l'un de vous deux doit d'abord le rouvrir depuis son navigateur d'origine (« Reprendre un match ») ; réessayez ensuite.",
-  copyHand:"Copiez le lien à la main",passL:"Chargement de la table…"},
+  copyHand:"Copiez le lien à la main",passL:"Chargement de la table…",
+  sv_priv:"Match privé : hors de la salle, on n'y entre que par ses liens",sv_acct:"Le match se joue avec votre compte : {n}.",sv_needAcct:"Un match en ligne se joue avec un compte : connectez-vous ou créez-en un.",sv_signin:"Se connecter",
+  sv_conn:"Connexion au serveur de parties…",sv_down:"Serveur de parties indisponible. Nouvel essai en cours…",sv_err:"Refusé par le serveur ({e}).",sv_unknown:"Ce match n'existe pas, ou plus.",
+  sv_prive:"Ce match est privé : on ne le suit qu'avec son lien d'observation.",sv_refuse:"Le créateur de ce match a refusé votre venue. Vous pouvez le suivre en observateur.",sv_none:"Pas de serveur de parties à cette adresse.",
+  sv_waitTxt:"Envoyez le lien d'invitation, ou invitez un compte : votre adversaire vous rejoindra à la première table.",sv_notYet:"Le match n'a pas encore commencé : la première table s'ouvrira ici dès que les deux joueurs y seront.",
+  sv_close:"Fermer le match",sv_closeQ:"Fermer ce match ? Ses liens ne marcheront plus.",sv_watch:"Suivre en observateur",sv_online:"en ligne",sv_mineHint:"Les matchs en ligne sont gardés dans votre compte, sur tout appareil.",sv_closed:"match clos ({w})",sv_w_abandon:"sans joueur depuis 7 jours",sv_w_efface:"compte effacé"},
  en:{review:"Review",over:"finished",ed:"{y}, round {r}",started:"started {d}",hRes:"Resume a match",noRes:"No interrupted match.",noMine:"No match on this device.",mineHint:"Matches are kept in this browser: they disappear if its data is cleared.",year:"Year",round:"Round",roundN:"Round {r}",tables:"The tables",j1Hint:"Player 1 chooses their seat at tables {a}; the other at tables {b}.",lede:"Play and review your Mochalunt matches.",more:"More info:",mine:"My matches",newT:"New match",name:"Your name",fmt:"Format",
   fmtAll:"Individual match: the 5 games",fmtTeam:"Team match: 4 games",excl:"Game left out",j1:"Player 1 of the match",j1Rnd:"Random draw",j1Me:"Me",j1Opp:"My opponent",
   create:"Create the match",noBack:"Gygès: bar the moves that bring back the starting position",backT:"Gygès: this match's rule",backNo:"Moves that bring back the starting position are barred.",backYes:"Moves that bring back the starting position are allowed.",backBy:"Chosen by {n}, who created the match.",backMe:"Your choice, when you created the match.",backOk:"Got it",madeT:"Match created",invLink:"Invitation link, to send to your opponent",
@@ -251,7 +279,12 @@ const I18N={
   j1Is:"Player 1 of the match: {n}.",swap:"swap rule",adv:"advanced rule",bad:"This match link is not valid.",unknown:"This match is not known on this device.",noPeer:"PeerJS could not be loaded: check the connection.",
   noName:"Enter your name.",savedNote:"The match is saved only once it has begun, when you are both at a table: until then, keep this link.",
   joinFind:"Looking for the match's table…",joinNone:"No table of this match is open. If your opponent has just invited you, go to the first table: they will join you there. If the match has already begun on another device, one of you must first reopen it from their original browser (“Resume a match”); then try again.",
-  copyHand:"Copy the link by hand",passL:"Loading the table…"},
+  copyHand:"Copy the link by hand",passL:"Loading the table…",
+  sv_priv:"Private match: not in the lobby, entered by its links only",sv_acct:"The match is played with your account: {n}.",sv_needAcct:"An online match is played with an account: sign in or create one.",sv_signin:"Sign in",
+  sv_conn:"Connecting to the game server…",sv_down:"Game server unavailable. Trying again…",sv_err:"Refused by the server ({e}).",sv_unknown:"This match does not exist, or no longer.",
+  sv_prive:"This match is private: it can be followed only with its spectators' link.",sv_refuse:"The match's creator declined you. You can follow it as a spectator.",sv_none:"No game server at this address.",
+  sv_waitTxt:"Send the invitation link, or invite an account: your opponent will join you at the first table.",sv_notYet:"The match has not begun yet: the first table will open here as soon as both players are there.",
+  sv_close:"Close the match",sv_closeQ:"Close this match? Its links will no longer work.",sv_watch:"Follow as a spectator",sv_online:"online",sv_mineHint:"Online matches are kept in your account, on any device.",sv_closed:"match closed ({w})",sv_w_abandon:"no player for 7 days",sv_w_efface:"account deleted"},
  es:{review:"Revisar",over:"terminado",ed:"{y}, ronda {r}",started:"empezado el {d}",hRes:"Reanudar un encuentro",noRes:"Ningún encuentro interrumpido.",noMine:"Ningún encuentro en este dispositivo.",mineHint:"Los encuentros se guardan en este navegador: desaparecen si se borran sus datos.",year:"Año",round:"Ronda",roundN:"Ronda {r}",tables:"Las mesas",j1Hint:"El jugador 1 elige su lugar en las mesas {a}; el otro en las mesas {b}.",lede:"Juega y revisa tus encuentros Mochalunt.",more:"Más información:",mine:"Mis encuentros",newT:"Nuevo encuentro",name:"Tu nombre",fmt:"Formato",
   fmtAll:"Encuentro individual: los 5 juegos",fmtTeam:"Encuentro por equipos: 4 juegos",excl:"Juego excluido",j1:"Jugador 1 del encuentro",j1Rnd:"Sorteo",j1Me:"Yo",j1Opp:"Mi adversario",
   create:"Crear el encuentro",noBack:"Gygès: prohibir las jugadas que devuelven a la posición de partida",backT:"Gygès: la regla de este encuentro",backNo:"Las jugadas que devuelven a la posición de partida están prohibidas.",backYes:"Las jugadas que devuelven a la posición de partida están permitidas.",backBy:"Elección de {n}, que creó el encuentro.",backMe:"Es tu elección, al crear el encuentro.",backOk:"Entendido",madeT:"Encuentro creado",invLink:"Enlace de invitación, para enviar a tu adversario",
@@ -262,7 +295,12 @@ const I18N={
   j1Is:"Jugador 1 del encuentro: {n}.",swap:"regla del swap",adv:"regla avanzada",bad:"Este enlace de encuentro no es válido.",unknown:"Este encuentro no se conoce en este dispositivo.",noPeer:"No se ha podido cargar PeerJS: comprueba la conexión.",
   noName:"Indica tu nombre.",savedNote:"El encuentro solo se guarda una vez empezado, cuando estáis los dos en una mesa: hasta entonces, guarda este enlace.",
   joinFind:"Buscando la mesa del encuentro…",joinNone:"Ninguna mesa de este encuentro está abierta. Si tu adversario acaba de invitarte, ve a la primera mesa: se unirá a ti allí. Si el encuentro ya ha empezado en otro dispositivo, uno de los dos debe reabrirlo primero desde su navegador de origen («Reanudar un encuentro»); vuelve a intentarlo después.",
-  copyHand:"Copia el enlace a mano",passL:"Cargando la mesa…"}};
+  copyHand:"Copia el enlace a mano",passL:"Cargando la mesa…",
+  sv_priv:"Encuentro privado: fuera de la sala, solo se entra con sus enlaces",sv_acct:"El encuentro se juega con tu cuenta: {n}.",sv_needAcct:"Un encuentro en línea se juega con una cuenta: conéctate o crea una.",sv_signin:"Conectarse",
+  sv_conn:"Conectando con el servidor de partidas…",sv_down:"Servidor de partidas no disponible. Reintentando…",sv_err:"Rechazado por el servidor ({e}).",sv_unknown:"Este encuentro no existe, o ya no.",
+  sv_prive:"Este encuentro es privado: solo se sigue con su enlace de espectador.",sv_refuse:"El creador de este encuentro ha rechazado tu llegada. Puedes seguirlo como espectador.",sv_none:"No hay servidor de partidas en esta dirección.",
+  sv_waitTxt:"Envía el enlace de invitación, o invita a una cuenta: tu adversario se unirá a ti en la primera mesa.",sv_notYet:"El encuentro aún no ha empezado: la primera mesa se abrirá aquí en cuanto los dos jugadores estén en ella.",
+  sv_close:"Cerrar el encuentro",sv_closeQ:"¿Cerrar este encuentro? Sus enlaces dejarán de funcionar.",sv_watch:"Seguir como espectador",sv_online:"en línea",sv_mineHint:"Los encuentros en línea se guardan en tu cuenta, en cualquier dispositivo.",sv_closed:"encuentro cerrado ({w})",sv_w_abandon:"sin jugadores desde hace 7 días",sv_w_efface:"cuenta eliminada"}};
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 let lang=LS.get('games-lang',null)||(l=>l.startsWith('fr')?'fr':l.startsWith('es')?'es':'en')((navigator.language||'fr').toLowerCase());
@@ -302,7 +340,7 @@ function progList(ol,excl){ol.innerHTML='';plan(excl).forEach((g,k)=>{const li=d
   const tx=document.createElement('span'),b=document.createElement('b'),d=document.createElement('span');tx.className='tx';
   b.textContent=t('table',{k:k+1})+' · '+g.name;d.textContent=g.tc+(g.note?' · '+t(g.note):'');tx.append(b,d);li.append(c,tx);ol.appendChild(li);});}
 const listAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+t('and')+a[a.length-1];
-function show(v){for(const id of ['vHome','vResume','vMine','vNew','vMade','vJoin','vWatch','vRes','vPlay'])$(id).hidden=id!==v;$('err').textContent='';
+function show(v){if(v!=='vPlay'&&typeof SV!=='undefined')SV.shown='';for(const id of ['vHome','vResume','vMine','vNew','vMade','vJoin','vWatch','vRes','vSm','vPlay'])$(id).hidden=id!==v;$('err').textContent='';
   if(v!=='vPlay'){document.body.classList.remove('playing');coqFrameOff();}}
 
 // ---------- home ----------
@@ -336,9 +374,9 @@ function matchList(ul,recs,all){ul.innerHTML='';
       btn(t('del'),'',()=>{if(!confirm(t('delQ',{n:nameOf(r,other(r.me))})))return;forget(r);mine();});}
     else btn(t('resume'),'primary',()=>{goTo(tableUrl(r,k,'t'));});
     li.append(mi,bx);ul.appendChild(li);}}
-function resumeV(){show('vResume');const R=myRecs().filter(interrupted);matchList($('resumeList'),R,false);$('resumeNone').hidden=!!R.length;}
-function mine(){show('vMine');const R=myRecs();matchList($('mineList'),R,true);$('mineNone').hidden=!!R.length;}
-function newMatch(){show('vNew');$('nName').value=LS.get('games-name','');
+function resumeV(){show('vResume');const R=myRecs().filter(interrupted);matchList($('resumeList'),R,false);$('resumeNone').hidden=!!R.length;svLists('resume',R.length);}
+function mine(){show('vMine');const R=myRecs();matchList($('mineList'),R,true);$('mineNone').hidden=!!R.length;svLists('mine',R.length);}
+function newMatch(){show('vNew');$('nName').value=LS.get('games-name','');svNewForm();
   const yr=$('nYear'),rd=$('nRound'),ex=$('nExcl'),ys=[...new Set(EDITIONS.map(e=>e.y))].sort((a,b)=>b-a);
   const keep=(sel,v)=>{if([...sel.options].some(o=>o.value===v))sel.value=v;};
   const y0=yr.value;yr.innerHTML=ys.map(y=>`<option value="${y}">${y}</option>`).join('');keep(yr,y0);
@@ -352,7 +390,7 @@ function forget(r){const ids=['mochalunt-'+r.code],tb=new RegExp('^'+r.code+'t\\
   for(const k of ids)try{localStorage.removeItem(k);}catch(e){}}
 // an empty name: said under the form, until a name is typed
 function needName(inp,err){const nm=inp.value.trim().slice(0,24);$(err).hidden=!!nm;$(err).textContent=nm?'':t('noName');if(!nm){inp.focus();inp.oninput=()=>{if(inp.value.trim())$(err).hidden=true;};}return nm;}
-$('newForm').addEventListener('submit',e=>{e.preventDefault();const nm=needName($('nName'),'nErr');if(!nm)return;LS.set('games-name',nm);
+$('newForm').addEventListener('submit',e=>{e.preventDefault();if(srvOn()){svCreate();return;}const nm=needName($('nName'),'nErr');if(!nm)return;LS.set('games-name',nm);
   const team=$('nFmt').value==='team',jv=$('nJ1').value;
   const rec={code:rnd(6),wcode:rnd(8),ed:$('nYear').value+'-'+$('nRound').value,excl:team?+$('nExcl').value:-1,j1:jv==='rnd'?(Math.random()<.5?'c':'i'):jv,gyb:!$('nNoBack').checked&&!(team&&+$('nExcl').value===GYI),me:'c',pid:rnd(16),name:nm,names:{c:nm},res:{},at:Date.now(),t0:Date.now()};
   LS.set('mochalunt-'+rec.code,rec);history.replaceState(null,'','#made-'+rec.code);made(rec);});
@@ -431,12 +469,13 @@ function play(kind,code,k,hint){let rec=recOf(code);
   if(P&&k>=P.length){history.replaceState(null,'','#res-'+code);result(code);return;}
   const page=P?P[k].page:PAGES.includes(hint)?hint:null;if(!page){home();$('err').textContent=t('bad');return;}
   if(CQ.code&&CQ.code!==code){COQ.op('hang');COQ.linkStop();}
-  CQ.code=code;CQ.kind=kind;show('vPlay');document.body.classList.add('playing');
-  history.replaceState(null,'','#m'+kind+'-'+code+'-'+k+(P?'':'~'+page));
   if(kind==='t')linkStart(rec);
-  if(CQ.fr&&CQ.k===k&&CQ.page===page)return;
-  CQ.k=k;CQ.page=page;passShow(rec,k,page);
-  const url=page+'.html?coquille#m'+kind+'-'+code+'-'+k;
+  frameTo(rec,kind,k,page,page+'.html?coquille#m'+kind+'-'+code+'-'+k,'#m'+kind+'-'+code+'-'+k+(P?'':'~'+page));}
+// the table's game in the frame (url), the screen between two tables shown until it is there; hash: this page's address
+function frameTo(rec,kind,k,page,url,hash){CQ.code=rec.code;CQ.kind=kind;show('vPlay');document.body.classList.add('playing');
+  history.replaceState(null,'',hash);
+  if(CQ.fr&&CQ.k===k&&CQ.page===page&&CQ.url===url)return;
+  CQ.k=k;CQ.page=page;CQ.url=url;passShow(rec,k,page);
   if(!CQ.fr){const f=document.createElement('iframe');f.allow='clipboard-write; autoplay; fullscreen';f.src=url;$('vPlay').appendChild(f);CQ.fr=f;
     // a link to another site (a game's rules): in the whole window, as on the game's own page
     f.addEventListener('load',()=>{coqBg();setTimeout(passHide,4000);try{f.contentDocument.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');
@@ -455,7 +494,8 @@ function coqFrameOff(){if(!CQ.fr)return;try{CQ.fr.remove();}catch(e){}CQ.fr=null
 function coqBg(){try{$('vPlay').style.background=getComputedStyle(CQ.fr.contentDocument.body).backgroundColor;}catch(e){}}
 addEventListener('message',e=>{if(!CQ.fr||e.source!==CQ.fr.contentWindow||!e.data||e.data.coq!==1)return;const d=e.data;
   if(d.t==='ready'){passHide();coqBg();if(d.title)document.title=d.title;COQ.push();COQ.ready();try{CQ.fr.contentWindow.focus();}catch(x){}}
-  else if(d.t==='go'){const k=+d.k;if(Number.isInteger(k)&&k>=0)play(CQ.kind,CQ.code,k);}
+  else if(d.t==='go'){const k=+d.k;if(Number.isInteger(k)&&k>=0){if(SV.cle&&SV.v)svPlayAt(k);else play(CQ.kind,CQ.code,k);}}
+  else if(d.t==='srvcall')COQ.srvCall(d.g,d.nom);   // a server table's call, accepted: this coquille keeps it from table to table
   else if(d.t==='leave')location.href=location.pathname;
   else if(d.t==='voice')COQ.op(d.op,d.v);
   else if(d.t==='chat')COQ.chat(d.x);});
@@ -463,14 +503,105 @@ addEventListener('message',e=>{if(!CQ.fr||e.source!==CQ.fr.contentWindow||!e.dat
 addEventListener('storage',e=>{if(e.key==='games-lang'){const l=LS.get('games-lang',lang);if(l!==lang&&I18N[l]){lang=l;texts();}}else if(e.key==='games-theme')setTimeout(coqBg,80);});
 
 // the link between the two players and the voice: common/coquille.js
-COQ.frame=()=>CQ.fr;COQ.others=()=>{const r=recOf(CQ.code);return r&&r.me?nameOf(r,other(r.me)):t('opp');};
+COQ.frame=()=>CQ.fr;COQ.others=()=>{if(SV.v){const v=SV.v;return v.moi?v.joueurs[other(v.moi)]||t('opp'):t('opp');}const r=recOf(CQ.code);return r&&r.me?nameOf(r,other(r.me)):t('opp');};
 function linkStart(rec){if(!rec.me)return;CQ.me=rec.me;COQ.linkStart({me:'mochalunt-'+rec.code+'-'+rec.me,other:'mochalunt-'+rec.code+'-'+other(rec.me),dial:rec.me==='i',rec:'mochalunt-'+rec.code});}
+
+// ---------- Mochalunt on the game server (step 8: ~/Jeux/serveur/CAHIER-DES-CHARGES.md § 4.7, PROTOCOLE.md § 2 quater) ----------
+// Where the site has a game server (common/salle.js, WAYA: waya.games, beta, test, this computer), a new match is the
+// server's, played with the account: its codes are mo + 5 characters (the players') and mo + 7 (the spectators'), its
+// links mochalunt.html#join-<code> and #watch-<wcode> (#res-<either>: its result). This page follows it (match
+// suivre: the server sends it again at each change) and puts each table in its frame by the table's own server link
+// (<page>.html?coquille#join-<table> or #watch-<table>): the game's page plays it as any table of the server and reads
+// the match from it (common/core.js, srvMatch); « next table » comes back here (go). Nothing of the match is kept on
+// this device (only that the rule of Gygès was told); the voice goes from table to table in this coquille
+// (COQ.srvCall). Matches begun peer to peer (6-character codes, a record on this device) go on the old way, as does
+// everything on an address without a server (the test bench, a file).
+const srvOn=()=>typeof WAYA!=='undefined'&&!!WAYA.url;
+const SV={x:null,st:'off',cle:'',kind:'',v:null,err:'',errK:'',shown:'',onHello:null};
+function svX(){if(SV.x||!srvOn())return SV.x;
+  SV.x=WAYA.connect({state:st=>{SV.st=st;if(SV.cle&&!SV.v)svRender();},
+    hello:()=>{if(SV.cle)svFollow();const f=SV.onHello;SV.onHello=null;if(f)f();},
+    on:d=>{if(d.t==='match'&&d.cle===SV.cle){SV.v=d.match;SV.err='';svRender();}
+      else if(d.t==='matchFerme'&&d.cle===SV.cle){SV.v=null;SV.err='sv_unknown';svRender();}}});return SV.x;}
+// f() once the server has said bonjour (now if it has)
+function svReady(f){svX();if(SV.st==='on'&&SV.x.st==='on')f();else SV.onHello=f;}
+function svFollow(){const cle=SV.cle;SV.x.ask({t:'match',op:'suivre',cle}).then(r=>{if(SV.cle!==cle||r.t==='ok'||r.erreur==='reseau'||r.erreur==='delai')return;
+  SV.v=null;SV.err=r.erreur==='match_inconnu'?'sv_unknown':r.erreur==='prive'?'sv_prive':r.erreur==='refuse'?'sv_refuse':'sv_err';SV.errK=r.erreur;svRender();});}
+function svOpen(cle,kind){if(SV.cle!==cle){try{SV.x&&SV.cle&&SV.x.send({t:'match',op:'quitter',cle:SV.cle});}catch(e){}SV.v=null;SV.err='';SV.shown='';}
+  SV.cle=cle;SV.kind=kind;if(!srvOn()){home();$('err').textContent=t('sv_none');return;}
+  svX();if(SV.x.st==='on')svFollow();svRender();}
+// the match in the shape of a record (the score, the names, the screen between two tables, the rule of Gygès told)
+const svRec=v=>({srv:1,code:v.code||v.wcode,excl:v.excl,j1:v.j1,ed:v.ed,gyb:v.gyb,me:v.moi,names:{c:v.joueurs.c||'',i:v.joueurs.i||''},res:v.res||{},name:v.moi?v.joueurs[v.moi]:''});
+// what this page shows of the match, at each change: its table in the frame (it leads on by itself: go), else a screen
+function svRender(){const v=SV.v;
+  if(!v){if(SV.shown==='play')return;   // the table's page says the connection itself
+    svScreen(SV.kind==='watch'?t('watchT'):'Mochalunt',SV.err?t(SV.err,{e:SV.errK}):SV.st==='down'?t('sv_down'):t('sv_conn'),null,[]);return;}
+  if(SV.shown==='play')return;
+  if(SV.kind==='res'||v.phase==='finie'){svResult(v);return;}
+  if(v.moi){if(v.phase==='attente'&&v.moi==='c'){svMade(v);return;}svPlayAt(v.k);return;}
+  if(v.refuse){svScreen(t('watchT'),t('sv_refuse'),v,[{l:t('sv_watch'),p:1,f:()=>goTo('mochalunt.html#watch-'+v.wcode,true)}]);return;}
+  if(v.phase==='attente'){if(SV.kind==='join'){const n=v.joueurs.c;svScreen(n?t('joinTn',{n}):t('joinT'),t('sv_needAcct'),v,[{l:t('sv_signin'),p:1,f:()=>{location.href='compte.html?retour='+encodeURIComponent('mochalunt.html#join-'+SV.cle);}}]);return;}
+    svScreen(v.joueurs.c?t('watchTn',{n:v.joueurs.c}):t('watchT'),t('sv_notYet'),v,[]);return;}
+  svPlayAt(v.k);}
+// a screen of its own (vSm): a title, a line, the programme, buttons
+function svScreen(title,msg,v,B){show('vSm');$('smT').textContent=title;$('smMsg').textContent=msg;$('smLinks').hidden=true;
+  $('smWho').textContent=v?(v.ed?(e=>t('ed',{y:e.y,r:e.r})+' · ')(edOf(v)):'')+t('watchWho',{g:v.n}):'';
+  if(v)progList($('smPlan'),v.excl);else $('smPlan').innerHTML='';$('smPlan').parentElement.hidden=!v;
+  const a=$('smActs');a.textContent='';for(const x of B){const b=document.createElement('button');b.type='button';b.textContent=x.l;if(x.p)b.className='primary';b.onclick=x.f;a.append(b);}a.hidden=!B.length;}
+// the creator, the opponent not there yet: the two links, an invitation to an account, the first table, or close it
+function svMade(v){svScreen(t('madeT'),t('sv_waitTxt'),v,[{l:t('goFirst'),p:1,f:()=>svPlayAt(0)},{l:t('sv_close'),f:()=>{if(!confirm(t('sv_closeQ')))return;SV.x.ask({t:'match',op:'fermer',cle:v.code}).then(r=>{if(r.t==='ok')home();});}}]);
+  const base=location.href.split('#')[0];$('smLinks').hidden=false;$('smInv').value=base+'#join-'+v.code;$('smWatch').value=base+'#watch-'+v.wcode;
+  $('smWho').textContent=(e=>t('ed',{y:e.y,r:e.r}))(edOf(v))+' · '+t('j1Is',{n:v.j1==='c'?v.joueurs.c:t('opp')});
+  $('smInvT').textContent=slTx('iv_label',null,lang);$('smInvGo').textContent=slTx('iv_go',null,lang);
+  $('smInvF').onsubmit=e=>{e.preventDefault();const nom=$('smInvNom').value.trim();if(!nom)return;$('smInvGo').disabled=true;
+    SV.x.ask({t:'match',op:'inviter',cle:v.code,nom}).then(r=>{$('smInvGo').disabled=false;const m=$('smInvMsg');m.classList.toggle('err',r.t==='erreur');
+      if(r.t==='ok'){$('smInvNom').value='';m.textContent=slTx('iv_sent',{n:r.nom||nom},lang)+' '+slTx('iv_txt',null,lang);}
+      else m.textContent=SALLE_TXT.en['ive_'+r.erreur]!==undefined?slTx('ive_'+r.erreur,null,lang):r.erreur==='reseau'||r.erreur==='delai'?t('sv_down'):t('sv_err',{e:r.erreur});});};}
+// table k of the match in the frame: a player by the table's players' code, a spectator by its spectators' one
+function svPlayAt(k){const v=SV.v;if(!v)return;const P=plan(v.excl);if(k>=P.length){svResult(v);return;}const x=v.tables[k];if(!x)return;
+  const pl=!!v.moi,rec=svRec(v),hash='#'+(pl?'join-':'watch-')+(v.code||v.wcode);
+  const go=()=>{SV.shown='play';frameTo(rec,pl?'t':'w',k,P[k].page,P[k].page+'.html?coquille#'+(pl?'join-'+x.code:'watch-'+x.wcode),hash);};
+  if(pl)tellBack(rec,go);else go();}
+// the result (or the score so far): each table played opens its game kept by the server (analysis)
+function svResult(v){show('vRes');SV.shown='res';const P=plan(v.excl),rec=svRec(v),sc=v.score||score(rec),a=v.j1,b=other(a),A=nameOf(rec,a),B=nameOf(rec,b),done=v.phase==='finie';
+  history.replaceState(null,'','#res-'+(v.code||v.wcode));
+  $('resEd').textContent=(e=>'· '+t('ed',{y:e.y,r:e.r}))(edOf(v));
+  $('resLine').textContent=!done||v.fin&&v.fin.why!=='fini'?t('sofar',{a:A,x:num(sc[a]),y:num(sc[b]),b:B})+(done?' · '+t('sv_closed',{w:t('sv_w_'+v.fin.why)}):''):sc[a]===sc[b]?t('tie',{x:num(sc[a]),y:num(sc[b])}):
+    sc[a]>sc[b]?t('wins',{n:A,x:num(sc[a]),y:num(sc[b])}):t('wins',{n:B,x:num(sc[b]),y:num(sc[a])});
+  const ol=$('resList');ol.innerHTML='';P.forEach((g,i)=>{const res=v.res[i],href=res&&res.partie?g.page+'.html#partie-'+res.partie:null;
+    ol.appendChild(gameCard(g,i,res?(res.w==='d'?t('drawn'):t('won',{n:nameOf(rec,res.w)})):t('live'),href));});
+  $('resGo').hidden=done;if(!done){$('resGo').textContent=t(v.moi?'resume':'watchBtn');$('resGo').onclick=()=>{SV.kind=v.moi?'join':'watch';svPlayAt(v.k);};}}
+// a new match: with an account (the form says it), public or private
+function svNewForm(){const on=srvOn();$('nNameW').hidden=on;$('nPrivW').hidden=!on;$('nAcct').hidden=!on;if(!on)return;
+  const c=WAYA.get('waya-compte'),a=$('nAcct');a.textContent='';
+  if(c&&WAYA.jeton())a.textContent=t('sv_acct',{n:c.nom});
+  else{a.append(t('sv_needAcct')+' ');const l=document.createElement('a');l.href='compte.html?retour='+encodeURIComponent('mochalunt.html#new');l.textContent=t('sv_signin');a.append(l);}}
+function svCreate(){const er=$('nErr');er.hidden=true;if(!WAYA.jeton()){er.textContent=t('sv_needAcct');er.hidden=false;return;}
+  const team=$('nFmt').value==='team',jv=$('nJ1').value,excl=team?+$('nExcl').value:-1,btn=$('newForm').querySelector('button[type=submit]');
+  btn.disabled=true;er.textContent=t('sv_conn');er.hidden=false;
+  const to=setTimeout(()=>{if(btn.disabled){er.textContent=t('sv_down');}},4000);
+  svReady(()=>{SV.x.ask({t:'match',op:'creer',ed:$('nYear').value+'-'+$('nRound').value,excl,j1:jv==='rnd'?'hasard':jv,gyb:!$('nNoBack').checked&&!(team&&excl===GYI),prive:$('nPriv').checked}).then(r=>{
+    clearTimeout(to);btn.disabled=false;if(r.t!=='ok'){er.textContent=r.erreur==='compte_requis'?t('sv_needAcct'):r.erreur==='reseau'||r.erreur==='delai'?t('sv_down'):t('sv_err',{e:r.erreur});er.hidden=false;return;}
+    er.hidden=true;goTo('mochalunt.html#join-'+r.code,true);});});}
+// « Reprendre un match », « Mes matchs »: the account's matches on the server, above those of this device
+function svLists(which,nLocal){const ul=$(which==='resume'?'resumeSrv':'mineSrv');ul.innerHTML='';if(!srvOn()||!WAYA.jeton())return;
+  svReady(()=>SV.x.ask({t:'match',op:'miens'}).then(r=>{if(r.t!=='matchs')return;const L=(r.liste||[]).filter(x=>which==='mine'||x.phase!=='finie');ul.innerHTML='';
+    for(const x of L){const li=document.createElement('li'),mi=document.createElement('span'),b0=document.createElement('b'),d0=document.createElement('span'),o=other(x.moi),P=plan(x.excl),e=edOf(x);
+      mi.className='mi';b0.textContent=t('vs',{n:x.joueurs[o]||t('opp')})+' · '+num(x.score[x.moi])+'–'+num(x.score[o]);
+      d0.textContent=[fDate(x.cree),t('ed',{y:e.y,r:e.r}),x.phase==='finie'?t('over'):x.phase==='attente'?slTx('sl_waiting',null,lang):t('tableN',{k:x.k+1,n:P.length})+' · '+P[x.k].name,t('sv_online')].join(' · ');mi.append(b0,d0);
+      const bx=document.createElement('span');bx.className='acts';const bt=document.createElement('button');bt.type='button';
+      if(x.phase==='finie'){bt.textContent=t('review');bt.onclick=()=>goTo('mochalunt.html#res-'+x.code);}else{bt.textContent=t('resume');bt.className='primary';bt.onclick=()=>goTo('mochalunt.html#join-'+x.code);}
+      bx.append(bt);li.append(mi,bx);ul.appendChild(li);}
+    const none=$(which==='resume'?'resumeNone':'mineNone');none.hidden=!!(L.length||nLocal);if(which==='mine')$('mineSrvHint').hidden=!L.length;}));}
 
 // ---------- start ----------
 function texts(){document.documentElement.lang=lang;document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));}
 const hostOf=x=>{try{return x?decodeURIComponent(x).trim().slice(0,24):'';}catch(e){return '';}};
 function route(){const h=location.hash;let m;
+  // a match of the game server: its codes begin with mo (7 the players', 9 the spectators'), a dash after mo allowed
+  if((m=/^#(join|watch|res)-mo-?([a-z0-9]{5}|[a-z0-9]{7})$/.exec(h))){const c='mo'+m[2];if(m[1]!=='res'&&(m[1]==='join')!==(c.length===7)){home();$('err').textContent=t('bad');return;}svOpen(c,m[1]);return;}
+  if(SV.cle){try{SV.x&&SV.x.send({t:'match',op:'quitter',cle:SV.cle});}catch(e){}SV.cle='';SV.v=null;}
   // the codes have their own lengths (6 the match's, 8 the spectators'): a link cut short is said to be invalid
   if((m=/^#join-([a-z0-9]{6})-([a-z0-9]+)(?:-([a-z0-9]{8}))?(?:~(.*))?$/.exec(h)))join(m[1],m[2],m[3],hostOf(m[4]));
   else if((m=/^#watch-([a-z0-9]{8})-([a-z0-9]+)(?:~(.*))?$/.exec(h)))watch(m[1],m[2],hostOf(m[3]));

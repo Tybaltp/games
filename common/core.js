@@ -124,7 +124,7 @@ const I18C={fr:{
  st_pausedHost:"{n} est injoignable. Les pendules sont arrêtées jusqu'à son retour.",st_pausedGuest:"Votre adversaire ne répond plus, reconnexion… Les pendules sont arrêtées.",st_lostWatch:"La table ne répond plus, nouvel essai…",st_pausedWatch:"Un joueur est déconnecté. Les pendules sont arrêtées.",
  st_waitBoth:"En attente du démarrage par les deux joueurs.",st_waitClick:"En attente que {n} clique Démarrer la partie.",st_bothHere:"Les deux joueurs sont là. Cliquez Démarrer la partie, chacun de votre côté.",
  
- w_time:"temps écoulé",w_resign:"abandon",w_agree:"accord mutuel",w_rep:"la même position est revenue une quatrième fois",rep_ask:"Vous avez répété la même position trois fois. Souhaitez-vous proposer la nulle ?",rep_warn:"Si la position revient encore, la nulle sera forcée.",rep_no:"Continuer",playGo:"Jouer",analyse:"Analyser",haveInvite:"J'ai un code d'invitation",modeOpt:"Mode de jeu",a_free:"Nouvelle analyse",a_freeTxt:"Les deux camps sur cet écran : retour en arrière, variantes, suggestions.",a_freeTxtN:"Les deux camps sur cet écran : retour en arrière, variantes.",a_load:"Charger une partie",a_loadTxt:"Un fichier SGF : une partie terminée à revoir, ou inachevée à poursuivre.",sgfFile:"Fichier SGF",sgfLoadBtn:"Charger la partie",sgfNoFile:"Choisissez d'abord un fichier.",editName:"Cliquez pour renommer",m_table:"Mochalunt · table {k} / {n} · {g}",m_score:"{a} {x} – {y} {b}",mq_p1:"en premier",mq_p2:"en second",m_plays:"{n} joue {s}",mq_1s:"vous jouez l'ouverture",mq_2s:"vous décidez d'échanger ou non",sf_clicked:"{n} a cliqué Démarrer la partie.",sf_waitOpp:"En attente de votre adversaire",sf_waitPl:"En attente des joueurs",sf_choosing:"{n} choisit sa place…",sf_go:"La partie commence",mq_q:"Voulez-vous jouer en premier ou en second ?",mq_1:"En premier",mq_2:"En second",m_choosing:"{n} choisit sa place.",m_waitOpp:"En attente de votre adversaire à cette table.",m_chooseYou:"À vous de choisir votre place à cette table.",m_next:"Rejoindre la table suivante",m_follow:"Suivre à la table suivante",m_result:"Voir le résultat du match",m_live:"en cours",m_drawn:"nulle",m_won:"{n} gagne",m_unknown:"Ce match n'est pas connu sur cet appareil : ouvrez son lien d'invitation.",spectator:"Observateur",options:"Options",drawOffer:"Proposer la nulle",drawWait:"Nulle proposée : en attente de la réponse de {n}.",drawNo:"{n} refuse la nulle.",drawAsk:"{n} propose la nulle.",w_bad:"coup illisible",coords:"Coordonnées",
+ w_time:"temps écoulé",w_resign:"abandon",w_agree:"accord mutuel",w_rep:"la même position est revenue une quatrième fois",rep_ask:"Vous avez répété la même position trois fois. Souhaitez-vous proposer la nulle ?",rep_warn:"Si la position revient encore, la nulle sera forcée.",rep_no:"Continuer",playGo:"Jouer",analyse:"Analyser",haveInvite:"J'ai un code d'invitation",modeOpt:"Mode de jeu",a_free:"Nouvelle analyse",a_freeTxt:"Les deux camps sur cet écran : retour en arrière, variantes, suggestions.",a_freeTxtN:"Les deux camps sur cet écran : retour en arrière, variantes.",a_load:"Charger une partie",a_loadTxt:"Un fichier SGF : une partie terminée à revoir, ou inachevée à poursuivre.",sgfFile:"Fichier SGF",sgfLoadBtn:"Charger la partie",sgfNoFile:"Choisissez d'abord un fichier.",editName:"Cliquez pour renommer",m_table:"Mochalunt · table {k} / {n} · {g}",m_score:"{a} {x} – {y} {b}",mq_p1:"en premier",mq_p2:"en second",m_plays:"{n} joue {s}",mq_1s:"vous jouez l'ouverture",mq_2s:"vous décidez d'échanger ou non",sf_clicked:"{n} a cliqué Démarrer la partie.",sf_waitOpp:"En attente de votre adversaire",sf_waitPl:"En attente des joueurs",sf_choosing:"{n} choisit sa place…",sf_go:"La partie commence",mq_q:"Voulez-vous jouer en premier ou en second ?",mq_1:"En premier",mq_2:"En second",m_choosing:"{n} choisit sa place.",m_waitOpp:"En attente de votre adversaire à cette table.",m_chooseYou:"À vous de choisir votre place à cette table.",m_next:"Rejoindre la table suivante",m_follow:"Suivre à la table suivante",m_result:"Voir le résultat du match",m_live:"en cours",m_drawn:"nulle",m_won:"{n} gagne",m_lgWin:"Table {k} : {n} gagne.",m_lgDraw:"Table {k} : nulle.",m_unknown:"Ce match n'est pas connu sur cet appareil : ouvrez son lien d'invitation.",spectator:"Observateur",options:"Options",drawOffer:"Proposer la nulle",drawWait:"Nulle proposée : en attente de la réponse de {n}.",drawNo:"{n} refuse la nulle.",drawAsk:"{n} propose la nulle.",w_bad:"coup illisible",coords:"Coordonnées",
  sgfExport:"Exporter la partie (SGF)",sgfBusy:"Export en cours…",sgfDone:"Fichier SGF enregistré ✓",
  sgfBad:"Fichier SGF illisible.",sgfOther:"Ce fichier est une partie d'un autre jeu ({g}).",sgfMove:"Fichier SGF : le coup {n} n'est pas légal.",
  an_title:"Table d'analyse",an_none:"Personne n'a le contrôle : le premier qui joue un coup ou se déplace dans les coups le prend.",an_you:"Vous avez le contrôle.",an_by:"{n} a le contrôle.",
@@ -159,7 +159,7 @@ const I18C={fr:{
  st_pausedHost:"{n} is unreachable. The clocks are stopped until they are back.",st_pausedGuest:"Your opponent is not responding, reconnecting… The clocks are stopped.",st_lostWatch:"The table is not responding, trying again…",st_pausedWatch:"A player is disconnected. The clocks are stopped.",
  st_waitBoth:"Waiting for both players to start.",st_waitClick:"Waiting for {n} to click Start the game.",st_bothHere:"Both players are here. Click Start the game, each on your side.",
  
- w_time:"time ran out",w_resign:"resignation",w_agree:"mutual agreement",w_rep:"the same position came back a fourth time",rep_ask:"You have repeated the same position three times. Do you want to offer a draw?",rep_warn:"If the position comes back once more, the draw will be forced.",rep_no:"Keep playing",playGo:"Play",analyse:"Analyse",haveInvite:"I have an invitation code",modeOpt:"Game mode",a_free:"New analysis",a_freeTxt:"Both sides on this screen: stepping back, variations, hints.",a_freeTxtN:"Both sides on this screen: stepping back, variations.",a_load:"Load a game",a_loadTxt:"An SGF file: a finished game to replay, or an unfinished one to go on with.",sgfFile:"SGF file",sgfLoadBtn:"Load the game",sgfNoFile:"Choose a file first.",editName:"Click to rename",m_table:"Mochalunt · table {k} / {n} · {g}",m_score:"{a} {x} – {y} {b}",mq_p1:"first",mq_p2:"second",m_plays:"{n} plays {s}",mq_1s:"you play the opening",mq_2s:"you decide whether to swap",sf_clicked:"{n} has clicked Start the game.",sf_waitOpp:"Waiting for your opponent",sf_waitPl:"Waiting for the players",sf_choosing:"{n} is choosing their seat…",sf_go:"The game starts",mq_q:"Do you want to play first or second?",mq_1:"First",mq_2:"Second",m_choosing:"{n} is choosing their seat.",m_waitOpp:"Waiting for your opponent at this table.",m_chooseYou:"Your turn to choose your seat at this table.",m_next:"Join the next table",m_follow:"Follow to the next table",m_result:"See the match result",m_live:"in progress",m_drawn:"draw",m_won:"{n} wins",m_unknown:"This match is not known on this device: open its invitation link.",spectator:"Spectator",options:"Options",drawOffer:"Offer a draw",drawWait:"Draw offered: waiting for {n}'s answer.",drawNo:"{n} declines the draw.",drawAsk:"{n} offers a draw.",w_bad:"unreadable move",coords:"Coordinates",
+ w_time:"time ran out",w_resign:"resignation",w_agree:"mutual agreement",w_rep:"the same position came back a fourth time",rep_ask:"You have repeated the same position three times. Do you want to offer a draw?",rep_warn:"If the position comes back once more, the draw will be forced.",rep_no:"Keep playing",playGo:"Play",analyse:"Analyse",haveInvite:"I have an invitation code",modeOpt:"Game mode",a_free:"New analysis",a_freeTxt:"Both sides on this screen: stepping back, variations, hints.",a_freeTxtN:"Both sides on this screen: stepping back, variations.",a_load:"Load a game",a_loadTxt:"An SGF file: a finished game to replay, or an unfinished one to go on with.",sgfFile:"SGF file",sgfLoadBtn:"Load the game",sgfNoFile:"Choose a file first.",editName:"Click to rename",m_table:"Mochalunt · table {k} / {n} · {g}",m_score:"{a} {x} – {y} {b}",mq_p1:"first",mq_p2:"second",m_plays:"{n} plays {s}",mq_1s:"you play the opening",mq_2s:"you decide whether to swap",sf_clicked:"{n} has clicked Start the game.",sf_waitOpp:"Waiting for your opponent",sf_waitPl:"Waiting for the players",sf_choosing:"{n} is choosing their seat…",sf_go:"The game starts",mq_q:"Do you want to play first or second?",mq_1:"First",mq_2:"Second",m_choosing:"{n} is choosing their seat.",m_waitOpp:"Waiting for your opponent at this table.",m_chooseYou:"Your turn to choose your seat at this table.",m_next:"Join the next table",m_follow:"Follow to the next table",m_result:"See the match result",m_live:"in progress",m_drawn:"draw",m_won:"{n} wins",m_lgWin:"Table {k}: {n} wins.",m_lgDraw:"Table {k}: draw.",m_unknown:"This match is not known on this device: open its invitation link.",spectator:"Spectator",options:"Options",drawOffer:"Offer a draw",drawWait:"Draw offered: waiting for {n}'s answer.",drawNo:"{n} declines the draw.",drawAsk:"{n} offers a draw.",w_bad:"unreadable move",coords:"Coordinates",
  sgfExport:"Export the game (SGF)",sgfBusy:"Exporting…",sgfDone:"SGF file saved ✓",
  sgfBad:"Unreadable SGF file.",sgfOther:"This file belongs to another game ({g}).",sgfMove:"SGF file: move {n} is not legal.",
  an_title:"Analysis table",an_none:"Nobody has control: the first to play a move or step through the moves takes it.",an_you:"You have control.",an_by:"{n} has control.",
@@ -194,7 +194,7 @@ const I18C={fr:{
  st_pausedHost:"{n} no responde. Los relojes están parados hasta que vuelva.",st_pausedGuest:"Tu adversario no responde, reconectando… Los relojes están parados.",st_lostWatch:"La mesa no responde, nuevo intento…",st_pausedWatch:"Un jugador está desconectado. Los relojes están parados.",
  st_waitBoth:"Esperando a que los dos jugadores empiecen.",st_waitClick:"Esperando a que {n} pulse Empezar la partida.",st_bothHere:"Los dos jugadores están aquí. Pulsad Empezar la partida, cada uno por su lado.",
  
- w_time:"tiempo agotado",w_resign:"abandono",w_agree:"acuerdo mutuo",w_rep:"la misma posición ha vuelto por cuarta vez",rep_ask:"Habéis repetido la misma posición tres veces. ¿Queréis proponer tablas?",rep_warn:"Si la posición vuelve otra vez, las tablas serán obligatorias.",rep_no:"Continuar",playGo:"Jugar",analyse:"Analizar",haveInvite:"Tengo un código de invitación",modeOpt:"Modo de juego",a_free:"Nuevo análisis",a_freeTxt:"Los dos bandos en esta pantalla: vuelta atrás, variantes, sugerencias.",a_freeTxtN:"Los dos bandos en esta pantalla: vuelta atrás, variantes.",a_load:"Cargar una partida",a_loadTxt:"Un archivo SGF: una partida terminada para repasarla, o sin terminar para continuarla.",sgfFile:"Archivo SGF",sgfLoadBtn:"Cargar la partida",sgfNoFile:"Elige primero un archivo.",editName:"Pulsa para cambiar el nombre",m_table:"Mochalunt · mesa {k} / {n} · {g}",m_score:"{a} {x} – {y} {b}",mq_p1:"primero",mq_p2:"segundo",m_plays:"{n} juega {s}",mq_1s:"juegas la apertura",mq_2s:"decides si intercambiar o no",sf_clicked:"{n} ha pulsado Empezar la partida.",sf_waitOpp:"Esperando a tu adversario",sf_waitPl:"Esperando a los jugadores",sf_choosing:"{n} elige su sitio…",sf_go:"La partida empieza",mq_q:"¿Quieres jugar primero o segundo?",mq_1:"Primero",mq_2:"Segundo",m_choosing:"{n} elige su sitio.",m_waitOpp:"Esperando a tu adversario en esta mesa.",m_chooseYou:"Te toca elegir tu sitio en esta mesa.",m_next:"Ir a la mesa siguiente",m_follow:"Seguir en la mesa siguiente",m_result:"Ver el resultado del encuentro",m_live:"en curso",m_drawn:"tablas",m_won:"{n} gana",m_unknown:"Este encuentro no se conoce en este dispositivo: abre su enlace de invitación.",spectator:"Espectador",options:"Opciones",drawOffer:"Proponer tablas",drawWait:"Tablas propuestas: esperando la respuesta de {n}.",drawNo:"{n} rechaza las tablas.",drawAsk:"{n} propone tablas.",w_bad:"jugada ilegible",coords:"Coordenadas",
+ w_time:"tiempo agotado",w_resign:"abandono",w_agree:"acuerdo mutuo",w_rep:"la misma posición ha vuelto por cuarta vez",rep_ask:"Habéis repetido la misma posición tres veces. ¿Queréis proponer tablas?",rep_warn:"Si la posición vuelve otra vez, las tablas serán obligatorias.",rep_no:"Continuar",playGo:"Jugar",analyse:"Analizar",haveInvite:"Tengo un código de invitación",modeOpt:"Modo de juego",a_free:"Nuevo análisis",a_freeTxt:"Los dos bandos en esta pantalla: vuelta atrás, variantes, sugerencias.",a_freeTxtN:"Los dos bandos en esta pantalla: vuelta atrás, variantes.",a_load:"Cargar una partida",a_loadTxt:"Un archivo SGF: una partida terminada para repasarla, o sin terminar para continuarla.",sgfFile:"Archivo SGF",sgfLoadBtn:"Cargar la partida",sgfNoFile:"Elige primero un archivo.",editName:"Pulsa para cambiar el nombre",m_table:"Mochalunt · mesa {k} / {n} · {g}",m_score:"{a} {x} – {y} {b}",mq_p1:"primero",mq_p2:"segundo",m_plays:"{n} juega {s}",mq_1s:"juegas la apertura",mq_2s:"decides si intercambiar o no",sf_clicked:"{n} ha pulsado Empezar la partida.",sf_waitOpp:"Esperando a tu adversario",sf_waitPl:"Esperando a los jugadores",sf_choosing:"{n} elige su sitio…",sf_go:"La partida empieza",mq_q:"¿Quieres jugar primero o segundo?",mq_1:"Primero",mq_2:"Segundo",m_choosing:"{n} elige su sitio.",m_waitOpp:"Esperando a tu adversario en esta mesa.",m_chooseYou:"Te toca elegir tu sitio en esta mesa.",m_next:"Ir a la mesa siguiente",m_follow:"Seguir en la mesa siguiente",m_result:"Ver el resultado del encuentro",m_live:"en curso",m_drawn:"tablas",m_won:"{n} gana",m_lgWin:"Mesa {k}: gana {n}.",m_lgDraw:"Mesa {k}: tablas.",m_unknown:"Este encuentro no se conoce en este dispositivo: abre su enlace de invitación.",spectator:"Espectador",options:"Opciones",drawOffer:"Proponer tablas",drawWait:"Tablas propuestas: esperando la respuesta de {n}.",drawNo:"{n} rechaza las tablas.",drawAsk:"{n} propone tablas.",w_bad:"jugada ilegible",coords:"Coordenadas",
  sgfExport:"Exportar la partida (SGF)",sgfBusy:"Exportando…",sgfDone:"Archivo SGF guardado ✓",
  sgfBad:"Archivo SGF ilegible.",sgfOther:"Este archivo es una partida de otro juego ({g}).",sgfMove:"Archivo SGF: la jugada {n} no es legal.",
  an_title:"Mesa de análisis",an_none:"Nadie tiene el control: el primero que juegue una jugada o se mueva por las jugadas lo toma.",an_you:"Tienes el control.",an_by:"{n} tiene el control.",
@@ -526,7 +526,7 @@ const INST=Date.now().toString(36)+'.'+Math.round(performance.now()*1000).toStri
 // them: 7 characters for the players, 9 for the spectators, without the dash that codeShow adds
 const newCode=n=>Object.keys(CODE_GAMES).find(k=>CODE_GAMES[k].id===GAME.id)+rnd(n-2);
 const cleanCode=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
-function setHash(h){if(h&&typeof MATCH!=='undefined'&&MATCH&&MTW)h='m'+MTW+'-'+MATCH.code+'-'+MTK;   // a match table keeps its own address
+function setHash(h){if(h&&typeof MATCH!=='undefined'&&MATCH&&MTW&&!MATCH.srv)h='m'+MTW+'-'+MATCH.code+'-'+MTK;   // a match table keeps its own address
   // from the game's home to a game (the computer, two on one screen, a table): a new entry, so that Back comes back to
   // the game's home (popstate, below), not to the page before
   const nw=h?'#'+h:location.pathname+location.search;try{if(h&&!location.hash&&!MTW)history.pushState(null,'',nw);else history.replaceState(null,'',nw);}catch(e){}gameHref=h?location.href:'';}
@@ -799,7 +799,7 @@ function svOn(d){const v=V,mine=v.srv&&v.sid===d.id;
 const svPeerOpts=g=>{let u;try{u=new URL(g.rdv);}catch(e){return null;}const sec=u.protocol==='https:';
   return {debug:0,host:u.hostname,port:Number(u.port)||(sec?443:80),path:u.pathname,secure:sec,key:'peerjs',config:{iceServers:g.ice||[],...(typeof ICE!=='undefined'&&ICE.relay?{iceTransportPolicy:'relay'}:{})}};};   // ?relay: through our relay only (testing)
 function svGo(g){const v=V;v.g=g;v.st='conn';if(g.avec&&g.avec.nom)v.nom=g.avec.nom;clearTimeout(v.to);
-  if(COQKIND==='site'){v.coq=1;coqPost({t:'srvcall',g,nom:v.nom});voiceUi();return;}   // the coquille keeps the call from page to page
+  if(ENCOQ){v.coq=1;coqPost({t:'srvcall',g,nom:v.nom});voiceUi();return;}   // the coquille (the site's, or a match's) keeps the call from page to page
   v.to=setTimeout(()=>{if(V===v&&v.st==='conn')svStop(t('vFail'),true);},20000);voiceUi();
   const o=svPeerOpts(g);if(!o){svStop(t('vFail'),true);return;}
   let p;try{p=new Peer(g.moi,o);}catch(e){svStop(t('vFail'),true);return;}v.peer=p;
@@ -1018,7 +1018,7 @@ function srvToP2P(code,play){SRV.cle='';SRV.vue=null;C={};if(typeof Peer==='unde
   if(play){clientStart(code,nickGet()||t('p2'),false);C.ask=HT.want=true;return;}
   const wr=LS.get(K('p2p-watch'),null);if(wr&&wr.code===code){clientStart(code,wr.name||'',true);return;}clientStart(code,'',true);nameOv('watch');}
 // arrived by the players' link, not seated, the game not begun: sit down (an account first), or watch
-function srvSit(){const v=SRV.vue;if(!v||!C.play||SRV.sat||v.moi>=0||!v.code||v.anOnly||v.demarree||v.fin)return;
+function srvSit(){const v=SRV.vue;if(!v||!C.play||SRV.sat||v.moi>=0||!v.code||v.anOnly||v.demarree||v.fin||v.match)return;   // (a match: its players are seated by the server)
   if(!SRV.compte){if(!LS.get(SRV_JK,'')){SRV.sat=true;acctOpen('sit',()=>{SRV.sat=false;},true);}return;}
   if(srvOld()){SRV.note='srv_version';srvShow();return;}
   const free=[0,1].some(s=>!v.sieges[s]||(!v.sieges[s].present&&v.sieges[s].nom!==v.proprio));
@@ -1039,7 +1039,8 @@ function srvView(){const v=SRV.vue,now=Date.now(),sn=now+SRV.ecart,on=SRV.st==='
     started:!!v.demarree,goIn:v.depart&&!v.demarree?Math.max(0,v.depart-sn):null,ready:(v.pret||[false,false]).slice(),held:(v.tient||[false,false]).slice(),myHold:v.monCoup||null,
     rematch:v.revanche||null,draw:v.nulle||null,guestOn:on&&pres(0)&&pres(1),watchers:v.spectateurs?v.spectateurs.n:0,wnames:v.spectateurs?[...v.spectateurs.noms,...Array(Math.max(0,v.spectateurs.n-v.spectateurs.noms.length)).fill('')]:[],   // '' : without an account (« Anonyme »)
     
-    wcode:v.wcode||null,code:v.code||null,anOnly:!!v.anOnly,prive:!!v.prive,proprio:v.proprio||null,match:null,th:[null,null],ver:v.coups?v.coups.length:0,
+    wcode:v.wcode||null,code:v.code||null,anOnly:!!v.anOnly,prive:!!v.prive,proprio:v.proprio||null,
+    match:v.match?{code:v.match.code||v.match.wcode,k:v.match.k,excl:v.match.excl,j1:v.match.j1,ed:v.match.ed||null,seats:(v.match.roles||[null,null]).slice(),chosen:!!v.match.choisi,res:MATCH&&MATCH.srv?MATCH.res:{}}:null,th:[null,null],ver:v.coups?v.coups.length:0,
     srv:{sieges:S,ajournee:v.ajournee||null,relance:v.relance,moi:v.moi},chat:srvChat(S),an:null};
   if(v.an){const a=v.an;g.an={tree:a.arbre,path:(a.chemin||[]).slice(),ctl:a.mainId==null?null:a.mainId,req:(a.demandes||[]).map(x=>x.id),ev:a.ev||null,own:a.proprio,
     who:(a.qui||[]).map(x=>({id:x.id,n:x.nom||'',s:x.siege})),busy:[]};}
@@ -1048,9 +1049,22 @@ function srvView(){const v=SRV.vue,now=Date.now(),sn=now+SRV.ecart,on=SRV.st==='
   g.paused=g.started&&!v.fin&&!g.anOnly&&(!!v.ajournee||!on||(!r.over&&!simHold(g,r)&&!pres(turn)&&v.relance!==turn));
   return g;}
 // the chat and the log, as the page keeps them: {n, w, m, c (the seat's colour)} or {k, a}
-function srvChat(S){const nm=S.map(s=>s&&s.nom);return SRV.msgs.map(x=>{if(x.k){const a={...(x.v||{})};if(a.why)a.why=SRV_WHY[a.why]||a.why;return {k:x.k,a};}
+function srvChat(S){const nm=S.map(s=>s&&s.nom);return SRV.msgs.map(x=>{if(x.k){const a={...(x.v||{})};
+    if((x.k==='wins'||x.k==='draw')&&a.t&&MATCH&&MATCH.srv&&a.t!==MTK+1)return {k:x.k==='wins'?'m_lgWin':'m_lgDraw',a:{n:a.n||'',k:a.t}};   // another table of the match: its game's reasons are not this page's
+   if(a.why)a.why=SRV_WHY[a.why]||a.why;return {k:x.k,a};}
   const n=x.n||t('srv_noName'),s=x.w?-1:nm.indexOf(x.n);return s>=0?{n,w:0,m:x.m,c:s}:{n,w:x.w?1:0,m:x.m};});}
-function srvShow(){if(!SRV.vue)return;const v=SRV.vue,g=srvView();role=v.moi>=0?'guest':'watch';mySeat=netSeat=v.moi;
+// A table of a Mochalunt match on the server (step 8, PROTOCOLE.md § 2 quater): the match is the server's and the
+// coquille's (mochalunt.html, which follows it and puts each table in its frame); the page reads it from the table's view
+// (v.match) into MATCH ({srv:1, …}, the record's shape, so that the match card, the choice of seat and the frame over the
+// board are those of the peer-to-peer tables) and keeps nothing of it. Opened out of the match's coquille: to it.
+function srvMatch(){const v=SRV.vue,m=v&&v.match;if(!m){if(MATCH&&MATCH.srv){MATCH=null;MTK=-1;MTW='';}return false;}
+  if(COQKIND!=='match'){location.replace('mochalunt.html#'+(m.code?'join-'+m.code:'watch-'+m.wcode));return true;}   // (in the site's coquille: its frame)
+  const me=v.moi>=0?m.roles[v.moi]:null,res={};for(const k in m.res||{}){const x=m.res[k];res[k]={w:x.w,why:SRV_WHY[x.why]||x.why,partie:x.partie,names:{c:m.joueurs.c||'',i:m.joueurs.i||''}};}
+  MATCH={srv:1,code:m.code||m.wcode,wcode:m.wcode,excl:m.excl,j1:m.j1,ed:m.ed,gyb:!!m.gyb,me,name:me?m.joueurs[me]||'':'',names:{c:m.joueurs.c||'',i:m.joueurs.i||''},res,next:m.suivante,fin:m.fin};
+  MTK=m.k;MTW=me?'t':'w';
+  if(srvMatch.k!==m.k){srvMatch.k=m.k;coqPost({t:'ready',k:m.k,kind:MTW,title:document.title,srv:1});}
+  return false;}
+function srvShow(){if(!SRV.vue)return;if(srvMatch())return;const v=SRV.vue,g=srvView();role=v.moi>=0?'guest':'watch';mySeat=netSeat=v.moi;
   sending=false;if(C.pending&&g.moves.length>C.pending.n)pendClear();if(C.hold&&(g.myHold===C.hold.code||g.moves.length))C.hold=null;
   showState(C.hold&&!g.myHold?{...g,myHold:C.hold.code}:g);if(C.pending){pendView();sending=true;renderGame();}
   srvSave();srvTimer();}
@@ -1078,7 +1092,7 @@ function srvBar(r){const v=SRV.vue;if(!v)return;const S=barLast,sn=Date.now()+SR
   if(SRV.st!=='on'){if(r.over&&!anaNet())return;const long=SRV.down&&Date.now()-SRV.down>30000&&!r.over;status(t(r.over?'srv_downA':'srv_lost')+(long?t('srv_sgf'):''),'',[{label:t('retry'),on:srvRetry}]);return;}
   {const f=SRV.flash;if(f&&Date.now()-f.at<f.ms){status(f.k?t(f.k):f.v.txt,'',S.btns);return;}}
   if(r.over||!v.demarree||v.anOnly)return;
-  if(v.ajournee){const can=me>=0&&v.ajournee.par===me,at=v.ajournee.depuis+SRV_D.reclamer;
+  if(v.ajournee){const can=me>=0&&v.ajournee.par===me&&!v.match,at=v.ajournee.depuis+SRV_D.reclamer;
     status(t('ab_ajournee')+(can&&sn<at?t('ab_reclamerAt',{d:srvDate(at)}):''),'',can&&sn>=at?[{label:t('ab_reclamer'),on:()=>srvDo({t:'reclamer'})}]:null);return;}
   if(me<0){const s=[0,1].find(q=>v.sieges[q]&&v.sieges[q].absent);if(s!==undefined&&view.paused)status(t('ab_away',{n:nm(s)})+t('ab_clock'));return;}
   const o=1-me,a=v.sieges[o]&&v.sieges[o].absent;if(!a||r.st.turn!==o||simHold(view,r))return;   // their turn, they are away
@@ -1086,10 +1100,11 @@ function srvBar(r){const v=SRV.vue;if(!v)return;const S=barLast,sn=Date.now()+SR
   if(v.relance===o)tx.push(t('ab_relanced'));else if(view.tc){tx.push(t('ab_clock'));const at=a.arret?a.arret+SRV_D.relance:0;
     if(at&&sn>=at)B.push({label:t('ab_relance'),primary:true,on:()=>srvDo({t:'relancer'})});else if(at)tx.push(t('ab_relanceIn',{t:srvLeft(at-sn)}));}
   {const at=a.depuis+SRV_D.ajourner;if(sn>=at)B.push({label:t('ab_ajourner'),on:()=>srvDo({t:'ajourner'})});else tx.push(t('ab_ajournerIn',{t:srvLeft(at-sn)}));}
-  {const at=a.depuis+SRV_D.reclamer;if(sn>=at)B.push({label:t('ab_reclamer'),on:()=>srvDo({t:'reclamer'})});else if(at-sn<12*3600e3||sn-a.depuis>3600e3)tx.push(t('ab_reclamerAt',{d:srvDate(at)}));}
+  if(!v.match){const at=a.depuis+SRV_D.reclamer;if(sn>=at)B.push({label:t('ab_reclamer'),on:()=>srvDo({t:'reclamer'})});else if(at-sn<12*3600e3||sn-a.depuis>3600e3)tx.push(t('ab_reclamerAt',{d:srvDate(at)}));}
   status(tx.join(''),'',B);}
 // the creator, before the start: decline the person seated in front, or close the table (frame over the board)
 function srvOwnBtns(){const v=SRV.vue;if(!srvT()||!v||v.demarree||v.anOnly||v.moi<0||!SRV.compte||v.proprio!==SRV.compte.nom)return [];const o=1-v.moi,B=[];
+  if(v.match){if(v.match.k===0&&v.sieges[o])B.push({label:t('srv_refuse'),on:()=>srvDo({t:'refuser'})});return B;}   // a match: its first table only, and closed from its page
   if(v.sieges[o])B.push({label:t('srv_refuse'),on:()=>srvDo({t:'refuser'})});B.push({label:t('srv_close'),on:()=>{if(confirm(t('srv_closeQ')))srvDo({t:'fermer'});}});return B;}
 // « Parties en cours »: a server table where this player sits, kept on this device (K('srv-<code>')) to come back to it
 function srvSave(){const v=SRV.vue;if(!v||v.moi<0||v.anOnly||!view||!SRV.cle)return;const k=K('srv-'+SRV.cle),g=view.g0||view;
@@ -1515,7 +1530,8 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   const editing=!!document.activeElement&&document.activeElement.classList.contains('nmEdit');   // a name being typed: the cards stay
   if(!editing){$('playersTop').textContent='';$('playersSide').textContent='';}const host=wide?$('playersSide'):$('playersTop');
   if(!editing)for(const p of [0,1]){const el=document.createElement('div');el.className='player c'+p+(!r.over&&!d.over&&(ns&&navAt===null?!(view.held&&view.held[p]):turn===p)?' active':'');el.id='pl'+p;
-    const h=document.createElement('div');h.className='who';h.innerHTML=`<span class="dot c${p}"></span>`;const nmx=document.createElement('span');nmx.textContent=nm(p);h.appendChild(nmx);if(V.st==='on'&&p!==seatN()){const vi=document.createElement('span');vi.className='vmic';vi.textContent='🎙';vi.title=t('vOn',{n:nm(p)});h.appendChild(vi);}
+    const h=document.createElement('div');h.className='who';h.innerHTML=`<span class="dot c${p}"></span>`;const sn=srvT()&&!view.anOnly&&view.srv&&view.srv.sieges&&view.srv.sieges[p]&&view.srv.sieges[p].nom,nmx=document.createElement(sn?'a':'span');nmx.textContent=nm(p);h.appendChild(nmx);
+    if(sn){nmx.className='nmLink';nmx.href='joueur.html#'+encodeURIComponent(sn);nmx.title=sn;if(COQKIND==='match'||srvT()&&view.started&&!r.over){nmx.target='_blank';nmx.rel='noopener';}}   // an account: its player page (a game on: in a new tab)if(V.st==='on'&&p!==seatN()){const vi=document.createElement('span');vi.className='vmic';vi.textContent='🎙';vi.title=t('vOn',{n:nm(p)});h.appendChild(vi);}
     if(role==='test'||role==='file')nameEdit(nmx,p);
     const ck=document.createElement('div');ck.className='clock';ck.id='clock'+p;if(!view.tc)ck.hidden=true;else if(view.tc.inc)ck.dataset.inc=t('tc_inc',{s:view.tc.inc/1e3});
     el.append(h,ck);if(GAME.playerCard)GAME.playerCard(el,p,d);host.appendChild(el);}
@@ -1541,7 +1557,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
     // always there in a network game, folded once it has started: a match gives its own pages' links, a spectator only the spectators' link
     const invOn=!(role==='ai'||solo()||role==='file'||(view.match?MTW==='v':!(role==='host'||(seatN()>=0&&C.code)||wC))),pre=anPre();ib.hidden=!invOn&&!pre;$('invPart').hidden=!invOn;if($('anOpenBox'))$('anOpenBox').hidden=!pre;
     {const k=pre||view.anOnly?'an_invite':waiting?'invite':'codes',sm=$('inviteSum');if(sm.dataset.i18n!==k||sm.textContent!==t(k)){sm.dataset.i18n=k;sm.textContent=t(k);}}
-    if(invOn){if(srvT()){if(view.anOnly)fillWatch(view.code);else if(seatN()>=0)fillCodes(view.code);else fillWatch(view.wcode);}else if(view.match)fillMatch();else if(role==='watch')fillWatch(C.code);else if(role!=='host'&&C.code)fillCodes(C.code,true);}
+    if(invOn){if(view.match)fillMatch();else if(srvT()){if(view.anOnly)fillWatch(view.code);else if(seatN()>=0)fillCodes(view.code);else fillWatch(view.wcode);}else if(view.match)fillMatch();else if(role==='watch')fillWatch(C.code);else if(role!=='host'&&C.code)fillCodes(C.code,true);}
     const prom=waiting&&!view.match;   // a match: the links stay folded, under the match's card
     if(prom!==ib.classList.contains('prominent')){ib.classList.toggle('prominent',prom);ib.open=prom;}
     if(view.match&&$('mCard')){if($('mCard').nextElementSibling!==ib)$('mCard').after(ib);}else
@@ -1921,6 +1937,9 @@ function fillWatch(wc){const web=/^https?:$/.test(location.protocol);linkOnly(fa
 // a Mochalunt table: the match's links (mochalunt.html), not the table's codes; a spectator only gets the spectators' one
 function linkOnly(on){for(const id of ['codePBox','codeWBox'])if($(id))$(id).classList.toggle('linkonly',on);}
 function fillMatch(){const web=/^https?:$/.test(location.protocol),base=location.href.split('#')[0].replace(/[^/]*$/,'')+'mochalunt.html';
+  if(MATCH.srv){const pl=!!MATCH.me;for(const id of ['codePBox','codeWBox'])if($(id)){$(id).hidden=!(web&&(id==='codeWBox'||pl));$(id).classList.add('linkonly');}   // a server's match: its two codes (PROTOCOLE.md § 2 quater)
+    $('hostNote').hidden=true;$('linksBox').hidden=!web;$('fileNote').hidden=web;$('oppLink').hidden=!pl;
+    $('codeP').value=pl?base+'#join-'+MATCH.code:'';$('codeW').value=base+'#watch-'+MATCH.wcode;if($("watchLinkBox"))$("watchLinkBox").hidden=false;return;}
   const tl=(MATCH.excl<0?'a':String(MATCH.excl))+MATCH.j1+(/^\d{4}-\d+$/.test(MATCH.ed||'')?MATCH.ed.replace('-','r'):''),pl=!!MATCH.me,wc=pl?MATCH.wcode:MATCH.code;   // then the year and round (2026r7)
   // a match: its pages' links only (no code to type): the rows show their « Link » button alone
   for(const [id,on] of [['codePBox',pl],['codeWBox',!!wc]])if($(id)){$(id).hidden=!(on&&web);$(id).classList.add('linkonly');}
@@ -2031,7 +2050,7 @@ function unfinished(g){if(!g||g.result)return false;try{return !GAME.replay(g,g.
 const SAVEMAX=5,SV={on:false,all:false,act:{}};
 let SGID='';   // this tab's game against the computer or face to face
 const gidNew=()=>Date.now().toString(36);   // (the time: no draw from the random numbers)
-const netKey=(s,c)=>K('p2p-'+s+(MATCH&&MTW?'':'-'+c));   // the saves of a link game (a Mochalunt table: the single keys)
+const netKey=(s,c)=>K('p2p-'+s+(MATCH&&MTW&&!MATCH.srv?'':'-'+c));   // the saves of a link game (a Mochalunt table: the single keys)
 // the time of the last move, carried in the save; a new save makes room
 function saveStamp(k,n){let a=SV.act[k];if(!a){const o=LS.get(k,null);a=SV.act[k]={n:o?o.an:-1,at:o&&o.at};if(!o)setTimeout(saveCap,0);}
   if(a.n!==n||!a.at){a.n=n;a.at=Date.now();}return {at:a.at,an:n};}
@@ -2168,7 +2187,7 @@ function mVoiceAuto(){if(ENCOQ||mVoiceTried||role!=='guest'||mySeat<0||V.st!=='o
 // which carries it to the other player's (common/coquille.js); there it joins the table's chat (this page hosts it), or
 // is kept in the record, marked p (waiting), until a table has it: the guest gives the waiting ones to its host
 // (chatmerge), the first at a table starts its chat with them.
-const mPlayer=()=>COQKIND==='match'&&!!MATCH&&!!MATCH.me&&MTW==='t';
+const mPlayer=()=>COQKIND==='match'&&!!MATCH&&!MATCH.srv&&!!MATCH.me&&MTW==='t';   // (a server's match: its chat is the server's)
 const mChatWait=L=>(MATCH&&MATCH.chat||[]).filter(x=>x.p&&x.i&&!L.some(y=>y.i===x.i));
 function mChatKeep(e){if(!MATCH||(MATCH.chat||[]).some(y=>y.i===e.i))return;MATCH.chat=[...(MATCH.chat||[]),{...e,p:1}].slice(-CHATMAX);mSave();
   if(view&&Array.isArray(view.chat)&&!view.chat.some(y=>y.i===e.i)){view.chat=[...view.chat,{...e}];chatRender();}}
@@ -2189,9 +2208,9 @@ function mChoose(s,c){const g=H.game,m=g.match;if(!m||m.chosen||g.started||!g.na
   if((s===0)!==(c===1)){g.first=g.first==='host'?'guest':'host';g.names.reverse();g.th.reverse();m.seats.reverse();g.ready.reverse();mySeat=1-mySeat;
     if(H.guestConn){H.guestConn.seat=1-H.guestConn.seat;try{H.guestConn.send({t:'welcome',role:'guest',seat:H.guestConn.seat});}catch(e){}}}
   m.chosen=true;hostBroadcast(true);}
-function mChooseSend(c){if(htOpen())return;if(role==='host')mChoose(mySeat,c);else if(C.conn&&C.conn.open)C.conn.send({t:'mchoose',c});}
+function mChooseSend(c){if(htOpen())return;if(MATCH&&MATCH.srv){srvDo({t:'choisir',c});return;}if(role==='host')mChoose(mySeat,c);else if(C.conn&&C.conn.open)C.conn.send({t:'mchoose',c});}
 // Each state seen: the record takes the names, the finished tables known elsewhere, and this table's result once over
-function mSync(r){const m=view&&view.match;if(!m||!MATCH)return;let ch=false;
+function mSync(r){const m=view&&view.match;if(!m||!MATCH||MATCH.srv)return;let ch=false;
   if(MATCH.excl===undefined||MATCH.j1===undefined){MATCH.excl=m.excl;MATCH.j1=m.j1;ch=true;}
   if(MATCH.me&&MATCH.cur!==MTK&&MTW==='t'){MATCH.cur=MTK;ch=true;}
   if(!MATCH.ed&&m.ed){MATCH.ed=m.ed;ch=true;}
@@ -2215,7 +2234,7 @@ function mRender(r){const card=$('mCard');if(!card)return;const m=view&&view.mat
   $('mAsk').hidden=!(ask&&mine);   // the others read who is choosing in the status bar
   const ul=$('mList');ul.textContent='';ul.style.gridTemplateRows='repeat('+Math.ceil(P.length/2)+',auto)';   // two columns: 1-3 | 4-5
   P.forEach((G,k)=>{const li=document.createElement('li'),res=MATCH.res[k];li.className=k===MTK?'cur':'';
-    const a=document.createElement(res&&k!==MTK?'a':'span');a.textContent=(k+1)+'. '+G.name;if(res&&k!==MTK){a.href=G.page+'.html#mv-'+MATCH.code+'-'+k;a.target='_blank';a.rel='noopener';   // another table: always in a new tab
+    const a=document.createElement(res&&k!==MTK?'a':'span');a.textContent=(k+1)+'. '+G.name;if(res&&k!==MTK){a.href=G.page+'.html#'+(MATCH.srv?'partie-'+res.partie:'mv-'+MATCH.code+'-'+k);a.target='_blank';a.rel='noopener';   // another table: always in a new tab
       a.onclick=e=>{e.preventDefault();window.open(a.href,'_blank','noopener');};}
     const s2=document.createElement('span');s2.className='mres';s2.textContent=res?(res.w==='d'?t('m_drawn'):t('m_won',{n:res.names&&res.names[res.w]||nmOf(res.w)})):k===MTK?t('m_live'):'';li.append(a,s2);ul.appendChild(li);});
   const last=MTK>=P.length-1;$('mNext').hidden=!(r.over&&MTW!=='v');$('mNext').textContent=t(last?'m_result':MATCH.me?'m_next':'m_follow');}

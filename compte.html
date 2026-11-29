@@ -76,8 +76,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     <p class="err" id="dErr"></p><div class="row"><button class="b d" type="submit" data-st="co_delGo"></button></div></form>
 </div>
 </main>
-<script src="common/codes.js?v=9"></script>
-<script src="common/salle.js?v=1"></script>
+<script src="common/codes.js?v=10"></script>
+<script src="common/salle.js?v=2"></script>
 <script>
 // La page du compte (waya.games/compte, étape 6 du serveur de parties) : se connecter ou créer un compte ; connecté :
 // changer de nom, d'e-mail, de mot de passe, ne plus recevoir les invitations d'un compte, se déconnecter, effacer
@@ -102,11 +102,13 @@ function lire(){if(!WAYA.url){st='none';dessin();return;}if(!WAYA.jeton()){moi=n
       WAYA.post('/compte/bloques',{}).then(x=>{if(x.ok){ok.bloques=x.noms;dessin();}});}
     else if(r.erreur==='non_connecte'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';}
     else{st='down';setTimeout(lire,5000);}dessin();});}
+// ?retour=<page>.html#… (a page of the site, as Mochalunt's): back there once signed in
+const RETOUR=(()=>{const m=/[?&]retour=([^&]+)/.exec(location.search);if(!m)return '';try{const u=decodeURIComponent(m[1]);return /^[a-z]+\.html(#[\w-]*)?$/.test(u)?u:'';}catch(e){return '';}})();
 $('enSwap').onclick=()=>{mode=mode==='login'?'create':'login';say('enErr','');dessin();};
 $('entree').onsubmit=e=>{e.preventDefault();const nom=$('enNom').value.trim(),mdp=$('enMdp').value,email=$('enMail').value.trim(),cr=mode==='create';
   if(!nom||!mdp){say('enErr',slTx('coe_vide'));return;}$('enGo').disabled=true;say('enErr','');
   WAYA.post(cr?'/compte/creer':'/compte/connexion',cr?{nom,mdp,email:email||undefined}:{nom,mdp}).then(r=>{$('enGo').disabled=false;
-    if(!r.ok){say('enErr',errTxt(r));return;}WAYA.set('waya-jeton',r.jeton);WAYA.set('waya-vu',true);$('enMdp').value='';moi=r.compte;st='in';lire();});};
+    if(!r.ok){say('enErr',errTxt(r));return;}WAYA.set('waya-jeton',r.jeton);WAYA.set('waya-vu',true);$('enMdp').value='';moi=r.compte;st='in';if(RETOUR){WAYA.set('waya-compte',{id:moi.id,nom:moi.nom});location.href=RETOUR;return;}lire();});};
 $('enForgot').onclick=e=>{e.preventDefault();const n=$('enNom').value.trim();if(!n){say('enErr',slTx('co_forgotNom'));return;}
   WAYA.post('/compte/oubli',n.includes('@')?{email:n}:{nom:n}).then(r=>say('enErr',r.ok?slTx('co_forgotSent'):errTxt(r)));};
 $('sortir').onclick=()=>{WAYA.post('/compte/deconnexion',{}).then(()=>{WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';mode='login';dessin();});};
