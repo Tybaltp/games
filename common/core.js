@@ -875,7 +875,7 @@ function refusedBar(){const code=C.code;status(t(C.refused),'',[C.refused==='t_d
 // The page's view of a server table is the one of a link game (showState, renderGame): role 'guest' at a seat, 'watch'
 // otherwise; C is {stop:true, code, srv:1} (the peer-to-peer client stays still); C.pending, C.hold, C.nackAt as there.
 const SRV_PROTO=1,SRV_JK='waya-jeton',SRV_CK='waya-compte';
-const SRV=(()=>{const o={url:'',block:false,st:'off',ws:null,compte:null,n:0,cb:{},ecart:0,moteurs:null,wait:[],k:0,t:null,cle:'',vue:null,msgs:[],plus:false,down:0,keep:null,note:'',sat:false};
+const SRV=(()=>{const o={url:'',block:false,st:'off',ws:null,compte:null,n:0,cb:{},ecart:0,moteurs:null,wait:[],k:0,t:null,cle:'',vue:null,msgs:[],plus:false,down:0,keep:null,note:'',sat:false,salleOn:false,salle:null,inv:[]};
   try{if(typeof WebSocket==='undefined'||typeof fetch==='undefined'||!/^https?:$/.test(location.protocol))return o;
     const h=String(location.hostname||'').toLowerCase(),loc=h==='localhost'||h==='127.0.0.1'||h==='[::1]'||h.endsWith('.localhost');
     let u=h==='waya.games'||h==='www.waya.games'?'https://serveur.waya.games':h==='beta.waya.games'||h==='test.waya.games'||loc?'https://essai.serveur.waya.games':'';
@@ -894,7 +894,7 @@ function srvAsk(d){return new Promise(res=>{if(SRV.st!=='on'){res({t:'erreur',er
   if(!srvRaw({...d,ref})){clearTimeout(SRV.cb[ref].to);delete SRV.cb[ref];res({t:'erreur',erreur:'reseau'});}});}
 const srvTab=d=>srvAsk({...d,table:SRV.cle});
 // wanted: a table shown, a request waiting for the connection, the home page saying the server is down
-const srvWanted=()=>!!SRV.cle||SRV.wait.length>0||!!SRV.keep;
+const srvWanted=()=>!!SRV.cle||SRV.wait.length>0||!!SRV.keep||SRV.salleOn;
 function srvConnect(){if(!SRV.url||SRV.ws)return;clearTimeout(SRV.t);SRV.t=null;if(SRV.st!=='down')SRV.st='conn';
   if(SRV.block){SRV.t=setTimeout(()=>{SRV.t=null;srvLost(null);},400);return;}
   let ws;try{ws=new WebSocket(SRV.url.replace(/^http/,'ws')+'/ws');}catch(e){srvLost(null);return;}
@@ -912,16 +912,19 @@ function srvLost(ws){if(ws&&SRV.ws!==ws)return;SRV.ws=null;const was=SRV.st;SRV.
 function srvReady(f){if(SRV.st==='on'){f(true);return;}SRV.wait.push(f);srvConnect();}
 const srvRetry=()=>{SRV.k=0;clearTimeout(SRV.t);SRV.t=null;srvConnect();srvUi();};
 function srvOn(d){
-  if(d.ref!==undefined&&SRV.cb[d.ref]&&(d.t==='ok'||d.t==='erreur'||d.t==='mesParties'||d.t==='partie'||d.t==='pong')){const c=SRV.cb[d.ref];delete SRV.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t!=='erreur'||d.quoi!=='bonjour')return;}
+  if(d.ref!==undefined&&SRV.cb[d.ref]&&(d.t==='ok'||d.t==='erreur'||d.t==='mesParties'||d.t==='partie'||d.t==='pong'||d.t==='joueur'||d.t==='invitations')){const c=SRV.cb[d.ref];delete SRV.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t!=='erreur'||d.quoi!=='bonjour')return;}
   if(typeof d.heure==='number')SRV.ecart=d.heure-Date.now();
   if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};srvCompte(d.compte);
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
+    if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});
     if(SRV.cle)srvRejoin();srvUi();return;}
   if(d.t==='erreur'){if(d.quoi==='bonjour'){if(d.erreur==='non_connecte'){LS.del(SRV_JK);srvCompte(null);}
       else if(d.erreur==='protocole'){SRV.block=true;SRV.note='srv_version';try{SRV.ws&&SRV.ws.close();}catch(e){}srvUi();}}return;}
   if(d.t==='compte'){srvCompte(d.compte);return;}
   if(d.t==='ferme'){LS.del(SRV_JK);srvCompte(null);return;}   // blocked, deleted, signed out elsewhere: the server closes
+  if(d.t==='salle'){SRV.salle=d;salleRender();return;}
+  if(d.t==='invitations'){SRV.inv=d.liste||[];salleRender();return;}
   if(!SRV.cle||d.table!==SRV.cle)return;
   if(d.t==='table'){const {t:_,table,heure,msgs,msgsPlus,...v}=d;SRV.vue=v;SRV.msgs=(msgs||[]).slice();SRV.plus=!!msgsPlus;SRV.note=SRV.note==='srv_ailleurs'?'':SRV.note;srvShow();
     if(C.pending&&v.coups.length===C.pending.n)srvMove(C.pending.n,C.pending.code);   // a move kept during the cut
@@ -1075,6 +1078,7 @@ function acctUi(){if(!SRV.url||$('acctBox'))return;const cf=$('createForm');if(!
   const box=mk('div',{class:'form acctbox',id:'acctBox',hidden:true});cf.before(box);
   {const jl=$('jName')&&$('jName').closest('label');if(jl)jl.hidden=true;}   // the name is the account's (an old code asks it over the board)
   mk('p',{class:'hint',id:'acctTxt'},box);const bx=mk('div',{class:'confirm'},box);mk('button',{type:'button',id:'acctBtn'},bx).onclick=()=>{if(SRV.compte)srvSignOut();else acctOpen('create');};
+  if(typeof slTx==='function')mk('a',{id:'acctPage',class:'acctlink',href:'compte.html'},box);
   mk('p',{class:'hint err',id:'acctMsg',hidden:true},box);mk('div',{class:'confirm',id:'acctMsgB',hidden:true},box);
   // the private table (§ 4.2): before the button
   const sb=cf.querySelector('button[type=submit]'),lb=mk('label',{class:'toggle',for:'cPriv'});mk('input',{type:'checkbox',id:'cPriv'},lb);lb.append(' ');mk('span',{id:'cPrivT'},lb);sb.before(lb);
@@ -1110,15 +1114,58 @@ function acctGo(){const nom=$('acNom').value.trim(),mdp=$('acMdp').value,mail=$(
 function acctForgot(){const nom=$('acNom').value.trim();if(!nom){acctErr('ac_forgotNom');return;}
   srvPost('/compte/oubli',nom.includes('@')?{email:nom}:{nom}).then(r=>{acctErr(r&&r.ok?'ac_forgotSent':'ace_reseau');});}
 // the card on the home page: who is signed in (or that an account is needed), and a message (the server down…) with its buttons
-function acctRender(){const b=$('acctBox');if(!b)return;const c=SRV.compte;
+function acctRender(){salleRender();invAcctRender();const b=$('acctBox');if(!b)return;const c=SRV.compte;
+  if($('acctPage'))$('acctPage').textContent=slTx('sl_compte',null,lang);
   $('acctTxt').textContent=c?t('ac_as',{n:c.nom}):t('ac_need');$('acctBtn').textContent=t(c?'ac_out':'ac_open');$('acctBtn').className=c?'':'primary';
   if($('cPrivT')){$('cPrivT').textContent=t('cPriv');$('cPrivTxt').textContent=t('cPrivTxt');}
   if($('acctOv')&&!$('acctOv').hidden)acctOvRender();}
 function acctMsg(txt,btns){const m=$('acctMsg'),bx=$('acctMsgB');if(!m)return;m.textContent=txt||'';m.hidden=!txt;bx.textContent='';bx.hidden=!(btns&&btns.length);
   for(const x of btns||[]){const e=document.createElement('button');e.type='button';e.textContent=x.label;if(x.primary)e.className='primary';e.onclick=x.on;bx.appendChild(e);}}
 
+// --- the salle of this game (step 6: ~/Jeux/serveur/PROTOCOLE.md § 2 bis), on the home page, and the invitations ---
+// common/salle.js draws the lists (salleDessin) and has their texts (slTx); without it (or without a server), nothing.
+// The page subscribes while its home is shown (salleStart from init) and stops when a game is shown (showGame).
+const salleOk=()=>!!SRV.url&&typeof salleDessin==='function'&&COQKIND!=='match';
+function salleStart(){if(!salleOk()||SRV.salleOn)return;SRV.salleOn=true;salleUi();srvReady(ok=>{if(ok&&SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});});}
+function salleStop(){if(!SRV.salleOn)return;SRV.salleOn=false;srvRaw({t:'salleFin'});if($('salleBox'))$('salleBox').hidden=true;}
+function salleUi(){if($('salleBox')||!$('homeMain'))return;const b=document.createElement('div');b.className='sub sallebox';b.id='salleBox';b.hidden=true;
+  b.innerHTML='<div class="salleHead"><h2 id="salleT"></h2><span class="salleLinks"><a id="salleAll" href="salle.html"></a></span></div><div id="salleL"></div>';
+  const j=$('joinD');if(j)j.after(b);else $('homeMain').appendChild(b);}
+function salleRender(){const b=$('salleBox');if(!b||!salleOk())return;b.hidden=!SRV.salleOn||!SRV.salle&&!SRV.inv.length;if(b.hidden)return;
+  $('salleT').textContent=slTx('sl_title',null,lang);const a=$('salleAll');a.textContent=slTx('sl_salle',null,lang);a.href='salle.html#'+GAME.id;
+  salleDessin($('salleL'),{salle:SRV.salle,invitations:SRV.inv},{lang,jeu:GAME.id,now:Date.now()+SRV.ecart,
+    rules:x=>{try{return GAME.rulesTxt?GAME.rulesTxt(GAME.rules(x.regles||{})):'';}catch(e){return '';}},
+    go:(q,x)=>{if(q==='partie'){srvPartie(x.id);return;}if(q==='assis'||q==='mienne'){HT.want=true;srvLink(x.code,true);return;}srvLink(x.wcode,false);},
+    inv:(op,x)=>{if(op==='bloquer'){srvPost('/compte/bloquer',{nom:x.de});return;}
+      srvAsk({t:'invitation',id:x.id,op}).then(r=>{if(op!=='oui'||r.t!=='ok'){if(r.t==='erreur')acctMsg(r.erreur==='table_inconnue'?slTx('sl_gone',null,lang):srvErrTxt(r.erreur,r));return;}
+        const play=r.quoi==='jouer'&&String(r.cle).length===7;if(r.jeu===GAME.id){if(play)HT.want=true;srvLink(r.cle,play);}else location.href=slHref('inv',{...x,cle:r.cle,quoi:r.quoi});});}});}
+setInterval(()=>{if(SRV.salleOn)salleRender();},30000);   // the ages (« depuis 4 min »)
+// « Inviter un compte », at a server table where this account is (the key it came in by: the players' or the spectators')
+function invAcctRender(){const ib=$('inviteBox');if(!ib||typeof slTx!=='function')return;let w=$('invAcct');
+  const on=srvT()&&!!SRV.compte&&!!SRV.vue;
+  if(!w){if(!on)return;w=document.createElement('form');w.id='invAcct';w.className='form invacct';w.noValidate=true;
+    w.innerHTML='<label for="invNom"><span id="invNomT"></span><input id="invNom" class="txt" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="off"></label><div class="confirm"><button type="submit" id="invGo"></button></div><p class="hint" id="invMsg"></p>';
+    ib.appendChild(w);w.onsubmit=e=>{e.preventDefault();const nom=$('invNom').value.trim();if(!nom)return;$('invGo').disabled=true;
+      srvTab({t:'inviter',nom}).then(r=>{$('invGo').disabled=false;const m=$('invMsg');m.classList.toggle('err',r.t==='erreur');
+        if(r.t==='ok'){$('invNom').value='';m.textContent=slTx('iv_sent',{n:r.nom||nom},lang)+' '+slTx('iv_txt',null,lang);}
+        else m.textContent=SALLE_TXT.en['ive_'+r.erreur]!==undefined?slTx('ive_'+r.erreur,null,lang):r.erreur==='reseau'||r.erreur==='delai'?t('srv_down'):srvErrTxt(r.erreur,r);});};}
+  w.hidden=!on;if(!on)return;$('invNomT').textContent=slTx('iv_label',null,lang);$('invGo').textContent=slTx('iv_go',null,lang);
+  if(ib.lastElementChild!==w)ib.appendChild(w);}
+// a game kept by the server (#partie-<id>: a player's page, the salle), opened for analysis at its first position, as a
+// file is (sgfLoad): read only, a move played anywhere adds a variation
+function srvPartie(id){if(!SRV.url)return;salleStop();stopAI();navAt=null;role='file';mySeat=-1;C={stop:true};setHash('partie-'+id);
+  view=null;showGame();status(slTx('pa_load',null,lang));
+  srvReady(ok=>{if(!ok){status(t('srv_down'),'',[{label:t('retry'),primary:true,on:()=>srvPartie(id)},{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}
+    srvAsk({t:'partie',id}).then(r=>{if(r.t!=='partie'||!r.partie){status(r.erreur==='reseau'||r.erreur==='delai'?t('srv_down'):slTx('pa_gone',null,lang),'',[{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}
+      const p=r.partie;if(p.jeu!==GAME.id){location.replace(slHref('partie',p));return;}
+      const rules=GAME.rules(p.regles||{}),codes=p.coups||[],tree={c:[]};let n=tree;for(const m of codes){const x={m,c:[]};n.c.push(x);n=x;}
+      const rr=GAME.replay(rules,codes),f=p.fin||{},result=rr.over?null:{winner:f.w,reason:SRV_WHY[f.why]||f.why};
+      const names=(p.joueurs||[]).map(x=>x||t('srv_noName'));
+      view={...soloView(rules,null),names,customNames:[true,true],moves:[],tree,gameResult:result,result:null};navAt=null;
+      resetUi();hintMv=null;showGame();renderGame();});});}
+
 // ---------- game view ----------
-function showGame(){replayForget();$('setup').hidden=true;$('game').hidden=false;$('status').hidden=true;document.documentElement.classList.add('ingame');}
+function showGame(){salleStop();replayForget();$('setup').hidden=true;$('game').hidden=false;$('status').hidden=true;document.documentElement.classList.add('ingame');}
 function showSetup(msg){replayForget();SRV.cle='';SRV.vue=null;if(V.st!=='off')voiceStop('',true);V.note='';nameOv('');role=null;view=null;mySeat=netSeat=-1;AN.free=false;AN.pt=null;setHash('');$('game').hidden=true;sheet(false);document.documentElement.classList.remove('ingame');$('setup').hidden=false;saveRender();$('joinErr').textContent=msg||'';if(msg&&$('joinD'))$('joinD').open=true;status(msg||'');}
 function showState(g){const prevLen=view?view.moves.join(','):null,prevRes=view?JSON.stringify(view.result):'',prevSeat=view?view.mySeatSeen:-2;
   view={...g,recvAt:Date.now(),mySeatSeen:mySeat};anEvents(g);if(g.an)anaNetView(g);else AN.free=false;
@@ -1453,7 +1500,8 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
     if(prom!==ib.classList.contains('prominent')){ib.classList.toggle('prominent',prom);ib.open=prom;}
     if(view.match&&$('mCard')){if($('mCard').nextElementSibling!==ib)$('mCard').after(ib);}else
     // waiting: open at the top of the column; once folded, below the commands
-    if(prom){const sc=$('sideScroll');if(sc){if(sc.firstElementChild!==ib)sc.prepend(ib);}else if(ib.previousElementSibling!==$('playersSide'))$('playersSide').after(ib);}else if(ib.nextElementSibling!==$('movesBox'))$('movesBox').before(ib);}
+    if(prom){const sc=$('sideScroll');if(sc){if(sc.firstElementChild!==ib)sc.prepend(ib);}else if(ib.previousElementSibling!==$('playersSide'))$('playersSide').after(ib);}else if(ib.nextElementSibling!==$('movesBox'))$('movesBox').before(ib);
+    invAcctRender();}
   {const wl=$('watchLine'),net=role==='host'||role==='guest'||role==='watch';
     if(net){const ws=Array.isArray(view.wnames)?view.wnames:[],n=view.watchers||0;
       const items=n?ws.map(x=>x||t('anon')).sort((a,b)=>a.localeCompare(b)):[];
@@ -1985,6 +2033,8 @@ function saveRender(){const box=$('resumeCard');if(!box)return;SV.on=true;saveCa
     for(const b of ax.children)b.type='button';});}
 function init(){GAME.home();saveMigrate();saveRender();
   status('');
+  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-)/.test(location.hash))salleStart();   // the salle of this game, on its home
+  {const mp=/^#partie-(\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(+mp[1]);return;}}
   // #ai-<id>, #local-<id>: that game; #ai, #local (older addresses): the latest of that mode
   {const m=/^#(ai|local)(?:-([a-z0-9]{6,12}))?$/.exec(location.hash);if(m){const id=m[2]||(saveList().find(e=>e.mode===m[1])||{}).id;if(id&&(m[1]==='ai'?aiResume(id):localResume(id)))return;setHash('');}}
   // #sgf=<file>: a game file of the site (a relative path on this server) opened for analysis, at its first position (24.11.2026)
