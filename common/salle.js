@@ -8,9 +8,14 @@
 //   (la même règle que core.js : waya.games → le vrai ; beta, test et ce Mac → l'essai ; ?serveur= sur le Mac ;
 //   ?noserveur), le jeton du compte (waya-jeton, commun aux pages), les demandes HTTP et la WebSocket.
 // - slTx(k, v) : les textes de ces pages, en fr, en et es (une clé absente en es retombe sur l'anglais).
+// - Refonte (29.11.2026) : les lignes « une couleur = un jeu » (slLine, SL_JEUX : la carte et la phrase de chaque jeu),
+//   la salle en deux parts (o.part : 'jouer' | 'observer'), une partie finie (slFinie) ; l'en-tête commun (WH,
+//   common/entete.js) apprend le compte et le nombre d'invitations de chaque connexion.
 // Il faut common/codes.js (CODE_GAMES : le nom et la page de chaque jeu).
 const SALLE_TXT={
- fr:{sl_title:"Salle",sl_lede:"Les tables publiques du site, en direct : s'asseoir à une table qui attend, observer une partie, revoir une partie finie.",
+ fr:{sl_tabJouer:"Jouer",sl_tabObs:"Observer",sl_ai:"Contre l'ordinateur, sans compte",sl_create:"Créer une table",sl_waitNone2:"Aucune table n'attend un adversaire pour l'instant.",sl_liveNone2:"Aucune partie en cours pour l'instant.",
+  sl_doneT:"Parties finies",sl_fJeu:"Jeu",sl_fJoueur:"Joueur",sl_fJoueurPh:"Début du nom",sl_more:"Plus anciennes",sl_doneNone2:"Aucune partie finie ne correspond.",sl_review:"Revoir",sl_invReprise:"{n} vous invite à reprendre votre partie",sl_online:"en ligne",sl_allSee:"Tout voir ({n})",sl_salleAll:"Toute la salle →",
+  sl_title:"Salle",sl_lede:"Les tables publiques du site, en direct : s'asseoir à une table qui attend, observer une partie, revoir une partie finie.",
   sl_mtable:"table {k} / {n}",sl_mgames:"{n} jeux",sl_invMatch:"{n} vous invite à un match Mochalunt",sl_invMatchW:"{n} vous invite à suivre un match Mochalunt",
   jo_matchs:"Matchs Mochalunt",jo_mscore:"score {x} – {y}",jo_mdone:"match terminé",jo_mclosed:"match clos",jo_mlive:"en cours",jo_review:"Revoir",jo_follow:"Suivre",
   sl_all:"Tous les jeux",sl_filter:"Jeu",sl_home:"← Jeux",sl_salle:"Salle commune",sl_compte:"Mon compte",sl_inv:"Invitations",sl_mine:"Mes parties en cours et ajournées",
@@ -52,7 +57,9 @@ const SALLE_TXT={
   iv_label:"Inviter un compte",iv_go:"Inviter",iv_sent:"Invitation envoyée à {n}.",iv_txt:"Elle l'attend dans ses invitations, sur le site.",
   ive_compte_inconnu:"Aucun compte ne porte ce nom.",ive_soi_meme:"C'est votre propre compte.",ive_trop_d_invitations:"20 invitations par jour au plus : réessayez demain.",ive_muet:"Vous ne pouvez pas inviter pour l'instant.",
   pa_load:"Ouverture de la partie…",pa_gone:"Cette partie n'existe pas, ou elle est privée."},
- en:{sl_title:"Lobby",sl_lede:"The site's public tables, live: sit at a table waiting for an opponent, watch a game, replay a finished one.",
+ en:{sl_tabJouer:"Play",sl_tabObs:"Watch",sl_ai:"Against the computer, no account needed",sl_create:"Create a table",sl_waitNone2:"No table is waiting for an opponent right now.",sl_liveNone2:"No game in progress right now.",
+  sl_doneT:"Finished games",sl_fJeu:"Game",sl_fJoueur:"Player",sl_fJoueurPh:"Start of the name",sl_more:"Older ones",sl_doneNone2:"No finished game matches.",sl_review:"Review",sl_invReprise:"{n} invites you to resume your game",sl_online:"online",sl_allSee:"See all ({n})",sl_salleAll:"The whole lobby →",
+  sl_title:"Lobby",sl_lede:"The site's public tables, live: sit at a table waiting for an opponent, watch a game, replay a finished one.",
   sl_mtable:"table {k} / {n}",sl_mgames:"{n} games",sl_invMatch:"{n} invites you to a Mochalunt match",sl_invMatchW:"{n} invites you to follow a Mochalunt match",
   jo_matchs:"Mochalunt matches",jo_mscore:"score {x} – {y}",jo_mdone:"match over",jo_mclosed:"match closed",jo_mlive:"in progress",jo_review:"Review",jo_follow:"Follow",
   sl_all:"All games",sl_filter:"Game",sl_home:"← Games",sl_salle:"Main lobby",sl_compte:"My account",sl_inv:"Invitations",sl_mine:"My games in progress and adjourned",
@@ -91,7 +98,9 @@ const SALLE_TXT={
   iv_label:"Invite an account",iv_go:"Invite",iv_sent:"Invitation sent to {n}.",iv_txt:"It waits in their invitations, on the site.",
   ive_compte_inconnu:"No account has this name.",ive_soi_meme:"This is your own account.",ive_trop_d_invitations:"20 invitations a day at most: try again tomorrow.",ive_muet:"You cannot invite for now.",
   pa_load:"Opening the game…",pa_gone:"This game does not exist, or it is private."},
- es:{sl_title:"Sala",sl_lede:"Las mesas públicas del sitio, en directo: sentarse en una mesa que espera, observar una partida, volver a ver una partida terminada.",
+ es:{sl_tabJouer:"Jugar",sl_tabObs:"Observar",sl_ai:"Contra el ordenador, sin cuenta",sl_create:"Crear una mesa",sl_waitNone2:"Ninguna mesa espera a un adversario por ahora.",sl_liveNone2:"Ninguna partida en curso por ahora.",
+  sl_doneT:"Partidas terminadas",sl_fJeu:"Juego",sl_fJoueur:"Jugador",sl_fJoueurPh:"Comienzo del nombre",sl_more:"Más antiguas",sl_doneNone2:"Ninguna partida terminada coincide.",sl_review:"Revisar",sl_invReprise:"{n} te invita a reanudar vuestra partida",sl_online:"en línea",sl_allSee:"Ver todo ({n})",sl_salleAll:"Toda la sala →",
+  sl_title:"Sala",sl_lede:"Las mesas públicas del sitio, en directo: sentarse en una mesa que espera, observar una partida, volver a ver una partida terminada.",
   sl_mtable:"mesa {k} / {n}",sl_mgames:"{n} juegos",sl_invMatch:"{n} te invita a un encuentro Mochalunt",sl_invMatchW:"{n} te invita a seguir un encuentro Mochalunt",
   jo_matchs:"Encuentros Mochalunt",jo_mscore:"marcador {x} – {y}",jo_mdone:"encuentro terminado",jo_mclosed:"encuentro cerrado",jo_mlive:"en curso",jo_review:"Revisar",jo_follow:"Seguir",
   sl_all:"Todos los juegos",sl_filter:"Juego",sl_home:"← Juegos",sl_salle:"Sala común",sl_compte:"Mi cuenta",sl_inv:"Invitaciones",sl_mine:"Mis partidas en curso y aplazadas",
@@ -149,51 +158,102 @@ function slHref(quoi,x){const p=slGame(x.jeu).page+'.html';
   if(quoi==='inv')return p+'#'+(x.quoi==='jouer'&&String(x.cle).length===7?'join-':'watch-')+slCode(x.cle);
   return p+'#watch-'+slCode(x.wcode);}
 const slPlayer=n=>'joueur.html#'+encodeURIComponent(n);
-// the styles of the lists (the page's colours: --ink --muted --line --panel --accent)
+// « Une couleur = un jeu » (refonte, 29.11.2026) : each line that speaks of a game carries its colour (the bar on its
+// left) and a piece of its card (img/cartes/, light and dark), as the cards of the home page do (common/cards.css).
+// SL_JEUX: GAME.id → the class of its card (c-<k>) and its sentence (the one of its page), in fr, en and es.
+const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout du plateau : pousser, tirer, piéger.",en:"Get your weakest piece to the far side: push, pull, trap.",es:"Lleva tu pieza más débil al otro extremo: empujar, tirar, atrapar."},
+  ayu:{k:'ayu',fr:"Des pierres éparpillées partout : rassemblez les vôtres.",en:"Stones scattered everywhere: gather yours.",es:"Piedras dispersas por todas partes: reúne las tuyas."},
+  dblk:{k:'dblocks',fr:"Posez vos polyominos coin contre coin, couvrez le plus de cases.",en:"Place your polyominoes corner to corner, cover the most squares.",es:"Coloca tus poliominós esquina con esquina y cubre el mayor número de casillas."},
+  gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
+  pente:{k:'pente',fr:"Cinq alignés, ou dix pierres capturées.",en:"Five in a row, or capture ten.",es:"Cinco en línea, o diez piedras capturadas."},
+  pdd:{k:'ponte',fr:"Bâtissez des îles et reliez-les par des ponts.",en:"Build islands and link them with bridges.",es:"Construye islas y únelas con puentes."},
+  pylos:{k:'pylos',fr:"Bâtissez la pyramide : qui atteint le sommet gagne.",en:"Build the pyramid: whoever reaches the top wins.",es:"Construye la pirámide: quien llega a la cima gana."},
+  quarto:{k:'quarto',fr:"Alignez quatre pièces qui partagent une caractéristique, avec la pièce que l'adversaire vous donne.",en:"Line up four pieces sharing a trait, with the piece your opponent hands you.",es:"Alinea cuatro piezas que compartan una característica, con la pieza que te da el adversario."},
+  siam:{k:'siam',fr:"Éléphants contre rhinocéros : poussez un rocher hors du plateau.",en:"Elephants against rhinos: push a rock off the board.",es:"Elefantes contra rinocerontes: empuja una roca fuera del tablero."},
+  slither:{k:'slither',fr:"Serpentez jusqu'à relier vos bords.",en:"Slither your way to connection.",es:"Serpentea hasta unir tus bordes."},
+  tintas:{k:'tintas',fr:"Un pion commun, sept couleurs : collectez-les.",en:"One shared pawn, seven colours: race to collect a set.",es:"Un peón común, siete colores: colecciónalos."},
+  volo:{k:'volo',fr:"Réunissez tous vos oiseaux en une seule nuée.",en:"Gather all your birds into a single flock.",es:"Reúne todos tus pájaros en una sola bandada."},
+  zertz:{k:'zertz',fr:"Des billes sur un plateau d'anneaux qui rétrécit : collectez-les.",en:"Marbles on a shrinking board of rings: race to collect a set.",es:"Bolas en un tablero de anillos que se encoge: colecciónalas."},
+  mochalunt:{k:'mocha',fr:"Un match en plusieurs jeux, entre deux joueurs.",en:"A match over several games, between two players.",es:"Un match en varios juegos, entre dos jugadores."}};
+const slCard=id=>(SL_JEUX[id]||{k:''}).k;
+const slPhrase=(id,l)=>{const x=SL_JEUX[id];return x?x[l||SLANG]||x.en:'';};
+// the styles of the lists (the page's colours: --bg --ink --muted --line --panel --accent; --live: something live)
 (function(){if(typeof document==='undefined'||document.getElementById('slCss'))return;const s=document.createElement('style');s.id='slCss';
-  s.textContent='.sl{display:grid;gap:14px}.sl h3{margin:0 0 6px;font-size:.95rem}.sl ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}'+
-  '.sl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel)}'+
-  '.sl .slI{min-width:0;flex:1 1 14rem;display:flex;flex-direction:column}.sl .slI b{font-weight:650}.sl .slI span{color:var(--muted);font-size:.88rem}'+
-  '.sl .slA{display:flex;flex-wrap:wrap;gap:6px}.sl .slA button,.sl .slA a{font:inherit;font-size:.88rem;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none}'+
-  '.sl .slA .primary{background:var(--ink);color:var(--bg,var(--panel));border-color:var(--ink);font-weight:600}.sl .slNone{color:var(--muted);margin:0;font-size:.9rem}'+
-  '.sl a.slP{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}.sl a.slP:hover{color:var(--accent)}'+
-  '.sl .slInv li{border-color:var(--accent)}';
+  const K=['arimaa','ayu','dblocks','gyges','pente','ponte','pylos','quarto','siam','slither','tintas','volo','zertz'],dk=x=>x;
+  const img=d=>K.map(k=>dk(d)+' .tk.c-'+k+' .th{background-image:url(img/cartes/'+k+(d?'-dark':'')+'.svg)}').join('');
+  s.textContent='.sl{display:grid;gap:18px}.sl h3{margin:0 0 8px;font-size:.98rem;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sl h3 a{font-weight:500;font-size:.86rem;color:var(--muted);margin-left:auto;text-decoration:none}.sl h3 a:hover{color:var(--accent)}'+
+  '.tks{list-style:none;margin:0;padding:0;display:grid;gap:8px}'+
+  '.tk{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 8px;position:relative;overflow:hidden}'+
+  '.tk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--gacc,var(--accent))}'+
+  '.tk .th{width:46px;height:46px;border-radius:9px;flex:none;margin-left:6px;background:var(--gbg,var(--line)) center/cover no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0/.25)}'+
+  '.tk .tx{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.3}.tk .tx b{font-weight:650;overflow-wrap:anywhere}.tk .tx b em{font-style:normal;font-family:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:800}'+
+  '.tk .tx>span{color:var(--muted);font-size:.84rem}.tk .tx .on{color:var(--live,#1f8a57);font-weight:650}'+
+  '.tk .ac{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:none}.tk .ac button,.tk .ac a{font:inherit;font-size:.86rem;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}'+
+  '.tk .ac .primary{background:var(--ink);color:var(--bg,var(--panel));border-color:var(--ink)}.tk .ac .ghost{border-color:transparent;color:var(--muted);font-weight:500}'+
+  '.tk.inv{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}'+
+  '.tk a.slP{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.tk a.slP:hover{color:var(--accent)}'+
+  '.c-mocha{--gacc:var(--accent)}.tk.c-mocha .th{background:var(--line) url(img/mochalunt-2026.webp) center/cover no-repeat}'+
+  '.sl .slNone{color:var(--muted);margin:0;background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:.93rem}.sl .slNone a{color:var(--ink);font-weight:600}'+
+  '@media (max-width:640px){.tk{gap:10px}.tk.inv{flex-wrap:wrap}.tk.inv .tx{flex:1 1 60%}.tk.inv .ac{flex-basis:100%}.tk .ac button,.tk .ac a{padding:7px 10px}}'+
+  img('')+'@media (prefers-color-scheme:dark){'+img(':root:not([data-theme="light"])')+':root:not([data-theme="light"]) .tk .th{box-shadow:inset 0 0 0 1px rgb(255 255 255/.25)}}'+img(':root[data-theme="dark"]')+':root[data-theme="dark"] .tk .th{box-shadow:inset 0 0 0 1px rgb(255 255 255/.25)}';
   (document.head||document.documentElement).appendChild(s);})();
-// the lists; d = {salle, invitations}; o = {lang, jeu, go(quoi, x), inv(op, x), now (the server's time now)}
-function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.now||Date.now(),one=!!o.jeu;
+// one line: {jeu, title (text or function(b)), sub (texts or nodes), btns [{label, primary, on | href}], cls}
+function slLine(ul,x){const mk=(tg,cls,par)=>{const e=document.createElement(tg);if(cls)e.className=cls;if(par)par.appendChild(e);return e;};
+  const li=mk('li','tk'+(slCard(x.jeu)?' c-'+slCard(x.jeu):'')+(x.cls?' '+x.cls:''),ul);mk('span','th',li);const tx=mk('span','tx',li),b=mk('b','',tx);
+  if(typeof x.title==='function')x.title(b);else b.textContent=x.title;const sp=mk('span','',tx);
+  (x.sub||[]).filter(Boolean).forEach((v,k)=>{if(k)sp.append(' · ');if(typeof v==='string')sp.append(v);else sp.appendChild(v);});
+  const ac=mk('span','ac',li);for(const y of x.btns||[]){const e=mk(y.href?'a':'button',y.primary?'primary':y.ghost?'ghost':'',ac);e.textContent=y.label;if(y.href)e.href=y.href;else{e.type='button';e.onclick=y.on;}}
+  return li;}
+// the game's name, as the title of a line begins: « Volo · »
+function slGameTitle(b,id){const e=document.createElement('em');e.textContent=slGame(id).n;b.appendChild(e);}
+// the lists; d = {salle, invitations}; o = {lang, jeu (a game's page: that game only, its name left out), part ('jouer':
+// invitations, mine, waiting tables · 'observer': games in progress, finished in the hour · none: all), go(quoi, x),
+// inv(op, x), now (the server's time now), rules(x), none (a sentence where an empty list needs one: 'jouer' and
+// 'observer'), create (the « Créer une table » of an empty Jouer)}. Returns the number of lines drawn.
+function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.now||Date.now(),one=!!o.jeu,P=o.part||'';
   const mk=(tg,cls,txt,par)=>{const e=document.createElement(tg);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(par)par.appendChild(e);return e;};
   const go=(quoi,x)=>o.go?o.go(quoi,x):(location.href=slHref(quoi,x));
   // a player's name, linked to their page
   const who=(n,par)=>{if(!n){mk('span','',slTx('sl_noName',null,l),par);return;}const a=mk('a','slP',n,par);a.href=slPlayer(n);};
   const names=(J,par)=>{who(J[0],par);par.append(' – ');who(J[1],par);};
-  const row=(ul,title,parts,btns)=>{const li=mk('li','','',ul),i=mk('div','slI','',li),b=mk('b','','',i);if(typeof title==='function')title(b);else b.textContent=title;
-    mk('span','',parts.filter(Boolean).join(' · '),i);const a=mk('div','slA','',li);
-    for(const x of btns){const e=mk('button',x.primary?'primary':'',x.label,a);e.type='button';e.onclick=x.on;}return li;};
-  const sec=(k,L,none,f,cls)=>{const w=mk('section',cls||'','',box);mk('h3','',slTx(k,null,l),w);if(!L.length){if(none)mk('p','slNone',slTx(none,null,l),w);else w.remove();return;}
-    const ul=mk('ul','','',w);for(const x of L)f(ul,x);};
+  const head=(b,x)=>{if(!one){slGameTitle(b,x.jeu);b.append(' · ');}};
+  let N=0;
+  const sec=(k,L,f,cls,none)=>{if(!L.length&&!none)return;const w=mk('section',cls||'','',box);mk('h3','',slTx(k,null,l),w);
+    if(!L.length){const p=mk('p','slNone',slTx(none,null,l),w);if(none==='sl_waitNone2'&&o.create){p.append(' ');const a=mk('a','',slTx('sl_create',null,l),p);a.href='#';a.onclick=e=>{e.preventDefault();o.create();};}return;}
+    const ul=mk('ul','tks','',w);for(const x of L){f(ul,x);N++;}};
   box.textContent='';box.classList.add('sl');
-  const gname=x=>one?'':slGame(x.jeu).n;
-  // invitations (a signed-in account)
-  const inv=(d&&d.invitations)||[];
+  const ago=t=>slAge(now-t,l)?slTx('sl_ago',{t:slAge(now-t,l)},l):slTx('sl_now',null,l);
   const mo=x=>x.jeu==='mochalunt';   // a Mochalunt match (step 8): its table and score, not its moves
-  if(inv.length)sec('sl_inv',inv,null,(ul,x)=>row(ul,b=>{b.textContent=slTx(mo(x)?(x.quoi==='jouer'?'sl_invMatch':'sl_invMatchW'):x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},l);},
-    [slGame(x.jeu).n,slAge(now-x.a,l)?slTx('sl_ago',{t:slAge(now-x.a,l)},l):slTx('sl_now',null,l)],
-    [{label:slTx('sl_accept',null,l),primary:true,on:()=>o.inv&&o.inv('oui',x)},{label:slTx('sl_decline',null,l),on:()=>o.inv&&o.inv('non',x)},
-     {label:slTx('sl_block',{n:x.de},l),on:()=>{if(confirm(slTx('sl_blockQ',{n:x.de},l))&&o.inv)o.inv('bloquer',x);}}]),'slInv');
-  if(!s)return;
-  // my tables (an account), private ones too
-  if(s.miennes&&s.miennes.length)sec('sl_mine',one?s.miennes.filter(x=>x.jeu===o.jeu):s.miennes,null,(ul,x)=>row(ul,b=>{b.textContent=[gname(x),x.adversaire?slTx('sl_vs',{n:x.adversaire},l):slTx('sl_alone',null,l)].filter(Boolean).join(' · ');},
-    [x.phase==='attente'?slTx('sl_waiting',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.prive?slTx('sl_private',null,l):''],
-    [{label:slTx('sl_resume',null,l),primary:true,on:()=>go('mienne',x)}]));
-  sec('sl_wait',s.attente||[],'sl_waitNone',(ul,x)=>row(ul,b=>{if(!one)b.append(slGame(x.jeu).n+' · ');who(x.createur,b);},
-    [mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
-    [{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]));
-  sec('sl_live',s.enCours||[],'sl_liveNone',(ul,x)=>row(ul,b=>{if(!one)b.append(slGame(x.jeu).n+' · ');names(x.joueurs,b);},
-    [mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
-    [{label:slTx('sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]));
-  sec('sl_done',s.finies||[],'sl_doneNone',(ul,x)=>row(ul,b=>{if(!one)b.append(slGame(x.jeu).n+' · ');names(x.joueurs,b);},
-    [slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),slAge(now-x.finA,l)?slTx('sl_ago',{t:slAge(now-x.finA,l)},l):slTx('sl_now',null,l)],
-    [{label:slTx('sl_an',null,l),primary:true,on:()=>go(x.wcode?'regarder':'partie',x)}]));}
+  if(P!=='observer'){
+    // invitations (a signed-in account)
+    const inv=(d&&d.invitations)||[];
+    sec('sl_inv',inv,(ul,x)=>slLine(ul,{jeu:x.jeu,cls:'inv',title:b=>{b.textContent=slTx(mo(x)?(x.quoi==='jouer'?'sl_invMatch':'sl_invMatchW'):x.reprise?'sl_invReprise':x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},l);},
+      sub:[slGame(x.jeu).n,ago(x.a)],
+      btns:[{label:slTx('sl_accept',null,l),primary:true,on:()=>o.inv&&o.inv('oui',x)},{label:slTx('sl_decline',null,l),on:()=>o.inv&&o.inv('non',x)},
+       {label:slTx('sl_block',{n:x.de},l),ghost:true,on:()=>{if(confirm(slTx('sl_blockQ',{n:x.de},l))&&o.inv)o.inv('bloquer',x);}}]}));
+    if(!s)return N;
+    // my tables (an account), private ones too; those whose opponent is online first
+    const M=(s.miennes||[]).filter(x=>!one||x.jeu===o.jeu).sort((a,b)=>(b.enLigne?1:0)-(a.enLigne?1:0)||(b.maj||0)-(a.maj||0));
+    sec('sl_mine',M,(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);b.append(x.adversaire?slTx('sl_vs',{n:x.adversaire},l):slTx('sl_alone',null,l));},
+      sub:[x.enLigne?mk('span','on',slTx('sl_online',null,l)):null,x.phase==='attente'?slTx('sl_waiting',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.prive?slTx('sl_private',null,l):''],
+      btns:[{label:slTx('sl_resume',null,l),primary:true,on:()=>go('mienne',x)}]}));
+    sec('sl_wait',s.attente||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
+      sub:[mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
+      btns:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'?'sl_waitNone2':null);}
+  if(!s)return N;
+  if(P!=='jouer'){
+    sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b);},
+      sub:[mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
+      btns:[{label:slTx(mo(x)?'jo_follow':'sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]}),'',P==='observer'?'sl_liveNone2':null);
+    if(!o.noDone)sec('sl_done',s.finies||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b);},
+      sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),ago(x.finA)],
+      btns:[{label:slTx('sl_review',null,l),primary:true,on:()=>go(x.wcode?'regarder':'partie',x)}]}));}
+  return N;}
+// a finished game (the search of Observer, a player's page): the same line
+function slFinie(ul,x,o){o=o||{};const l=o.lang||SLANG,now=o.now||Date.now(),a=slAge(now-x.finA,l);
+  return slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');const w=n=>{if(!n){b.append(slTx('sl_noName',null,l));return;}const e=document.createElement('a');e.className='slP';e.textContent=n;e.href=slPlayer(n);b.appendChild(e);};w(x.joueurs[0]);b.append(' – ');w(x.joueurs[1]);},
+    sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),a&&now-x.finA<864e5?slTx('sl_ago',{t:a},l):new Date(x.finA).toLocaleDateString(l==='fr'?'fr-FR':l==='es'?'es-ES':'en-GB',{day:'numeric',month:'short',year:new Date(x.finA).getFullYear()!==new Date().getFullYear()?'numeric':undefined})],
+    btns:[{label:slTx('sl_review',null,l),primary:true,href:slHref(x.wcode?'regarder':'partie',x)}]});}
 
 // ---------- the connection of the pages without a game ----------
 const WAYA=(()=>{const o={url:'',block:false};
@@ -221,6 +281,7 @@ WAYA.connect=function(op){const X={ws:null,st:'off',n:0,cb:{},k:0,ecart:0,compte
     ws.onopen=()=>raw({t:'bonjour',v:1,jeton:WAYA.jeton()||undefined});
     ws.onmessage=e=>{if(X.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(typeof d.heure==='number')X.ecart=d.heure-Date.now();
       if(d.ref!==undefined&&X.cb[d.ref]){const c=X.cb[d.ref];delete X.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t==='ok'||d.t==='erreur'&&d.quoi!=='bonjour')return;}
+      if(typeof WH!=='undefined'){if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);}   // the common header (common/entete.js)
       if(d.t==='bonjour'){X.st='on';X.k=0;X.compte=d.compte||null;if(d.compte)WAYA.set('waya-compte',{id:d.compte.id,nom:d.compte.nom});else WAYA.set('waya-compte',null);op.state&&op.state('on');op.hello&&op.hello(d);return;}
       if(d.t==='erreur'&&d.quoi==='bonjour'&&d.erreur==='non_connecte'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}
       if(d.t==='ferme'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}

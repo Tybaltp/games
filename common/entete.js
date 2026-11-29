@@ -1,0 +1,79 @@
+// ===== L'en-tête commun des pages hors plateau (common/entete.js) — refonte du site, 29.11.2026 =====
+// « waya » (l'accueil) · Jouer · Créer · Observer · thème · langue · le bouton du compte. Sur téléphone : waya, thème,
+// langue, compte (les trois mots sont sur l'accueil). Sur l'accueil d'un jeu : « waya / <jeu> » et le bouton du compte
+// (common/core.js s'en sert, sans les trois mots).
+// La page met <header class="wh" id="wh"></header> puis ce script, aussitôt : l'en-tête est dessiné avant le reste.
+//   data-page sur le header : 'accueil' | 'salle' | 'observer' | 'compte' | 'joueur' (le mot de la page est souligné)
+// Le bouton du compte : « Se connecter » (compte.html), ou le nom et une pastille (le nombre d'invitations) ; son menu :
+// Mes parties (joueur.html#<nom>), Mon compte, Administration (compte administrateur seulement : la page du serveur, qui
+// demande sa propre connexion), Se déconnecter.
+// WH.compte(c) et WH.inv(n) : la page (common/salle.js, common/core.js) dit le compte et le nombre d'invitations quand le
+// serveur les envoie ; avant, ce que l'appareil garde (waya-compte, si un jeton est là).
+// Le menu des langues reste celui de chaque page ([data-lang], sa fonction) ; le thème : common/theme.js (header .seg).
+const WH=(function(){
+  const TX={fr:{jouer:'Jouer',creer:'Créer',observer:'Observer',signin:'Se connecter',mine:'Mes parties',acct:'Mon compte',admin:'Administration',out:'Se déconnecter',
+      home:'waya, accueil',site:'Site',inv:'{n} invitation(s)',menu:'Menu du compte'},
+    en:{jouer:'Play',creer:'Create',observer:'Watch',signin:'Sign in',mine:'My games',acct:'My account',admin:'Administration',out:'Sign out',
+      home:'waya, home',site:'Site',inv:'{n} invitation(s)',menu:'Account menu'},
+    es:{jouer:'Jugar',creer:'Crear',observer:'Observar',signin:'Iniciar sesión',mine:'Mis partidas',acct:'Mi cuenta',admin:'Administración',out:'Cerrar sesión',
+      home:'waya, inicio',site:'Sitio',inv:'{n} invitación(es)',menu:'Menú de la cuenta'}};
+  const R=document.documentElement,lg=()=>{const l=(R.lang||'fr').slice(0,2);return TX[l]?l:'en';},t=(k,v)=>{let s=TX[lg()][k];if(v)s=s.replace(/\{(\w+)\}/g,(m,n)=>v[n]!==undefined?v[n]:m);return s;};
+  const get=k=>{try{const v=localStorage.getItem(k);return v===null?null:JSON.parse(v);}catch(e){return null;}};
+  const S={compte:get('waya-jeton')?get('waya-compte'):null,inv:0,h:null,game:null};
+  // the styles (the page's colours: --bg --ink --muted --line --panel --accent)
+  {const s=document.createElement('style');s.id='whCss';s.textContent=
+    '.wh{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0 6px;max-width:64rem;margin:0 auto}'+
+    '.wh .wm{font-family:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:800;font-size:1.5rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:.26em;line-height:1;flex:none}'+
+    '.wh .wm i{display:block;width:.32em;height:.92em;background:var(--accent);transform:skewX(-24deg);border-radius:1px}'+
+    '.wh .wm small{font-family:system-ui,-apple-system,sans-serif;font-weight:500;font-size:.85rem;color:var(--muted);letter-spacing:0}'+
+    '.wh .wg{font-family:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:800;font-size:1.25rem;color:var(--ink);text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '.wh .wsl{color:var(--muted);font-size:1.25rem;font-weight:400;margin:0 -4px}'+
+    '.wh nav{display:flex;gap:2px;margin-left:8px}.wh nav a{text-decoration:none;font-weight:600;font-size:.95rem;color:var(--muted);padding:7px 10px;border-radius:8px}'+
+    '.wh nav a:hover{color:var(--ink);background:var(--panel)}.wh nav a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}'+
+    '.wh .wsp{flex:1}.wh .seg{margin-top:0!important}'+
+    '.wh .wa{position:relative;flex:none}'+
+    '.wh .wab{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;font:inherit;font-weight:600;font-size:.9rem;min-height:36px;max-width:12rem;cursor:pointer;text-decoration:none}'+
+    '.wh .wab .av{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none;text-transform:uppercase}'+
+    '.wh .wab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '.wh .wab .n{background:var(--accent);color:var(--bg);border-radius:999px;font-size:.72rem;font-weight:700;min-width:1.5em;padding:1px 5px;text-align:center}.wh .wab .n:empty{display:none}'+
+    '.wh .wab.out{padding:6px 14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}'+
+    '.wh .wmn{position:absolute;right:0;top:calc(100% + 6px);min-width:14rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.2);z-index:60;padding:6px;display:grid}'+
+    '.wh .wmn[hidden]{display:none}.wh .wmn a,.wh .wmn button{display:flex;justify-content:space-between;gap:10px;text-align:left;text-decoration:none;border:0;background:none;color:var(--ink);font:inherit;font-size:.92rem;padding:9px 10px;border-radius:7px;cursor:pointer}'+
+    '.wh .wmn a:hover,.wh .wmn button:hover{background:var(--line)}.wh .wmn hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}.wh .wmn .adm{color:var(--accent);font-weight:600}'+
+    '.wh a:focus-visible,.wh button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'+
+    '@media (max-width:640px){.wh nav{display:none}.wh{gap:8px}.wh .wm{font-size:1.38rem}.wh .wab .nm{max-width:5.2rem}}';
+    (document.head||R).appendChild(s);}
+  const LANGS='<div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div>';
+  const srvUrl=()=>typeof WAYA!=='undefined'&&WAYA.url?WAYA.url:typeof SRV!=='undefined'&&SRV.url?SRV.url:'';
+  const beta=/^beta\./.test(location.hostname);
+  // draw the header in h; o = {page, game: {name, href} (a game's home: « waya / <game> »), langs (false: the page has its own)}
+  function build(h,o){S.h=h;o=o||{};S.page=o.page||h.dataset.page||'';S.game=o.game||null;h.classList.add('wh');
+    h.innerHTML='<a class="wm" href="index.html">waya<i></i>'+(beta&&!S.game?'<small>beta</small>':'')+'</a>'+
+      (S.game?'<span class="wsl">/</span><a class="wg"></a>':'<nav><a href="index.html#jouer" data-k="jouer"></a><a href="index.html#creer" data-k="creer"></a><a href="salle.html#observer" data-k="observer"></a></nav>')+
+      '<span class="wsp"></span>'+(o.langs===false?'':LANGS)+'<div class="wa"></div>';
+    if(S.game){const g=h.querySelector('.wg');g.textContent=S.game.name;g.href=S.game.href||'#';if(S.game.on)g.onclick=S.game.on;}
+    draw();}
+  function draw(){const h=S.h;if(!h)return;h.querySelector('.wm').setAttribute('aria-label',t('home'));
+    const nv=h.querySelector('nav');if(nv){nv.setAttribute('aria-label',t('site'));nv.querySelectorAll('a').forEach(a=>{a.textContent=t(a.dataset.k);
+      if(a.dataset.k===S.page||S.page==='salle'&&a.dataset.k==='jouer'&&false)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
+    const w=h.querySelector('.wa'),c=S.compte,open=!!(w.querySelector('.wmn')&&!w.querySelector('.wmn').hidden);w.textContent='';
+    if(!c){const a=document.createElement('a');a.className='wab out';a.href='compte.html'+(S.game?'?retour='+encodeURIComponent(location.pathname.split('/').pop()):'');a.textContent=t('signin');w.appendChild(a);return;}
+    const b=document.createElement('button');b.type='button';b.className='wab';b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',t('menu')+' : '+c.nom);
+    b.innerHTML='<span class="av"></span><span class="nm"></span><span class="n"></span>';b.querySelector('.av').textContent=(c.nom||'?').slice(0,1);b.querySelector('.nm').textContent=c.nom;
+    const n=b.querySelector('.n');n.textContent=S.inv?String(S.inv):'';n.title=S.inv?t('inv',{n:S.inv}):'';w.appendChild(b);
+    const m=document.createElement('div');m.className='wmn';m.setAttribute('role','menu');m.hidden=!open;w.appendChild(m);
+    const item=(tag,txt,href,cls)=>{const e=document.createElement(tag);e.setAttribute('role','menuitem');e.textContent=txt;if(href)e.href=href;if(cls)e.className=cls;m.appendChild(e);return e;};
+    item('a',t('mine'),'joueur.html#'+encodeURIComponent(c.nom));item('a',t('acct'),'compte.html');
+    if(c.admin&&srvUrl()){m.appendChild(document.createElement('hr'));const a=item('a',t('admin')+' ›',srvUrl()+'/admin','adm');a.target='_blank';a.rel='noopener';}
+    m.appendChild(document.createElement('hr'));const o=item('button',t('out'));o.type='button';o.onclick=signOut;
+    const show=v=>{m.hidden=!v;b.setAttribute('aria-expanded',String(v));};
+    b.onclick=e=>{e.stopPropagation();show(m.hidden);if(!m.hidden&&m.firstElementChild)m.firstElementChild.focus();};}
+  document.addEventListener('click',e=>{const m=S.h&&S.h.querySelector('.wmn');if(m&&!m.hidden&&!m.contains(e.target)){m.hidden=true;const b=S.h.querySelector('.wab');if(b)b.setAttribute('aria-expanded','false');}});
+  document.addEventListener('keydown',e=>{const m=S.h&&S.h.querySelector('.wmn');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;const b=S.h.querySelector('.wab');if(b){b.setAttribute('aria-expanded','false');b.focus();}}});
+  function signOut(){const u=srvUrl(),j=get('waya-jeton'),done=()=>{try{localStorage.removeItem('waya-jeton');localStorage.removeItem('waya-compte');}catch(e){}location.reload();};
+    if(!u||!j){done();return;}fetch(u+'/compte/deconnexion',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+j},body:'{}'}).then(done,done);}
+  new MutationObserver(draw).observe(R,{attributes:true,attributeFilter:['lang']});
+  addEventListener('storage',e=>{if(e.key==='waya-jeton'||e.key==='waya-compte'){S.compte=get('waya-jeton')?get('waya-compte'):null;draw();}});
+  const X={build,compte(c){S.compte=c?{nom:c.nom,admin:!!c.admin}:null;if(!c)S.inv=0;draw();},inv(n){S.inv=n|0;draw();},state:S};
+  const h=document.getElementById('wh');if(h)build(h);
+  return X;})();
