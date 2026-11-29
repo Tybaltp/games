@@ -634,7 +634,8 @@ module.exports = {SWAP, geo, init, play, gen, units, key, hashOf};
 //   7 mes pierres qui peuvent bouger     8 points vides où je peux aller
 //   9, 10 la même chose pour l'adversaire (s'il était au trait)
 //   11 point vide qui touche deux de mes unités ou plus (un point de jonction)    12 la même chose pour l'adversaire
-//   13 l'échange est jouable (constant)   14 mon nombre d'unités /30 (constant)   15 celui de l'adversaire
+//   13 la règle d'échange est en jeu (constant) : sw 1 (premier coup pas encore joué) ou sw 2 (échange jouable maintenant).
+//      Jusqu'au 27.11.2026, sw 2 seulement : au premier coup, le réseau ne voyait pas que l'échange viendrait.   14 mon nombre d'unités /30 (constant)   15 celui de l'adversaire
 // Politique : un coup f → t a le score  from[f] + to[t] + Σk ef[k][f]·et[k][t]  (K = 8) : le réseau sort, pour chaque
 // case, un logit de départ, un logit d'arrivée et deux vecteurs de K nombres (sortie « pol », 2 + 2K plans), plus un
 // logit pour l'échange. La distribution est le softmax de ces scores sur les coups légaux : exacte, sans la moyenne
@@ -656,7 +657,7 @@ function encode(S, out, moves) {
   out = out || new Float32Array(C * HW); out.fill(0);
   const n = S.n, NN = n * n, cell = CELL[n], b = S.b, me = S.c, op = 1 - me, g = F.geo(n);
   const put = (pl, i, v) => { out[pl * HW + cell[i]] = v; };
-  for (let i = 0; i < NN; i++) { put(0, i, 1); if (S.sw === 2) put(13, i, 1); if (b[i] === me) put(1, i, 1); else if (b[i] === op) put(2, i, 1); }
+  for (let i = 0; i < NN; i++) { put(0, i, 1); if (S.sw) put(13, i, 1); if (b[i] === me) put(1, i, 1); else if (b[i] === op) put(2, i, 1); }
   for (const [p, k] of [[me, 0], [op, 1]]) {
     const U = F.units(S, p);
     for (let i = 0; i < NN; i++) { const u = U.lab[i];
@@ -947,7 +948,9 @@ return {search, searchS, state, load, code, X, F, Search};
 // (60 %). Levels 7 to 12: a PUCT search of `sims` simulations · no time cap (16.11.2026): a slower device takes longer
 // and plays the same · net, the weights file next to the page.
 // BEAM, the former Fort level (two plies): what answers when the network cannot load.
-const NN_NET='ayu-net.onnx?v=112';
+// The network: n° 234 since 29.11.2026 (tournoi final, ~/Jeux/ia/runs/ayu/tournoi-final-2026-11-29: +159 ± 68 Elo over
+// n° 112, level with n° 208, 236, 240); the ladder above was measured with n° 112 and is not measured again yet.
+const NN_NET='ayu-net.onnx?v=234';
 const BEAM={algo:'beam',depth:2,widths:[10,8]};
 const LEVELS={
   l0:{random:true},
