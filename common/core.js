@@ -219,6 +219,7 @@ Object.assign(I18C.fr,{srv_conn:"Connexion au serveur de parties…",srv_down:"S
   ab_ajournee:"Partie ajournée : elle reprendra quand les deux joueurs seront revenus à la table.",
   lg_relance:"{n} a relancé la pendule de son adversaire absent.",lg_ajourne:"{n} a ajourné la partie.",lg_reprise:"Les deux joueurs sont de retour : la partie reprend.",
   w_claim:"victoire réclamée après l'absence de l'adversaire",w_abandon:"partie close après 7 jours sans joueur",w_efface:"compte effacé",
+  rf_salleEmpty:"Pas de table de ce jeu pour l'instant.",rf_wait1:"1 table attend",rf_waitN:"{n} tables attendent",rf_lvSimple:"Pour découvrir : niveaux 0 à {b}. Le plus fort : niveau {n}.",rf_lvMore:"Le détail des niveaux",rf_later:"Plus tard",
   ac_need:"Il faut un compte pour jouer en ligne (pas pour observer).",ac_as:"Connecté : {n}",ac_open:"Se connecter ou créer un compte",ac_out:"Se déconnecter",ac_loginT:"Se connecter",ac_createT:"Créer un compte",
   ac_why_create:"Pour créer une table, il faut un compte.",ac_why_sit:"Pour vous asseoir à cette table, connectez-vous. Sans compte, vous pouvez l'observer.",ac_why_chat:"Pour écrire, connectez-vous.",ac_why_an:"Pour ouvrir une table d'analyse, il faut un compte.",
   ac_nom:"Nom",ac_nomTxt:"Le nom (3 à 24 caractères : lettres, chiffres, tiret) est celui que les autres verront.",ac_mdp:"Mot de passe",ac_mail:"E-mail (facultatif)",
@@ -243,6 +244,7 @@ Object.assign(I18C.en,{srv_conn:"Connecting to the game server…",srv_down:"Gam
   ab_ajournee:"Game adjourned: it will resume when both players are back at the table.",
   lg_relance:"{n} restarted the absent opponent's clock.",lg_ajourne:"{n} adjourned the game.",lg_reprise:"Both players are back: the game resumes.",
   w_claim:"win claimed after the opponent's absence",w_abandon:"game closed after 7 days without a player",w_efface:"account deleted",
+  rf_salleEmpty:"No table of this game right now.",rf_wait1:"1 table waiting",rf_waitN:"{n} tables waiting",rf_lvSimple:"To discover: levels 0 to {b}. The strongest: level {n}.",rf_lvMore:"The levels in detail",rf_later:"Later",
   ac_need:"You need an account to play online (not to watch).",ac_as:"Signed in: {n}",ac_open:"Sign in or create an account",ac_out:"Sign out",ac_loginT:"Sign in",ac_createT:"Create an account",
   ac_why_create:"Creating a table needs an account.",ac_why_sit:"To sit at this table, sign in. Without an account, you can watch it.",ac_why_chat:"To write, sign in.",ac_why_an:"Opening a table of analysis needs an account.",
   ac_nom:"Name",ac_nomTxt:"The name (3 to 24 characters: letters, digits, hyphen) is the one the others will see.",ac_mdp:"Password",ac_mail:"Email (optional)",
@@ -267,6 +269,7 @@ Object.assign(I18C.es,{srv_conn:"Conectando con el servidor de partidas…",srv_
   ab_ajournee:"Partida aplazada: se reanudará cuando los dos jugadores vuelvan a la mesa.",
   lg_relance:"{n} ha relanzado el reloj de su adversario ausente.",lg_ajourne:"{n} ha aplazado la partida.",lg_reprise:"Los dos jugadores han vuelto: la partida se reanuda.",
   w_claim:"victoria reclamada tras la ausencia del adversario",w_abandon:"partida cerrada tras 7 días sin jugadores",w_efface:"cuenta borrada",
+  rf_salleEmpty:"Ninguna mesa de este juego por ahora.",rf_wait1:"1 mesa espera",rf_waitN:"{n} mesas esperan",rf_lvSimple:"Para descubrir: niveles 0 a {b}. El más fuerte: nivel {n}.",rf_lvMore:"Los niveles en detalle",rf_later:"Más tarde",
   ac_need:"Hace falta una cuenta para jugar en línea (no para observar).",ac_as:"Sesión iniciada: {n}",ac_open:"Iniciar sesión o crear una cuenta",ac_out:"Cerrar sesión",ac_loginT:"Iniciar sesión",ac_createT:"Crear una cuenta",
   ac_why_create:"Para crear una mesa hace falta una cuenta.",ac_why_sit:"Para sentarte en esta mesa, inicia sesión. Sin cuenta, puedes observarla.",ac_why_chat:"Para escribir, inicia sesión.",ac_why_an:"Para abrir una mesa de análisis hace falta una cuenta.",
   ac_nom:"Nombre",ac_nomTxt:"El nombre (de 3 a 24 caracteres: letras, cifras, guion) es el que verán los demás.",ac_mdp:"Contraseña",ac_mail:"Correo (opcional)",
@@ -974,7 +977,7 @@ function srvOn(d){
   if(d.t==='compte'){srvCompte(d.compte);return;}
   if(d.t==='ferme'){LS.del(SRV_JK);srvCompte(null);return;}   // blocked, deleted, signed out elsewhere: the server closes
   if(d.t==='salle'){SRV.salle=d;salleRender();return;}
-  if(d.t==='invitations'){SRV.inv=d.liste||[];salleRender();return;}
+  if(d.t==='invitations'){SRV.inv=d.liste||[];if(typeof WH!=='undefined')WH.inv(SRV.inv.length);salleRender();endInvRender();return;}
   if(d.t==='vocal'){svOn(d);return;}
   if(!SRV.cle||d.table!==SRV.cle)return;
   if(d.t==='table'){const {t:_,table,heure,msgs,msgsPlus,...v}=d;SRV.vue=v;SRV.msgs=(msgs||[]).slice();SRV.plus=!!msgsPlus;SRV.note=SRV.note==='srv_ailleurs'?'':SRV.note;srvShow();
@@ -989,7 +992,7 @@ function srvOn(d){
   if(d.t==='refuse'){SRV.sat=true;if(SRV.vue&&SRV.vue.prive)SRV.note='srv_refused';else srvFlash('srv_refused',8000);srvShow();return;}
   if(d.t==='fermee'){SRV.note='srv_fermee';const c=SRV.cle;SRV.cle='';srvSaveDel(c);srvShow();return;}}
 // the account: shown on the home page and at the table; null signed out
-function srvCompte(c){const was=JSON.stringify(SRV.compte);SRV.compte=c?{id:c.id,nom:c.nom,muet:c.muet||0}:null;
+function srvCompte(c){if(typeof WH!=='undefined')WH.compte(c||null);const was=JSON.stringify(SRV.compte);SRV.compte=c?{id:c.id,nom:c.nom,muet:c.muet||0}:null;
   if(c)LS.set(SRV_CK,{id:c.id,nom:c.nom});else LS.del(SRV_CK);if(was!==JSON.stringify(SRV.compte)){acctRender();if(view&&!$('game').hidden)renderGame();}}
 function srvUi(){acctRender();if(view&&!$('game').hidden)renderGame();else if(srvT()&&!view)srvWaitBar();}
 // HTTP: /compte/… with the token when there is one; {ok:false, erreur:'reseau'} when the server does not answer
@@ -1180,7 +1183,7 @@ function acctGo(){const nom=$('acNom').value.trim(),mdp=$('acMdp').value,mail=$(
 function acctForgot(){const nom=$('acNom').value.trim();if(!nom){acctErr('ac_forgotNom');return;}
   srvPost('/compte/oubli',nom.includes('@')?{email:nom}:{nom}).then(r=>{acctErr(r&&r.ok?'ac_forgotSent':'ace_reseau');});}
 // the card on the home page: who is signed in (or that an account is needed), and a message (the server down…) with its buttons
-function acctRender(){salleRender();invAcctRender();const b=$('acctBox');if(!b)return;const c=SRV.compte;
+function acctRender(){salleRender();invAcctRender();formGate();const b=$('acctBox');if(!b)return;const c=SRV.compte;
   if($('acctPage'))$('acctPage').textContent=slTx('sl_compte',null,lang);
   $('acctTxt').textContent=c?t('ac_as',{n:c.nom}):t('ac_need');$('acctBtn').textContent=t(c?'ac_out':'ac_open');$('acctBtn').className=c?'':'primary';
   if($('cPrivT')){$('cPrivT').textContent=t('cPriv');$('cPrivTxt').textContent=t('cPrivTxt');}
@@ -1197,14 +1200,20 @@ function salleStop(){if(!SRV.salleOn)return;SRV.salleOn=false;srvRaw({t:'salleFi
 function salleUi(){if($('salleBox')||!$('homeMain'))return;const b=document.createElement('div');b.className='sub sallebox';b.id='salleBox';b.hidden=true;
   b.innerHTML='<div class="salleHead"><h2 id="salleT"></h2><span class="salleLinks"><a id="salleAll" href="salle.html"></a></span></div><div id="salleL"></div>';
   const j=$('joinD');if(j)j.after(b);else $('homeMain').appendChild(b);}
-function salleRender(){const b=$('salleBox');if(!b||!salleOk())return;b.hidden=!SRV.salleOn||!SRV.salle&&!SRV.inv.length;if(b.hidden)return;
+function salleRender(){const b=$('salleBox');if(!b||!salleOk())return;b.hidden=!SRV.salleOn||!SRV.salle&&!SRV.inv.length;if(b.hidden)return;b.classList.add('rfSalle');
   $('salleT').textContent=slTx('sl_title',null,lang);const a=$('salleAll');a.textContent=slTx('sl_salle',null,lang);a.href='salle.html#'+GAME.id;
-  salleDessin($('salleL'),{salle:SRV.salle,invitations:SRV.inv},{lang,jeu:GAME.id,now:Date.now()+SRV.ecart,
+  const N=salleDessin($('salleL'),{salle:SRV.salle,invitations:SRV.inv},{lang,jeu:GAME.id,now:Date.now()+SRV.ecart,
     rules:x=>{try{return GAME.rulesTxt?GAME.rulesTxt(GAME.rules(x.regles||{})):'';}catch(e){return '';}},
     go:(q,x)=>{if(q==='partie'){srvPartie(x.id);return;}if(q==='assis'||q==='mienne'){HT.want=true;srvLink(x.code,true);return;}srvLink(x.wcode,false);},
     inv:(op,x)=>{if(op==='bloquer'){srvPost('/compte/bloquer',{nom:x.de});return;}
       srvAsk({t:'invitation',id:x.id,op}).then(r=>{if(op!=='oui'||r.t!=='ok'){if(r.t==='erreur')acctMsg(r.erreur==='table_inconnue'?slTx('sl_gone',null,lang):srvErrTxt(r.erreur,r));return;}
-        const play=r.quoi==='jouer'&&String(r.cle).length===7;if(r.jeu===GAME.id){if(play)HT.want=true;srvLink(r.cle,play);}else location.href=slHref('inv',{...x,cle:r.cle,quoi:r.quoi});});}});}
+        const play=r.quoi==='jouer'&&String(r.cle).length===7;if(r.jeu===GAME.id){if(play)HT.want=true;srvLink(r.cle,play);}else location.href=slHref('inv',{...x,cle:r.cle,quoi:r.quoi});});}});
+  // refonte: an empty salle is one line and the link to the salle (no list of « Aucune… »)
+  if(!N){const l=$('salleL');l.textContent='';const p=document.createElement('p');p.className='hint salleEmpty';p.textContent=t('rf_salleEmpty')+' ';const a=document.createElement('a');a.href='salle.html#'+GAME.id;a.textContent=slTx('sl_salleAll',null,lang);p.appendChild(a);l.appendChild(p);$('salleT').parentNode.hidden=true;}
+  else $('salleT').parentNode.hidden=false;
+  // the « En ligne » card says how many tables of this game wait for an opponent (not mine)
+  {const tl=document.querySelector('.accTile[data-mode="link"]');if(tl){let e=tl.querySelector('.accLive');const me=SRV.compte&&SRV.compte.nom,n=((SRV.salle&&SRV.salle.attente)||[]).filter(x=>x.createur!==me).length;
+    if(!e){e=document.createElement('em');e.className='accLive';tl.querySelector('b').after(e);}e.hidden=!n;e.textContent=n===1?t('rf_wait1'):t('rf_waitN',{n});}}}
 setInterval(()=>{if(SRV.salleOn)salleRender();},30000);   // the ages (« depuis 4 min »)
 // « Inviter un compte », at a server table where this account is (the key it came in by: the players' or the spectators')
 function invAcctRender(){const ib=$('inviteBox');if(!ib||typeof slTx!=='function')return;let w=$('invAcct');
@@ -1591,6 +1600,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
       (role==='ai'||role==='local'||(role==='host'||role==='guest')&&!!view.names[1-mySeat]);
     $('repOv').hidden=!on;if(on){$('repOvTxt').textContent=t('rep_ask');$('repOvWarn').textContent=t('rep_warn');$('repOvNo').textContent=t('rep_no');$('repOvYes').textContent=t('drawOffer');}}
   if(view.match)$('endCard').hidden=true;   // and no way home (« Accueil ») during a match: the match card leads on
+  endInvRender();
   const ol=$('log');ol.textContent='';
   // analysis: the whole line (the path, then the first child at each branching); a move with variations: ◆ and their number
   const AL=A?anaLine():null,rl=A&&AL.length>view.moves.length?GAME.replay(view,AL):r;
@@ -1839,6 +1849,7 @@ function playNow(){if(aiNow)aiNow();}
 const AK=()=>K('ai-'+SGID);   // this tab's game against the computer, kept across a reload (one save per game)
 const aiView=st=>GAME.aiView?GAME.aiView(st):st;
 function startAI(seat,rules){stopAI();navAt=null;role='ai';mySeat=seat;C.stop=true;SGID=gidNew();setHash('ai-'+SGID);
+  if(!MATCH&&COQKIND!=='match'&&PAGE)LS.set('waya-dernier',{jeu:GAME.id,page:PAGE,lv:GAME.levels&&GAME.levels[level]?lvName(level):''});
   view={size:GAME.size,...rules,tc:null,names:seat===0?['me','ai']:['ai','me'],first:seat===0?'me':'ai',moves:[],clock:[0,0],running:false,elapsed:0,result:null,guestOn:true,watchers:0,started:true,ready:[true,true],paused:false,recvAt:Date.now()};
   resetUi();aiInfo=null;hintMv=null;showGame();renderGame();aiStep();}
 // Free play ('test'): one person plays both sides on this device, with take-back and hints, no clock; the seat follows
@@ -1885,10 +1896,16 @@ function homeFrom(st){const k=st&&typeof st.hs==='string'?st.hs:'',ms=$('modeSel
 function homeBack(){if(history.state&&history.state.hs){history.back();return;}homeStep(homeK==='free'||homeK==='load'?'ana':'');}
 function homeStep(k){if(!homeFromPop)homeHist(k);homeK=k;const mode=$('modeSel').value,play=k==='play';
   $('homeMain').hidden=k!=='';$('newHead').hidden=k==='';$('anaPick').hidden=k!=='ana';
-  $('modeWrap').hidden=$('modeTxt').hidden=!play;$('modeTxt').textContent=mode==='ai'?aiHelp():tS('m_'+mode+'Txt');$('nameWrap').hidden=!(play&&(mode==='link'&&!SRV.url||mode==='ai'));if($('acctBox')){$('acctBox').hidden=!(play&&mode==='link');acctRender();}
-  const F={link:'createForm',ai:'aiForm',face:'faceForm'};for(const x in F)if($(F[x]))$(F[x]).hidden=!(play&&mode===x);
+  $('modeWrap').hidden=$('modeTxt').hidden=!play;$('modeTxt').textContent=mode==='ai'&&GAME.levels?lvSimple():tS('m_'+mode+'Txt');lvMore(play&&mode==='ai');$('nameWrap').hidden=!(play&&(mode==='link'&&!SRV.url||mode==='ai'));if($('acctBox')){$('acctBox').hidden=!(play&&mode==='link');acctRender();}
+  const F={link:'createForm',ai:'aiForm',face:'faceForm'};for(const x in F)if($(F[x]))$(F[x]).hidden=!(play&&mode===x);formGate();
   $('testForm').hidden=k!=='free';$('loadForm').hidden=k!=='load';if(k==='load')$('sgfErr').textContent='';
   const h=$('newTitle');h.dataset.i18n={play:'playGo',ana:'analyse',free:'a_free',load:'a_load'}[k]||'playGo';h.textContent=t(h.dataset.i18n);}
+// Refonte: creating a table asks for the account first (the form comes once signed in), with the game server
+function formGate(){const f=$('createForm');if(!f||homeK!=='play'||$('modeSel').value!=='link')return;f.hidden=!!SRV.url&&!SRV.compte;}
+// The levels of « Ordinateur »: a simple sentence first (the lowest three to discover, the strongest), the detail folded under it
+function lvSimple(){const n=lvKeys().length-1;return n<1?aiHelp():t('rf_lvSimple',{b:Math.min(2,n),n});}
+function lvMore(on){let d=$('lvMore');if(!on){if(d)d.hidden=true;return;}if(!d){d=document.createElement('details');d.id='lvMore';d.className='lvmore';d.innerHTML='<summary></summary><p class="hint"></p>';$('modeTxt').after(d);}
+  d.hidden=false;d.querySelector('summary').textContent=t('rf_lvMore');d.querySelector('p').textContent=aiHelp();}
 // Arriving by a link for the first time: the page connects at once and a frame over the board asks for a name, the
 // saved one by default ('play': the name the opponent sees, sent to the host once chosen; 'watch': a name or none,
 // remembered so that a reload comes back straight to the game). '' hides it.
@@ -2057,7 +2074,7 @@ let SGID='';   // this tab's game against the computer or face to face
 const gidNew=()=>Date.now().toString(36);   // (the time: no draw from the random numbers)
 const netKey=(s,c)=>K('p2p-'+s+(MATCH&&MTW&&!MATCH.srv?'':'-'+c));   // the saves of a link game (a Mochalunt table: the single keys)
 // the time of the last move, carried in the save; a new save makes room
-function saveStamp(k,n){let a=SV.act[k];if(!a){const o=LS.get(k,null);a=SV.act[k]={n:o?o.an:-1,at:o&&o.at};if(!o)setTimeout(saveCap,0);}
+function saveStamp(k,n){clearTimeout(SV.sum);SV.sum=setTimeout(()=>{try{sumPut(k);}catch(e){}},0);let a=SV.act[k];if(!a){const o=LS.get(k,null);a=SV.act[k]={n:o?o.an:-1,at:o&&o.at};if(!o)setTimeout(saveCap,0);}
   if(a.n!==n||!a.at){a.n=n;a.at=Date.now();}return {at:a.at,an:n};}
 // the saves of this page made before (one per mode): one game each, kept
 function saveMigrate(){const now=Date.now();
@@ -2078,7 +2095,20 @@ function saveList(){const L=[],by={},pre=GAME.id+'-',ks=[];try{for(let i=0;i<loc
     if(!p){by[m[4]]=e;L.push(e);}else{p.keys.push(k);if(e.at>p.at)Object.assign(p,e,{keys:p.keys});}}   // host and guest saves of one game: the latest
   for(const e of L){e.done=!unfinished(e.v);e.begun=saveBegun(e.v);}
   return L.sort((a,b)=>b.at-a.at);}
-function saveDel(e){for(const k of e.keys)LS.del(k);if(e.mode==='link')LS.del(K('p2p-pending-'+e.id));}
+// Refonte (step 5): a summary of each game kept on this device, for the site's home page (« Pour vous »): localStorage
+// waya-parties = [{key (its save), jeu, page, mode, href (its address in its page), lv (the level, as shown), opp, n
+// (moves), at, done}], the latest 30; written at each save (saveStamp), removed with the save. waya-dernier = the last
+// game against the computer ({jeu, page, lv}): « Encore une ? » (page#rejouer).
+const PAGE=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
+function sumPut(k){if(!GAME||MATCH||COQKIND==='match'||!view||!PAGE)return;const n=view.moves.length;let x=null;
+  if(role==='ai'&&k===AK())x={mode:'ai',href:'#ai-'+SGID,lv:GAME.levels&&GAME.levels[level]?lvName(level):''};
+  else if(role==='local'&&k===LK())x={mode:'local',href:'#local-'+SGID};
+  else if((role==='host'||role==='guest')&&!srvT()&&(role==='host'?H.code:C.code)){const me=mySeat>=0?mySeat:0;x={mode:'link',href:'#'+(role==='host'?'host-':'join-')+codeShow(role==='host'?H.code:C.code),opp:(view.names&&view.names[1-me])||''};}
+  if(!x)return;let L=LS.get('waya-parties',[]);if(!Array.isArray(L))L=[];L=L.filter(e=>e&&e.key!==k);
+  if(n>=2)L.unshift({key:k,jeu:GAME.id,page:PAGE,...x,n,at:Date.now(),done:!unfinished(view)});
+  LS.set('waya-parties',L.slice(0,30));}
+function sumDel(keys){let L=LS.get('waya-parties',[]);if(!Array.isArray(L))return;const n=L.length;L=L.filter(e=>e&&!keys.includes(e.key));if(L.length!==n)LS.set('waya-parties',L);}
+function saveDel(e){for(const k of e.keys)LS.del(k);sumDel(e.keys);if(e.mode==='link')LS.del(K('p2p-pending-'+e.id));}
 function saveCap(){const L=saveList();L.filter(e=>!e.done&&e.begun).slice(SAVEMAX).forEach(saveDel);for(const e of L)if(e.done&&Date.now()-e.at>36e5||!e.done&&!e.begun&&Date.now()-e.at>6048e5)saveDel(e);}
 function aiResume(id){const sv=LS.get(K('ai-'+id),null);if(!sv||!sv.view)return false;stopAI();navAt=null;role='ai';SGID=id;mySeat=sv.mySeat;C.stop=true;setHash('ai-'+id);
   if(sv.level&&GAME.levels&&GAME.levels[sv.level]){level=sv.level;for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;}   // the game's own level
@@ -2091,7 +2121,7 @@ function saveResume(e){if(e.mode==='ai')aiResume(e.id);else if(e.mode==='local')
 function saveRender(){const box=$('resumeCard');if(!box)return;SV.on=true;saveCap();const L=saveList().filter(e=>!e.done&&e.begun);box.textContent='';box.hidden=!L.length;if(!L.length)return;
   const mk=(tg,cls,txt,par)=>{const x=document.createElement(tg);if(cls)x.className=cls;if(txt)x.textContent=txt;if(par)par.appendChild(x);return x;};
   const hb=mk('button','rsTog','',mk('h2','rsHead','',box));hb.type='button';hb.setAttribute('aria-expanded',SV.all?'true':'false');mk('span','',t('rs_title'),hb);mk('span','rsN',String(L.length),hb);hb.onclick=()=>{SV.all=!SV.all;saveRender();};
-  const ul=mk('ul','rsList','',box);ul.hidden=!SV.all;const now=new Date(),loc=lang==='fr'?'fr-FR':lang==='es'?'es-ES':'en-GB';
+  const ul=mk('ul','rsList','',box);ul.hidden=false;const now=new Date(),loc=lang==='fr'?'fr-FR':lang==='es'?'es-ES':'en-GB';   // refonte: the latest one shown at once, the others when unfolded
   L.forEach((e,i)=>{const v=e.v,li=mk('li','','',ul),mi=mk('span','rsInfo','',li),ax=mk('span','rsActs','',li);
     mk('b','',e.mode==='ai'?t('m_ai')+(GAME.levels&&GAME.levels[e.level]?' · '+lvName(e.level):''):e.mode==='local'?t('m_face'):[t('rs_link'),v.names&&v.names[1-e.seat]].filter(Boolean).join(' · '),mi);
     const d=new Date(e.at),o={day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'};if(d.getFullYear()!==now.getFullYear())o.year='numeric';
@@ -2100,10 +2130,18 @@ function saveRender(){const box=$('resumeCard');if(!box)return;SV.on=true;saveCa
     // Delete: a second click confirms it (the button says so for a few seconds)
     const del=mk('button','',t('rs_del'),ax);del.onclick=()=>{if(del.classList.contains('rsSure')){saveDel(e);saveRender();return;}
       del.classList.add('rsSure');del.textContent=t('rs_delOk');setTimeout(()=>{del.classList.remove('rsSure');del.textContent=t('rs_del');},4000);};
-    for(const b of ax.children)b.type='button';});}
+    for(const b of ax.children)b.type='button';li.hidden=i>0&&!SV.all;});}
 function init(){GAME.home();saveMigrate();saveRender();
-  status('');
-  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-)/.test(location.hash))salleStart();   // the salle of this game, on its home
+  status('');acctBtn();
+  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-|rejouer|decouvrir)/.test(location.hash))salleStart();   // the salle of this game, on its home
+  // Refonte: the direct addresses of the site's home page (PROPOSITION.md § 3): #creer (the form « En ligne »), #ordi (the
+  // form « Ordinateur »), #rejouer (a new game against the computer, with the settings kept), #decouvrir (the same at the
+  // lowest level, with « Comment jouer »)
+  {const h=location.hash.slice(1),md={creer:'link',ordi:'ai'}[h],ms=$('modeSel');
+    if(md){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}if([...ms.options].some(o=>o.value===md)){ms.value=md;LS.set(K('mode'),md);homeStep('play');}return;}
+    if((h==='rejouer'||h==='decouvrir')&&GAME.levels&&$('aiForm')){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+      if(h==='decouvrir'){level=lvKeys()[0];for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;HT.want=true;startAI(0,GAME.form('a'));}
+      else startAI(aiFirst(),GAME.form('a'));return;}}
   {const mp=/^#partie-(\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(+mp[1]);return;}}
   // #ai-<id>, #local-<id>: that game; #ai, #local (older addresses): the latest of that mode
   {const m=/^#(ai|local)(?:-([a-z0-9]{6,12}))?$/.exec(location.hash);if(m){const id=m[2]||(saveList().find(e=>e.mode===m[1])||{}).id;if(id&&(m[1]==='ai'?aiResume(id):localResume(id)))return;setHash('');}}
@@ -2126,6 +2164,23 @@ function init(){GAME.home();saveMigrate();saveRender();
   if(m[1]==='join'){const back=!!(sg&&sg.code===m[2]);clientStart(m[2],back&&sg.name||nickGet()||t('p2'),false);if(!back)C.ask=HT.want=true;return;}
   const wr=LS.get(K('p2p-watch'),null);if(wr&&wr.code===m[2]){clientStart(m[2],wr.name||'',true);return;}
   clientStart(m[2],'',true);nameOv('watch');}
+
+// ---------- Refonte: the account in the header, the invitations at the end of a game ----------
+// The account button of the common header (common/entete.js), on the game's home only (in a game, the header stays as it
+// is: the charte), with a game server, not in a match's coquille.
+function acctBtn(){if(typeof WH==='undefined'||!SRV.url||COQKIND==='match'||$('whAcct'))return;const h=document.querySelector('header');if(!h)return;
+  const e=document.createElement('span');e.id='whAcct';(($('fsBtn')&&$('fsBtn').parentNode===h)?$('fsBtn'):$('optBtn')).before(e);WH.mount(e);}
+// An invitation received during a game does not interrupt it: it is shown at the end (question 6), in the end card
+function endInvRender(){const ec=$('endCard');if(!ec)return;let w=$('endInv');const L=(SRV.inv||[]).filter(x=>!x.vu);
+  const on=!!view&&!ec.hidden&&L.length>0&&typeof slTx==='function'&&!view.match;
+  if(!w){if(!on)return;w=document.createElement('div');w.id='endInv';w.className='endinv';ec.prepend(w);}
+  w.hidden=!on;if(!on)return;w.textContent='';const x=L[0],mo=x.jeu==='mochalunt';
+  const p=document.createElement('p');p.className='hint';p.textContent=slTx(mo?(x.quoi==='jouer'?'sl_invMatch':'sl_invMatchW'):x.reprise?'sl_invReprise':x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},lang)+' · '+slGame(x.jeu).n;w.appendChild(p);
+  const c=document.createElement('div');c.className='confirm';w.appendChild(c);
+  const no=document.createElement('button');no.type='button';no.textContent=t('rf_later');no.onclick=()=>{x.vu=true;endInvRender();};c.appendChild(no);
+  const ok=document.createElement('button');ok.type='button';ok.className='primary';ok.textContent=slTx('sl_accept',null,lang);c.appendChild(ok);
+  ok.onclick=()=>{if(liveGame()&&!confirm(t('leaveQ')))return;srvAsk({t:'invitation',id:x.id,op:'oui'}).then(r=>{if(r.t!=='ok'){p.textContent=r.erreur==='table_inconnue'?slTx('sl_gone',null,lang):srvErrTxt(r.erreur,r);return;}
+    location.href=slHref('inv',{...x,cle:r.cle,quoi:r.quoi});});};}
 
 // ---------- La coquille : this page inside the match's page (mochalunt.html, <page>.html?coquille#m…) ----------
 // The coquille keeps what goes on from table to table: its own link between the two players, the voice (the microphone and

@@ -19,7 +19,7 @@ const WH=(function(){
       home:'waya, inicio',site:'Sitio',inv:'{n} invitación(es)',menu:'Menú de la cuenta'}};
   const R=document.documentElement,lg=()=>{const l=(R.lang||'fr').slice(0,2);return TX[l]?l:'en';},t=(k,v)=>{let s=TX[lg()][k];if(v)s=s.replace(/\{(\w+)\}/g,(m,n)=>v[n]!==undefined?v[n]:m);return s;};
   const get=k=>{try{const v=localStorage.getItem(k);return v===null?null:JSON.parse(v);}catch(e){return null;}};
-  const S={compte:get('waya-jeton')?get('waya-compte'):null,inv:0,h:null,game:null};
+  const S={compte:get('waya-jeton')?get('waya-compte'):null,inv:0,h:null,wa:null,game:null};
   // the styles (the page's colours: --bg --ink --muted --line --panel --accent)
   {const s=document.createElement('style');s.id='whCss';s.textContent=
     '.wh{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0 6px;max-width:64rem;margin:0 auto}'+
@@ -31,17 +31,17 @@ const WH=(function(){
     '.wh nav{display:flex;gap:2px;margin-left:8px}.wh nav a{text-decoration:none;font-weight:600;font-size:.95rem;color:var(--muted);padding:7px 10px;border-radius:8px}'+
     '.wh nav a:hover{color:var(--ink);background:var(--panel)}.wh nav a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}'+
     '.wh .wsp{flex:1}.wh .seg{margin-top:0!important}'+
-    '.wh .wa{position:relative;flex:none}'+
-    '.wh .wab{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;font:inherit;font-weight:600;font-size:.9rem;min-height:36px;max-width:12rem;cursor:pointer;text-decoration:none}'+
-    '.wh .wab .av{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none;text-transform:uppercase}'+
-    '.wh .wab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
-    '.wh .wab .n{background:var(--accent);color:var(--bg);border-radius:999px;font-size:.72rem;font-weight:700;min-width:1.5em;padding:1px 5px;text-align:center}.wh .wab .n:empty{display:none}'+
-    '.wh .wab.out{padding:6px 14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}'+
-    '.wh .wmn{position:absolute;right:0;top:calc(100% + 6px);min-width:14rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.2);z-index:60;padding:6px;display:grid}'+
-    '.wh .wmn[hidden]{display:none}.wh .wmn a,.wh .wmn button{display:flex;justify-content:space-between;gap:10px;text-align:left;text-decoration:none;border:0;background:none;color:var(--ink);font:inherit;font-size:.92rem;padding:9px 10px;border-radius:7px;cursor:pointer}'+
-    '.wh .wmn a:hover,.wh .wmn button:hover{background:var(--line)}.wh .wmn hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}.wh .wmn .adm{color:var(--accent);font-weight:600}'+
-    '.wh a:focus-visible,.wh button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'+
-    '@media (max-width:640px){.wh nav{display:none}.wh{gap:8px}.wh .wm{font-size:1.38rem}.wh .wab .nm{max-width:5.2rem}}';
+    '.wa{position:relative;flex:none}'+
+    '.wab{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px 4px 4px;font:inherit;font-weight:600;font-size:.9rem;min-height:36px;max-width:12rem;cursor:pointer;text-decoration:none}'+
+    '.wab .av{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none;text-transform:uppercase}'+
+    '.wab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '.wab .n{background:var(--accent);color:var(--bg);border-radius:999px;font-size:.72rem;font-weight:700;min-width:1.5em;padding:1px 5px;text-align:center}.wab .n:empty{display:none}'+
+    '.wab.out{padding:6px 14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}'+
+    '.wmn{position:absolute;right:0;top:calc(100% + 6px);min-width:14rem;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgb(0 0 0/.2);z-index:60;padding:6px;display:grid}'+
+    '.wmn[hidden]{display:none}.wmn a,.wmn button{display:flex;justify-content:space-between;gap:10px;text-align:left;text-decoration:none;border:0;background:none;color:var(--ink);font:inherit;font-size:.92rem;padding:9px 10px;border-radius:7px;cursor:pointer}'+
+    '.wmn a:hover,.wmn button:hover{background:var(--line)}.wmn hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}.wmn .adm{color:var(--accent);font-weight:600}'+
+    '.wh a:focus-visible,.wh button:focus-visible,.wa a:focus-visible,.wa button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'+
+    '@media (max-width:640px){.wh nav{display:none}.wh{gap:8px}.wh .wm{font-size:1.38rem}.wab .nm{max-width:5.2rem}}';
     (document.head||R).appendChild(s);}
   const LANGS='<div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div>';
   const srvUrl=()=>typeof WAYA!=='undefined'&&WAYA.url?WAYA.url:typeof SRV!=='undefined'&&SRV.url?SRV.url:'';
@@ -52,12 +52,14 @@ const WH=(function(){
       (S.game?'<span class="wsl">/</span><a class="wg"></a>':'<nav><a href="index.html#jouer" data-k="jouer"></a><a href="index.html#creer" data-k="creer"></a><a href="salle.html#observer" data-k="observer"></a></nav>')+
       '<span class="wsp"></span>'+(o.langs===false?'':LANGS)+'<div class="wa"></div>';
     if(S.game){const g=h.querySelector('.wg');g.textContent=S.game.name;g.href=S.game.href||'#';if(S.game.on)g.onclick=S.game.on;}
-    draw();}
-  function draw(){const h=S.h;if(!h)return;h.querySelector('.wm').setAttribute('aria-label',t('home'));
+    S.wa=h.querySelector('.wa');draw();}
+  // the account button alone, in an element of the page (a game's header: common/core.js)
+  function mount(el){el.classList.add('wa');S.h=S.wa=el;S.mounted=true;draw();}
+  function draw(){const h=S.h;if(!h)return;const wm=h.querySelector('.wm');if(wm)wm.setAttribute('aria-label',t('home'));
     const nv=h.querySelector('nav');if(nv){nv.setAttribute('aria-label',t('site'));nv.querySelectorAll('a').forEach(a=>{a.textContent=t(a.dataset.k);
       if(a.dataset.k===S.page||S.page==='salle'&&a.dataset.k==='jouer'&&false)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
-    const w=h.querySelector('.wa'),c=S.compte,open=!!(w.querySelector('.wmn')&&!w.querySelector('.wmn').hidden);w.textContent='';
-    if(!c){const a=document.createElement('a');a.className='wab out';a.href='compte.html'+(S.game?'?retour='+encodeURIComponent(location.pathname.split('/').pop()):'');a.textContent=t('signin');w.appendChild(a);return;}
+    const w=S.wa,c=S.compte,open=!!(w.querySelector('.wmn')&&!w.querySelector('.wmn').hidden);w.textContent='';
+    if(!c){const a=document.createElement('a');a.className='wab out';a.href='compte.html'+(S.mounted?'?retour='+encodeURIComponent(location.pathname.split('/').pop()):'');a.textContent=t('signin');w.appendChild(a);return;}
     const b=document.createElement('button');b.type='button';b.className='wab';b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',t('menu')+' : '+c.nom);
     b.innerHTML='<span class="av"></span><span class="nm"></span><span class="n"></span>';b.querySelector('.av').textContent=(c.nom||'?').slice(0,1);b.querySelector('.nm').textContent=c.nom;
     const n=b.querySelector('.n');n.textContent=S.inv?String(S.inv):'';n.title=S.inv?t('inv',{n:S.inv}):'';w.appendChild(b);
@@ -68,12 +70,12 @@ const WH=(function(){
     m.appendChild(document.createElement('hr'));const o=item('button',t('out'));o.type='button';o.onclick=signOut;
     const show=v=>{m.hidden=!v;b.setAttribute('aria-expanded',String(v));};
     b.onclick=e=>{e.stopPropagation();show(m.hidden);if(!m.hidden&&m.firstElementChild)m.firstElementChild.focus();};}
-  document.addEventListener('click',e=>{const m=S.h&&S.h.querySelector('.wmn');if(m&&!m.hidden&&!m.contains(e.target)){m.hidden=true;const b=S.h.querySelector('.wab');if(b)b.setAttribute('aria-expanded','false');}});
-  document.addEventListener('keydown',e=>{const m=S.h&&S.h.querySelector('.wmn');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;const b=S.h.querySelector('.wab');if(b){b.setAttribute('aria-expanded','false');b.focus();}}});
+  document.addEventListener('click',e=>{const m=S.wa&&S.wa.querySelector('.wmn');if(m&&!m.hidden&&!m.contains(e.target)){m.hidden=true;const b=S.wa.querySelector('.wab');if(b)b.setAttribute('aria-expanded','false');}});
+  document.addEventListener('keydown',e=>{const m=S.wa&&S.wa.querySelector('.wmn');if(e.key==='Escape'&&m&&!m.hidden){m.hidden=true;const b=S.wa.querySelector('.wab');if(b){b.setAttribute('aria-expanded','false');b.focus();}}});
   function signOut(){const u=srvUrl(),j=get('waya-jeton'),done=()=>{try{localStorage.removeItem('waya-jeton');localStorage.removeItem('waya-compte');}catch(e){}location.reload();};
     if(!u||!j){done();return;}fetch(u+'/compte/deconnexion',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+j},body:'{}'}).then(done,done);}
-  new MutationObserver(draw).observe(R,{attributes:true,attributeFilter:['lang']});
-  addEventListener('storage',e=>{if(e.key==='waya-jeton'||e.key==='waya-compte'){S.compte=get('waya-jeton')?get('waya-compte'):null;draw();}});
-  const X={build,page(p){S.page=p;draw();},compte(c){S.compte=c?{nom:c.nom,admin:!!c.admin}:null;if(!c)S.inv=0;draw();},inv(n){S.inv=n|0;draw();},state:S};
+  if(typeof MutationObserver!=='undefined')new MutationObserver(draw).observe(R,{attributes:true,attributeFilter:['lang']});
+  if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key==='waya-jeton'||e.key==='waya-compte'){S.compte=get('waya-jeton')?get('waya-compte'):null;draw();}});
+  const X={build,mount,page(p){S.page=p;draw();},compte(c){S.compte=c?{nom:c.nom,admin:!!c.admin}:null;if(!c)S.inv=0;draw();},inv(n){S.inv=n|0;draw();},state:S};
   const h=document.getElementById('wh');if(h)build(h);
   return X;})();
