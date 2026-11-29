@@ -74,6 +74,6 @@ const WH=(function(){
     if(!u||!j){done();return;}fetch(u+'/compte/deconnexion',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+j},body:'{}'}).then(done,done);}
   new MutationObserver(draw).observe(R,{attributes:true,attributeFilter:['lang']});
   addEventListener('storage',e=>{if(e.key==='waya-jeton'||e.key==='waya-compte'){S.compte=get('waya-jeton')?get('waya-compte'):null;draw();}});
-  const X={build,compte(c){S.compte=c?{nom:c.nom,admin:!!c.admin}:null;if(!c)S.inv=0;draw();},inv(n){S.inv=n|0;draw();},state:S};
+  const X={build,page(p){S.page=p;draw();},compte(c){S.compte=c?{nom:c.nom,admin:!!c.admin}:null;if(!c)S.inv=0;draw();},inv(n){S.inv=n|0;draw();},state:S};
   const h=document.getElementById('wh');if(h)build(h);
   return X;})();

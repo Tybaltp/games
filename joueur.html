@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Joueur — Waya.games</title>
+<title>Joueur — waya</title>
 <script src="common/theme.js?v=7"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
 <style>
 :root{--bg:#e2edf4;--ink:#14222e;--muted:#55687a;--line:#c9dbe7;--panel:#f2f8fb;--accent:#1d6fa8;--err:#b3261e;--ok:#2f7d4f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a24;--ink:#e4eef5;--muted:#93a8b9;--line:#24384a;--panel:#15232f;--accent:#5cb6e6;--err:#f08a80;--ok:#6cc48f;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0e1a24;--ink:#e4eef5;--muted:#93a8b9;--line:#24384a;--panel:#15232f;--accent:#5cb6e6;--err:#f08a80;--ok:#6cc48f;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
-main{max-width:48rem;margin:0 auto;padding:5vh max(16px,env(safe-area-inset-right,0px)) max(48px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px}
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-h1{font-size:1.8rem;margin:0 0 4px;overflow-wrap:anywhere}h2{font-size:1.1rem;margin:0}
+main{max-width:48rem;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) max(48px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px}
+h1{font-family:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:1.8rem;margin:8px 0 4px;overflow-wrap:anywhere}h2{font-size:1.1rem;margin:0}
 .lede{color:var(--muted);margin:0;max-width:42rem}.back{color:var(--muted);text-decoration:none;font-size:.9rem}.back:hover{color:var(--accent)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:visible;flex:none;margin-top:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:visible;flex:none}
 .seg button{font:inherit;font-size:.8rem;font-weight:600;border:0;background:transparent;color:var(--muted);padding:6px 10px;cursor:pointer}
 .seg .themeBtn{border-right:1px solid var(--line);min-width:2.4em;border-radius:7px 0 0 7px}
 .langdd{position:relative;display:inline-flex}
@@ -39,9 +40,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 </head>
 <body>
 <main>
-<header><div><p><a class="back" href="index.html" data-st="sl_home">← Jeux</a></p><h1 id="h1" data-st="jo_title">Joueur</h1><p class="lede" id="lede" data-st="jo_since"></p></div>
-<div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div></header>
-<div class="bar"><a href="salle.html" data-st="sl_salle">Salle commune</a><a href="compte.html" data-st="sl_compte">Mon compte</a></div>
+<header id="wh" data-page="joueur"></header>
+<script src="common/entete.js?v=1"></script>
+<div><h1 id="h1" data-st="jo_title">Joueur</h1><p class="lede" id="lede" data-st="jo_since"></p></div>
 <form class="row" id="cherche" style="max-width:28rem"><label class="f" for="nom" style="flex:1"><span data-st="jo_find">Voir la page de</span><input class="t" id="nom" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="off"></label><button class="b" type="submit" data-st="jo_go" style="align-self:end">Voir</button></form>
 <p class="hint" id="etat"></p>
 <div class="sl" id="corps"></div>
@@ -49,7 +50,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 <script src="common/codes.js?v=10"></script>
 <script src="common/salle.js?v=5"></script>
 <script>
-// La page d'un joueur (joueur.html#<nom>, étape 6 du serveur de parties) : ses parties publiques, et ses parties
+// La page d'un joueur (joueur.html#<nom>, étape 6 du serveur de parties ; refonte : en-tête commun, lignes en couleur,
+// « Administrer ce compte » pour l'administrateur) : ses parties publiques, et ses parties
 // privées pour lui et ses adversaires ; ses parties publiques en cours, à observer. Une partie s'ouvre dans la page du
 // jeu, en mode analyse (#partie-<id>).
 const $=id=>document.getElementById(id);let X=null,st='conn',P=null,err='';
@@ -57,7 +59,7 @@ const nomH=()=>{try{return decodeURIComponent(location.hash.slice(1)).trim();}ca
 function charger(plus){const n=nomH();err='';if(!n){P=null;dessin();return;}if(!plus)P=null;dessin();
   X.ask({t:'joueur',nom:n,avant:plus&&P?P.parties[P.parties.length-1].id:undefined}).then(r=>{if(nomH()!==n)return;
     if(r.t==='erreur'){err=r.erreur;P=null;}else if(plus&&P){P.parties=P.parties.concat(r.parties);P.plus=r.plus;}else P=r;dessin();});}
-function dessin(){const n=nomH(),c=X&&X.compte,b=$('corps');$('nom').value=$('nom').value||n;document.title=(n||slTx('jo_title'))+' — Waya.games';
+function dessin(){const n=nomH(),c=X&&X.compte,b=$('corps');$('nom').value=$('nom').value||n;document.title=(n||slTx('jo_title'))+' — waya';
   $('h1').textContent=P?P.nom:n||slTx('jo_title');
   $('lede').textContent=P?[slTx('jo_since',{d:new Intl.DateTimeFormat(SLANG,{day:'numeric',month:'long',year:'numeric'}).format(new Date(P.cree-(X?X.ecart:0)))}),slTx(P.publiques===1?'jo_public1':P.publiques?'jo_public':'jo_public0',{n:P.publiques}),c&&c.id&&c.nom===P.nom?slTx('jo_mine'):''].filter(Boolean).join(' '):'';
   $('etat').textContent=st==='none'?slTx('sl_none'):st==='down'?slTx('sl_down'):err==='compte_inconnu'?slTx('jo_none'):err?slTx('sl_err',{e:err}):n&&!P?slTx('sl_conn'):'';
@@ -65,21 +67,25 @@ function dessin(){const n=nomH(),c=X&&X.compte,b=$('corps');$('nom').value=$('no
   const mk=(tg,cls,txt,par)=>{const e=document.createElement(tg);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(par)par.appendChild(e);return e;};
   const now=X?X.now():Date.now(),dt=ms=>new Intl.DateTimeFormat(SLANG,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(ms-(X?X.ecart:0)));
   const who=(x,par)=>{if(!x){mk('span','',slTx('sl_noName'),par);return;}const a=mk('a','slP',x,par);a.href=slPlayer(x);};
-  const row=(ul,x,parts,btn)=>{const li=mk('li','','',ul),i=mk('div','slI','',li),t=mk('b','','',i);t.append(slGame(x.jeu).n+' · ');who(x.joueurs[0],t);t.append(' – ');who(x.joueurs[1],t);
-    mk('span','',parts.filter(Boolean).join(' · '),i);const a=mk('div','slA','',li),e=mk('a','primary',btn.l,a);e.href=btn.h;};
-  if(P.enCours&&P.enCours.length){const s=mk('section','','',b);mk('h3','',slTx('jo_live'),s);const ul=mk('ul','','',s);
+  // the lines « une couleur = un jeu » (common/salle.js, slLine)
+  const row=(ul,x,parts,btn)=>slLine(ul,{jeu:x.jeu,title:t=>{slGameTitle(t,x.jeu);t.append(' · ');who(x.joueurs[0],t);t.append(' – ');who(x.joueurs[1],t);},sub:parts,btns:[{label:btn.l,primary:true,href:btn.h}]});
+  if(P.enCours&&P.enCours.length){const s=mk('section','','',b);mk('h3','',slTx('jo_live'),s);const ul=mk('ul','tks','',s);
     for(const x of P.enCours)row(ul,x,[slMoves(x.coups),slTc(x.tc),x.prive?slTx('sl_private'):''],x.code?{l:slTx('sl_resume'),h:slHref('mienne',x)}:{l:slTx('sl_watch'),h:slHref('regarder',x)});}
   // ses matchs Mochalunt (étape 8) : le score, la table en cours ; on y revient (un joueur), on le suit ou on le revoit
-  if(P.matchs&&P.matchs.length){const s=mk('section','','',b);mk('h3','',slTx('jo_matchs'),s);const ul=mk('ul','','',s),num=x=>String(x).replace('.',SLANG==='en'?'.':',');
-    for(const m of P.matchs){const li=mk('li','','',ul),i=mk('div','slI','',li),t=mk('b','','',i);t.append('Mochalunt · ');who(m.joueurs.c,t);t.append(' – ');who(m.joueurs.i,t);
-      const over=m.phase==='finie';mk('span','',[slTx('jo_mscore',{x:num(m.score.c),y:num(m.score.i)}),over?slTx(m.fin&&m.fin.why!=='fini'?'jo_mclosed':'jo_mdone'):m.ajournee?slTx('sl_adj'):slTx('sl_mtable',{k:m.k+1,n:m.n}),dt(m.maj),m.prive?slTx('sl_private'):''].filter(Boolean).join(' · '),i);
-      const c=m.code||m.wcode;if(!c)continue;const a=mk('div','slA','',li),e=mk('a','primary',over?slTx('jo_review'):m.code?slTx('sl_resume'):slTx('jo_follow'),a);
-      e.href='mochalunt.html#'+(over?'res-':m.code?'join-':'watch-')+c;}}
+  if(P.matchs&&P.matchs.length){const s=mk('section','','',b);mk('h3','',slTx('jo_matchs'),s);const ul=mk('ul','tks','',s),num=x=>String(x).replace('.',SLANG==='en'?'.':',');
+    for(const m of P.matchs){const over=m.phase==='finie',c=m.code||m.wcode;
+      slLine(ul,{jeu:'mochalunt',title:t=>{t.append('Mochalunt · ');who(m.joueurs.c,t);t.append(' – ');who(m.joueurs.i,t);},
+        sub:[slTx('jo_mscore',{x:num(m.score.c),y:num(m.score.i)}),over?slTx(m.fin&&m.fin.why!=='fini'?'jo_mclosed':'jo_mdone'):m.ajournee?slTx('sl_adj'):slTx('sl_mtable',{k:m.k+1,n:m.n}),dt(m.maj),m.prive?slTx('sl_private'):''],
+        btns:c?[{label:over?slTx('jo_review'):m.code?slTx('sl_resume'):slTx('jo_follow'),primary:true,href:'mochalunt.html#'+(over?'res-':m.code?'join-':'watch-')+c}]:[]});}}
   const s=mk('section','','',b);mk('h3','',slTx('jo_games'),s);
   if(!P.parties.length)mk('p','slNone',slTx('jo_gamesNone'),s);
-  else{const ul=mk('ul','','',s);for(const x of P.parties)row(ul,x,[slFin(x.fin,x.joueurs),slMoves(x.coups),slTc(x.tc),dt(x.finA),x.prive?slTx('sl_private'):''],{l:slTx('sl_open'),h:slHref('partie',x)});}
+  else{const ul=mk('ul','tks','',s);for(const x of P.parties)row(ul,x,[slFin(x.fin,x.joueurs),slMoves(x.coups),slTc(x.tc),dt(x.finA),x.prive?slTx('sl_private'):''],{l:slTx('sl_review'),h:slHref('partie',x)});}
   if(P.plus){const bt=mk('button','b',slTx('jo_more'),s);bt.type='button';bt.onclick=()=>charger(true);}
-  mk('p','hint',slTx('jo_privNote'),b);void now;}
+  mk('p','hint',slTx('jo_privNote'),b);
+  // « Administrer ce compte » (le compte administrateur seulement) : la page du serveur, le nom déjà dans sa recherche ;
+  // elle demande sa propre connexion (refonte, étape 7)
+  if(c&&c.admin&&WAYA.url&&c.nom!==P.nom){const a=mk('a','b',slTx('jo_admin'),mk('p','',null,b));a.href=WAYA.url+'/admin#'+encodeURIComponent(P.nom);a.target='_blank';a.rel='noopener';a.style.textDecoration='none';a.style.display='inline-block';}
+  void now;}
 $('cherche').onsubmit=e=>{e.preventDefault();const v=$('nom').value.trim();if(v)location.hash=encodeURIComponent(v);};
 window.addEventListener('hashchange',()=>{$('nom').value=nomH();charger();});
 slHeader(dessin);

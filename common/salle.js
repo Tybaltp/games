@@ -34,7 +34,7 @@ const SALLE_TXT={
   // la page d'un joueur
   jo_title:"Joueur",jo_find:"Voir la page de",jo_go:"Voir",jo_none:"Aucun compte ne porte ce nom.",jo_since:"Compte créé le {d}.",jo_public:"{n} parties publiques.",jo_public1:"1 partie publique.",jo_public0:"Aucune partie publique.",
   jo_live:"En cours",jo_games:"Parties",jo_gamesNone:"Aucune partie gardée pour l'instant.",jo_more:"Parties plus anciennes",jo_privNote:"Une partie privée n'est visible que de ses deux joueurs.",
-  jo_mine:"C'est votre page.",
+  jo_mine:"C'est votre page.",jo_admin:"Administrer ce compte ›",
   // la page du compte
   co_title:"Mon compte",co_lede:"Votre compte de joueur en ligne : nom, e-mail, mot de passe, invitations, effacement.",
   co_signin:"Se connecter",co_create:"Créer un compte",co_nom:"Nom",co_mdp:"Mot de passe",co_mail:"E-mail (facultatif)",
@@ -77,7 +77,7 @@ const SALLE_TXT={
   sl_err:"Refused by the server ({e}).",sl_gone:"This table no longer exists.",
   jo_title:"Player",jo_find:"See the page of",jo_go:"See",jo_none:"No account has this name.",jo_since:"Account created on {d}.",jo_public:"{n} public games.",jo_public1:"1 public game.",jo_public0:"No public game.",
   jo_live:"In progress",jo_games:"Games",jo_gamesNone:"No game kept yet.",jo_more:"Older games",jo_privNote:"A private game is visible only to its two players.",
-  jo_mine:"This is your page.",
+  jo_mine:"This is your page.",jo_admin:"Administer this account ›",
   co_title:"My account",co_lede:"Your account for playing online: name, email, password, invitations, deletion.",
   co_signin:"Sign in",co_create:"Create an account",co_nom:"Name",co_mdp:"Password",co_mail:"Email (optional)",
   co_mailTxt:"The email is only used to recover the account: without it, a forgotten password loses the account.",co_nomTxt:"3 to 24 characters: letters, digits, hyphen. The name the others see.",
@@ -118,7 +118,7 @@ const SALLE_TXT={
   sl_err:"Rechazado por el servidor ({e}).",sl_gone:"Esta mesa ya no existe.",
   jo_title:"Jugador",jo_find:"Ver la página de",jo_go:"Ver",jo_none:"Ninguna cuenta tiene este nombre.",jo_since:"Cuenta creada el {d}.",jo_public:"{n} partidas públicas.",jo_public1:"1 partida pública.",jo_public0:"Ninguna partida pública.",
   jo_live:"En curso",jo_games:"Partidas",jo_gamesNone:"Todavía no hay partidas guardadas.",jo_more:"Partidas más antiguas",jo_privNote:"Una partida privada solo la ven sus dos jugadores.",
-  jo_mine:"Es tu página.",
+  jo_mine:"Es tu página.",jo_admin:"Administrar esta cuenta ›",
   co_title:"Mi cuenta",co_lede:"Tu cuenta para jugar en línea: nombre, correo, contraseña, invitaciones, borrado.",
   co_signin:"Iniciar sesión",co_create:"Crear una cuenta",co_nom:"Nombre",co_mdp:"Contraseña",co_mail:"Correo (opcional)",
   co_mailTxt:"El correo solo sirve para recuperar la cuenta: sin él, olvidar la contraseña hace perder la cuenta.",co_nomTxt:"De 3 a 24 caracteres: letras, cifras, guion. Es el nombre que ven los demás.",
@@ -252,7 +252,7 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
 // a finished game (the search of Observer, a player's page): the same line
 function slFinie(ul,x,o){o=o||{};const l=o.lang||SLANG,now=o.now||Date.now(),a=slAge(now-x.finA,l);
   return slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');const w=n=>{if(!n){b.append(slTx('sl_noName',null,l));return;}const e=document.createElement('a');e.className='slP';e.textContent=n;e.href=slPlayer(n);b.appendChild(e);};w(x.joueurs[0]);b.append(' – ');w(x.joueurs[1]);},
-    sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),a&&now-x.finA<864e5?slTx('sl_ago',{t:a},l):new Date(x.finA).toLocaleDateString(l==='fr'?'fr-FR':l==='es'?'es-ES':'en-GB',{day:'numeric',month:'short',year:new Date(x.finA).getFullYear()!==new Date().getFullYear()?'numeric':undefined})],
+    sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),now-x.finA<864e5?(a?slTx('sl_ago',{t:a},l):slTx('sl_now',null,l)):new Date(x.finA).toLocaleDateString(l==='fr'?'fr-FR':l==='es'?'es-ES':'en-GB',{day:'numeric',month:'short',year:new Date(x.finA).getFullYear()!==new Date().getFullYear()?'numeric':undefined})],
     btns:[{label:slTx('sl_review',null,l),primary:true,href:slHref(x.wcode?'regarder':'partie',x)}]});}
 
 // ---------- the connection of the pages without a game ----------
