@@ -46,6 +46,8 @@
 //                                side to move); the third time a position comes back, a frame over the board asks both players
 //                                whether to offer a draw (the draw offer below, even without drawOffer); the fourth time, a draw (w_rep)
 //  quietWhy?(why)                true: the end of the game says only who wins (« Player 2 wins. »), not why
+//  whyText?(why,v)               the text of a reason of the end with its values (over.v; the log of a server table),
+//                                when t(why,v) is not enough (Ponte: the tie-break, the fixed score)
 //  rich?(txt)                    status texts with pictures: txt holds U+2063…U+2063 marks; returns {node(), plain}
 //  applyStatic?()                the game's static texts and selects, on load and on a language switch
 //  home()                        draws the board shown on the home page (and again when the coordinates are switched)
@@ -796,7 +798,8 @@ function chatRender(){const b=$('chatBox'),net=role==='host'||role==='guest'||ro
   chatBtnSync();const key=L.length+'|'+(L.length?JSON.stringify(L[L.length-1]):'')+'|'+lang;if(CH.key===key)return;CH.key=key;ul.textContent='';
   if(!L.length){const li=document.createElement('li');li.className='hint';li.textContent=t('chatEmpty');ul.appendChild(li);}
   for(const x of L){const li=document.createElement('li');
-    if(x.k){const a={...(x.a||{})};if(a.why)a.why=t(a.why);li.className='log';li.textContent=t(x.k,a);ul.appendChild(li);continue;}
+    if(x.k){const a={...(x.a||{})};if(a.why)a.why=a.v&&GAME.whyText?GAME.whyText(a.why,a.v):t(a.why,a.v);   // v: the reason's values (a server table: Diagonal Blocks, Ponte)
+    li.className='log';li.textContent=t(x.k,a);ul.appendChild(li);continue;}
     const a=document.createElement('b');a.className='nm';a.style.setProperty('--nh',x.c!=null?CHATHUES[x.c%CHATHUES.length]:chatHue(x.n));a.textContent=x.n;li.appendChild(a);
     if(x.w){const o=document.createElement('span');o.className='obs';o.textContent=' ('+t('chatW')+')';li.appendChild(o);li.className='w';}
     li.append(lang==='fr'?'\u00a0: ':': ',x.m);ul.appendChild(li);}
