@@ -685,7 +685,7 @@ function hostChatAdd(n,w,m,o){const g=H.game;m=chatClean(m);n=nmClean(n);if(!m||
   if(g.chat.length>CHATMAX)g.chat.splice(0,g.chat.length-CHATMAX);return true;}
 function hostChat(n,w,m,o){if(hostChatAdd(n,w,m,o))hostBroadcast();}
 function chatSend(){const i=$('chatIn'),m=chatClean(i.value);if(!m||!view)return;const mp=mPlayer(),id=mp?chatId():undefined,n=mp?(seatN()>=0&&view.names[seatN()])||MATCH.name||nickGet():'';
-  if(srvT()){if(!SRV.compte){acctOpen('chat');return;}srvDo({t:'dire',m});i.value='';CH.seen=-2;return;}
+  if(srvT()){if(!SRV.compte){acctOpen('chat');return;}if(SRV.st!=='on')return;srvDo({t:'dire',m});i.value='';CH.seen=-2;return;}   // (the connection down: the message stays in the field)
   if(role==='host')hostChat(view.names[seatN()]||nickGet()||t('p1'),false,m,{i:id,r:mp?MATCH.me:null});
   else if(C.conn&&C.conn.open&&(role==='guest'||(role==='watch'&&C.name)))C.conn.send(id?{t:'chat',m,i:id}:{t:'chat',m});
   else if(mp&&n)mChatKeep({n:nmClean(n),w:0,m,c:MATCH.me==='c'?0:1,i:id});   // a match: the table is not there, the coquille carries it
