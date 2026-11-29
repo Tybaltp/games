@@ -20,11 +20,11 @@
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC[k]||'')+'</svg><b data-i18n="'+(k==='ana'?'analyse':'m_'+k)+'"></b><span data-i18n="acc_'+k+'Txt"></span>';
     b.onclick=()=>{if(k==='ana'){homeStep('ana');return;}ms.value=k;ms.onchange();};grid.appendChild(b);}
   $i('playBtn').before(grid);
-  grid.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+  grid.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=(typeof tS==='function'?tS:t)(e.dataset.i18n));
   // the card's title names the chosen mode; « Retour » comes back to the four cards (from Créer / Charger : to Analyser).
   // The sentence under the mode carries its key, so that changing the language translates it (fix to carry into the socle).
   const base=homeStep;homeStep=function(k){base(k);const h=$i('newTitle');
-    if(k==='play'){h.dataset.i18n='m_'+ms.value;h.textContent=t(h.dataset.i18n);}
+    if(k==='play'){h.dataset.i18n='m_'+ms.value;h.textContent=(typeof tS==='function'?tS:t)(h.dataset.i18n);}   // (tS : le texte de la version serveur, core.js)
     $i('modeTxt').dataset.i18n='m_'+ms.value+'Txt';};
   $i('newBack').onclick=homeBack;   // (the socle: by the browser's history when the step is in it)
   // le bouton plein écran existe partout où le navigateur le permet (le socle ne le met que sur écran tactile)
