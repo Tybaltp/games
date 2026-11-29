@@ -63,7 +63,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   <form class="box" id="fMail" novalidate><h2 data-st="co_mailT"></h2><p class="hint" id="mailNow"></p>
     <label class="f" for="mMail"><span data-st="co_newMail"></span><input class="t" id="mMail" type="email" maxlength="200" autocomplete="email"></label>
     <label class="f" for="mMdp"><span data-st="co_mdpNow"></span><input class="t" id="mMdp" type="password" maxlength="200" autocomplete="current-password"></label>
-    <p class="err" id="mErr"></p><p class="ok" id="mOk"></p><div class="row"><button class="b p" type="submit" data-st="co_mailGo"></button></div></form>
+    <p class="err" id="mErr"></p><p class="ok" id="mOk"></p><div class="row"><button class="b p" type="submit" data-st="co_mailGo"></button><button class="b d" type="button" id="mDel" data-st="co_mailDel"></button></div></form>
   <form class="box" id="fMdp" novalidate><h2 data-st="co_mdpT"></h2>
     <label class="f" for="pOld"><span data-st="co_mdpNow"></span><input class="t" id="pOld" type="password" maxlength="200" autocomplete="current-password"></label>
     <label class="f" for="pNew"><span data-st="co_newMdp"></span><input class="t" id="pNew" type="password" maxlength="200" autocomplete="new-password"></label>
@@ -77,7 +77,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 </div>
 </main>
 <script src="common/codes.js?v=10"></script>
-<script src="common/salle.js?v=2"></script>
+<script src="common/salle.js?v=3"></script>
 <script>
 // La page du compte (waya.games/compte, étape 6 du serveur de parties) : se connecter ou créer un compte ; connecté :
 // changer de nom, d'e-mail, de mot de passe, ne plus recevoir les invitations d'un compte, se déconnecter, effacer
@@ -92,7 +92,7 @@ function dessin(){document.title=slTx('co_title')+' — Waya.games';$('dataLink'
   $('enMailL').hidden=!cr;$('enTxt').hidden=!cr;$('enTxt').textContent=slTx('co_nomTxt')+' '+slTx('co_mailTxt');$('enForgot').parentNode.hidden=cr;$('enMdp').autocomplete=cr?'new-password':'current-password';
   if(!moi)return;
   $('moiTxt').textContent=slTx('co_as',{n:moi.nom});$('pageLink').href=slPlayer(moi.nom);
-  $('mailNow').textContent=moi.email?slTx('co_mailNow',{m:moi.email}):slTx('co_mailNone');
+  $('mailNow').textContent=moi.email?slTx('co_mailNow',{m:moi.email}):slTx('co_mailNone');$('mDel').hidden=!moi.email;
   const L=ok.bloques||[];$('blocTxt').textContent=slTx(L.length?'co_blockTxt':'co_blockNone');const bl=$('blocL');bl.textContent='';
   for(const n of L){const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.textContent=n;s.style.fontWeight='600';
     const b=document.createElement('button');b.className='b';b.type='button';b.textContent=slTx('co_unblock');b.onclick=()=>WAYA.post('/compte/bloquer',{nom:n,oui:false}).then(x=>{if(x.ok){ok.bloques=x.noms;dessin();}else say('bErr',errTxt(x));});r.append(s,b);bl.appendChild(r);}}
@@ -114,8 +114,11 @@ $('enForgot').onclick=e=>{e.preventDefault();const n=$('enNom').value.trim();if(
 $('sortir').onclick=()=>{WAYA.post('/compte/deconnexion',{}).then(()=>{WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';mode='login';dessin();});};
 $('fNom').onsubmit=e=>{e.preventDefault();say('nErr','');say('nOk','');const nom=$('nNom').value.trim();if(!nom)return;
   WAYA.post('/compte/renommer',{nom}).then(r=>{if(!r.ok){say('nErr',errTxt(r));return;}moi=r.compte;WAYA.set('waya-compte',{id:moi.id,nom:moi.nom});$('nNom').value='';say('nOk',slTx('co_renamed',{n:moi.nom}));dessin();});};
-$('fMail').onsubmit=e=>{e.preventDefault();say('mErr','');say('mOk','');const mdp=$('mMdp').value;if(!mdp){say('mErr',slTx('coe_identifiants'));return;}
-  WAYA.post('/compte/modifier',{mdp,email:$('mMail').value.trim()}).then(r=>{if(!r.ok){say('mErr',errTxt(r));return;}moi=r.compte;$('mMdp').value='';$('mMail').value='';say('mOk',slTx('co_mailDone'));dessin();});};
+// l'e-mail : « Mettre à jour » (une adresse, jamais vide) ou « Retirer » (après confirmation), avec le mot de passe
+function mailEnvoi(email,ok){say('mErr','');say('mOk','');const mdp=$('mMdp').value;if(!mdp){say('mErr',slTx('coe_identifiants'));return;}
+  WAYA.post('/compte/modifier',{mdp,email}).then(r=>{if(!r.ok){say('mErr',errTxt(r));return;}moi=r.compte;$('mMdp').value='';$('mMail').value='';say('mOk',slTx(ok));dessin();});}
+$('fMail').onsubmit=e=>{e.preventDefault();const m=$('mMail').value.trim();if(!m){say('mOk','');say('mErr',slTx('co_mailEmpty'));return;}mailEnvoi(m,'co_mailDone');};
+$('mDel').onclick=()=>{if(!$('mMdp').value){say('mOk','');say('mErr',slTx('coe_identifiants'));return;}if(!confirm(slTx('co_mailDelQ')))return;mailEnvoi('','co_mailGone');};
 $('fMdp').onsubmit=e=>{e.preventDefault();say('pErr','');say('pOk','');const mdp=$('pOld').value,nouveau=$('pNew').value;if(!mdp||!nouveau){say('pErr',slTx('coe_vide'));return;}
   WAYA.post('/compte/modifier',{mdp,nouveau}).then(r=>{if(!r.ok){say('pErr',errTxt(r));return;}moi=r.compte;$('pOld').value='';$('pNew').value='';say('pOk',slTx('co_mdpDone'));dessin();});};
 $('fBloc').onsubmit=e=>{e.preventDefault();say('bErr','');const nom=$('bNom').value.trim();if(!nom)return;
