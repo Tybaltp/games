@@ -260,6 +260,8 @@ function replay(rules,moves,result){const key=lang+'|'+JSON.stringify(GAME.rules
   const v=GAME.replay(rules,moves);if(!v.over&&result)v.over={w:result.winner,why:result.reason==='time'?'w_time':result.reason==='agree'?'w_agree':'w_resign'};
   memoKey=key;memoVal=v;return v;}
 const sameRules=(a,b)=>JSON.stringify(GAME.rules(a))===JSON.stringify(GAME.rules(b));
+/*REGLES-SOCLE*/   // up to the closing mark: the part of the shared code that the game server (~/Jeux/serveur/moteurs)
+// takes as it is, with each page's REGLES sections: no page, no language (lang only keys the memory), GAME.rules only
 // Replaying with a memory, for GAME.replay. The shared code replays the game at every drawing and at every step of the
 // navigation; from the start each time, a long game makes each step slow (330 ms at move 200 of a Volo game). So the
 // positions already replayed are kept: the codes, the position after each of them, the log, the last move and the end of
@@ -294,6 +296,7 @@ function replayKept(rules,moves,R){const key=lang+'|'+JSON.stringify(GAME.rules(
       if(R.sig){RK.sigs.push(R.sig(x.st));if(!RK.over&&repCount(RK.sigs,k+1)>=REP_DRAW)RK.over={w:-1,why:'w_rep'};}}
     n=C.length;}
   return {st:deepCopy(RK.sts[n]),log:RK.log.slice(0,n),last:deepCopy(RK.lasts[n]),over:deepCopy(bad||(n===C.length?RK.over:null)),rep:R.sig&&!bad?repCount(RK.sigs,n):0};}
+/*REGLES-SOCLE-FIN*/
 
 // ---------- network (PeerJS) ----------
 // Roles: the host (creator) is authoritative for rules and clock; the guest and spectators connect to it.

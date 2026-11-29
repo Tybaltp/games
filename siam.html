@@ -191,7 +191,7 @@ ol.log .smm .tag{color:var(--muted);font-size:.72rem}
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/core.js?v=114"></script>
+<script src="common/core.js?v=115"></script>
 <script src="common/codes.js?v=9"></script>
 <script src="common/ai.js?v=3"></script>
 <script src="img/siam/siam-art.js?v=2"></script>
@@ -210,6 +210,7 @@ ol.log .smm .tag{color:var(--muted);font-size:.72rem}
 // other way, R = rocks; animals facing sideways do not count. The push is possible if F − B ≥ 1 and F − B ≥ R. An animal
 // pushed off goes back to its camp's reserve. A rock pushed off ends the game: the camp of the animal nearest the rock,
 // behind it in the row, facing the push wins (not necessarily the pusher).
+/*REGLES*/   // the rules engine, taken as it is by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function SiamEngine(){
  const N=5,ELE=0,RHI=1,ROCK=2;
  const DIRS={N:[0,1],E:[1,0],S:[0,-1],W:[-1,0]},OPP={N:'S',S:'N',E:'W',W:'E'};
@@ -299,6 +300,7 @@ function SiamEngine(){
  return{N,ELE,RHI,ROCK,DIRS,OPP,MARKED,marked,sig,name,parse,xy,at,onEdge,inward,rules,init,toMove,plan,legal,legalMoves,info,pushLine,strength,replay,clone};
 }
 const SM=SiamEngine();
+/*REGLES-FIN*/
 
 // ===== Siam: the page's side of common/core.js =====
 const SM_I18N={fr:{
@@ -832,9 +834,9 @@ function histOf(v){GAME.replay(v,v.moves);const h={};for(const k of RK.sigs.slic
 // the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy
 // again: the core's second click (and its « a click elsewhere drops the move ») covers every move prepared; on the board, a
 // push tried is dropped by any other click without starting another move (see dropPush)
-const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Éléphants (seat 0) / Rhinocéros
-  size:5,codeTag:'SIAM1',i18n:SM_I18N,
-  rules:()=>({}),form:()=>({}),
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+const REGLES={id:'siam',v:1,
+  rules:()=>({}),
   replay:(r,m)=>replayKept(r,m,{init:()=>SM.init(),
     play(prev,mv){const st=deepCopy(prev),code=SM.legal(st,mv);if(code===null)return null;   // as SM.replay, move by move
       const s=st.turn,c=SM.toMove(st),inf=SM.info(code),occ=inf.t>=0&&!!st.p[inf.t]&&inf.kind!=='turn',res=SM.plan(st,code)();
@@ -842,7 +844,13 @@ const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Élépha
       const over=res.out&&res.out.t===SM.ROCK?{w:st.col.indexOf(res.winner),why:'w_rock'}:null;st.turn=1-st.turn;st.n=(st.n||0)+1;
       return {st,e,last:e,over};},
     sig:st=>SM.sig(st)}),
-  legal:(st,code)=>SM.legal(st,code),
+  legal:(st,code)=>SM.legal(st,code)};
+/*REGLES-FIN*/
+const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Éléphants (seat 0) / Rhinocéros
+  size:5,codeTag:'SIAM1',i18n:SM_I18N,
+  rules:REGLES.rules,form:()=>({}),
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
   board:smBoard,turnStatus:smTurnStatus,waitStatus:smWaitStatus,pendText,pendBtns,
   playerCard,logNode,logText,

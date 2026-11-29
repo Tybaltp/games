@@ -400,7 +400,7 @@ function aiSearch(p,o){o=o||{};const n=o.nodes;TELL=null;
  const r=think(p.toMove,n,o);TELL=null;return {move:{t:'m',i:r.move},score:r.score,depth:r.depth,nodes:r.nodes};}
 </script>
 <script src="common/ice.js?v=1"></script>
-<script src="common/core.js?v=114"></script>
+<script src="common/core.js?v=115"></script>
 <script src="common/codes.js?v=9"></script>
 <script>
 // ===== Pente on the shared code (common/core.js) =====
@@ -411,7 +411,9 @@ function aiSearch(p,o){o=o||{};const n=o.nodes;TELL=null;
 //   'B' / 'W'       take Black / take White (the second player after the opening, or the first after 2 more stones)
 //   'a<b>.<w>'      the second player adds 1 black and 1 white stone and leaves the colour choice to the first
 //   'm<i>'          a stone of the colour to move, once the colours are chosen
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const N=15,NN=N*N,LET="ABCDEFGHJKLMNOP",DIRS=[[1,0],[0,1],[1,1],[1,-1]],PWIN=10000000;
+/*REGLES-FIN*/
 const coord=i=>LET[i%N]+(N-((i/N)|0));
 // The ladder (v1, 16.11.2026, outils/aitools/res/pente/niveaux.md): from level 5 up each level beats the one below
 // by 70-76 %; levels 1 to 4 are wide steps (85-97 %) between random play and the first level that reads a move.
@@ -517,6 +519,7 @@ for(let n=6;n<=9;n++){const l=LINES(n);PE_I18N.fr['w_line'+n]=l.fr;PE_I18N.en['w
 const CN=c=>c===1?t('black'):c===2?t('white'):'';
 
 // ---------- rules ----------
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function capture(B,i,c){const o=3-c,x=i%N,y=(i/N)|0,cap=[];B[i]=c;
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x3=x+3*dx,y3=y+3*dy;if(x3<0||x3>=N||y3<0||y3>=N)continue;
   const s=dy*N+dx;if(B[i+s]===o&&B[i+2*s]===o&&B[i+3*s]===c){B[i+s]=0;B[i+2*s]=0;cap.push(i+s,i+2*s);}}
@@ -553,6 +556,7 @@ function applyMv(st,mv){const free=a=>a.every((i,k)=>i>=0&&!st.B[i]&&a.indexOf(i
   else if(st.B.every(v=>v))st.win={w:-1,why:'w_full'};
   else{st.toMove=3-c;st.turn=1-seat;}
   return true;}
+/*REGLES-FIN*/
 // SGF: Gomoku notation (GM[4], SZ[15]): a stone is B[xy] or W[xy], x the column and y the row from the top-left corner,
 // letters a-o. The Swap2 opening is its stones (B, W, B; then B, W if two more are added); the colour choice ('B' or 'W')
 // is a node of its own with the private property XS. PB is the player who ends up with Black.
@@ -576,10 +580,13 @@ const peSgf={gm:4,sz:N,
 // rules: none (a single rule set); replay() in core memoises and adds the result, replayKept keeps the positions
 // replayed (applyMv changes the position it is given: each move plays on a copy). The log keeps the move and its
 // colour (its text is written at display time, in the current language).
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
 function peReplay(rules,moves){return replayKept(rules,moves,{init:newSt,
   play(prev,code){const st=cloneSt(prev),p=st.turn,mv=dec(code),ph=st.phase;if(!mv||!applyMv(st,mv))return null;
     return {st,e:{p,mv,ph,c:mv.t==='m'?st.B[mv.i]:0,cap:st.lastCap.length/2},last:null,over:st.win||null};}});}
 const legalCode=(st,code)=>{const mv=dec(code);return mv&&applyMv(cloneSt(st),mv)?enc(mv):null;};
+const REGLES={id:'pente',v:1,rules:()=>({}),replay:peReplay,legal:(st,code)=>legalCode(st,code)};
+/*REGLES-FIN*/
 const stonesTxt=(s,cols)=>s.map((i,k)=>t('colw_'+cols[k])+' '+coord(i)).join(', ');
 function describe(mv){if(mv.t==='o')return t('d_open',{a:coord(mv.s[0]),b:coord(mv.s[1]),c:coord(mv.s[2])});
   if(mv.t==='a')return t('d_add',{a:coord(mv.s[0]),b:coord(mv.s[1])});
@@ -766,9 +773,9 @@ function fromOld(S){try{const f=S.first,o=f==='H'?'G':'H',L=S.log||[],op=L.filte
 const GAME={id:'pente',seatCol:s=>{const m=view?view.moves:[],c1=m[1]==='B'||m[1]==='W'?m[1]:/^a/.test(m[1]||'')&&(m[2]==='B'||m[2]==='W')?(m[2]==='B'?'W':'B'):null;   // Swap2: Noir / Blanc once chosen
     return c1?((s===1)===(c1==='B')?'black':'white'):null;},
   size:N,codeTag:'PENTE1',i18n:PE_I18N,
-  rules:()=>({}),form:()=>({}),
-  replay:peReplay,
-  legal:(st,code)=>legalCode(st,code),
+  rules:REGLES.rules,form:()=>({}),
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc,describe:mv=>describe(mv),newUi,preparing:prepared,cancel:cancelPrep,
   sgf:peSgf,
   board:peBoard,turnStatus:peTurnStatus,waitStatus:peWaitStatus,

@@ -170,10 +170,11 @@ html:root{--accX:max(var(--accMinX),calc(100vw - var(--accW) * .835))}
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/core.js?v=114"></script>
+<script src="common/core.js?v=115"></script>
 <script src="common/codes.js?v=9"></script>
 <script>
 // ===== Quarto: rules =====
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 // 16 pieces shared by both players, numbered 0..15; each bit is a trait: 1 dark, 2 tall (2D view: larger), 4 square, 8 hollow.
 // Advanced variant (sq): the nine 2×2 squares win too.
 // Cell i = row*4+col, row 0 at the top (rank 4), column 0 on the left (file a).
@@ -217,6 +218,7 @@ function QuartoEngine(){
 function whyKey(sq,all,none){return 'wq'+(sq?'s':'l')+all+'_'+none;}
 const E=QuartoEngine();
 const enc=E.enc;
+/*REGLES-FIN*/
 // View: '2d' (top view, tall pieces larger), 'iso' (3D isometric, the default) or 'persp' (3D with a slight vanishing
 // point), kept for all Quarto games on this device
 const QVIEWS=['2d','iso','persp'],qViewOf=v=>QVIEWS.includes(v)?v:'iso';
@@ -224,10 +226,15 @@ let qView=qViewOf(LS.get('quarto-view','iso'));
 const cellName=i=>'abcd'[i%4]+(4-((i/4)|0));
 function pieceName(p){const L=t('traits');return [L[p&1?1:0],L[p&4?3:2],L[p&8?5:4],L[p&2?7:6]].join(' ');}
 function txtOf(mv){const parts=[];if(mv.a>=0)parts.push(cellName(mv.a));if(mv.g>=0)parts.push(t('gives',{p:pieceName(mv.g)}));return parts.join(', ');}
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+// (the log keeps the move; its text, txtOf, is written at display time, in the current language)
 function qReplay(rules,moves){const sq=!!(rules&&rules.sq);
   return replayKept(rules,moves,{init:()=>E.init(),
     play(st,code){const mv=E.dec(code),res=mv&&E.play(st,mv,sq);if(!res)return null;
-      return {st:res.st,e:{p:st.turn,mv,txt:txtOf(mv)},last:{p:st.turn,mv,prev:st},over:res.over||null};}});}
+      return {st:res.st,e:{p:st.turn,mv},last:{p:st.turn,mv,prev:st},over:res.over||null};}});}
+const REGLES={id:'quarto',v:1,rules:g=>({sq:!!(g&&g.sq)}),replay:qReplay,
+  legal:(st,code,g)=>{const mv=E.dec(code);return mv&&E.play(st,mv,!!(g&&g.sq))?enc(mv):null;}};
+/*REGLES-FIN*/
 
 // ---------- strings ----------
 const Q_I18N={fr:{
@@ -632,9 +639,9 @@ function qEvalInfo(r){if(r.forced)return {k:'ai_forced'};if(!r.depth)return null
 // ---------- the interface with common/core.js ----------
 const GAME={id:'quarto',   // the end says why, « four pieces in a line, all dark » (decision of 15.11.2026)
   size:16,codeTag:'QUARTO1',i18n:Q_I18N,
-  rules:g=>({sq:!!(g&&g.sq)}),form:p=>({sq:$(p+'Sq').checked}),
-  replay:qReplay,
-  legal:(st,code,g)=>{const mv=E.dec(code);return mv&&E.play(st,mv,!!(g&&g.sq))?enc(mv):null;},
+  rules:REGLES.rules,form:p=>({sq:$(p+'Sq').checked}),
+  replay:REGLES.replay,
+  legal:REGLES.legal,logText:e=>txtOf(e.mv),
   enc,describe:mv=>richOfMv(mv),
   // SGF: the square played and the piece given, « b3 DSHT »; the piece in four letters, one per trait, always in this
   // order: L light / D dark, R round / S square, F full / H hollow, S small / T tall (the first move gives only, the
