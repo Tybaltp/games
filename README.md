@@ -1,6 +1,6 @@
 # Jeux
 
-Jeux de plateau à deux, joués de navigateur à navigateur : https://tybaltp.github.io/games/
+Jeux de plateau à deux, joués de navigateur à navigateur : https://waya.games (vitrine d'essai : https://beta.waya.games)
 
 Quatorze jeux : Arimaa, Ayu, Diagonal Blocks, Gygès, Pente, Ponte del Diavolo, Pylos, Quarto, Siam, Slither, Tintas, Tumbleweed, Volo, Zèrtz. Chaque jeu tient dans une seule page HTML, posée sur un socle commun. Le site est statique, sans compilation ni dépendance à installer : on modifie les fichiers, on les pousse, GitHub Pages publie.
 
