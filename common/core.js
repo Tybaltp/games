@@ -104,7 +104,7 @@ const I18C={fr:{
  sub:"pair à pair",create:"Créer une partie",nick:"Votre nom",firstIs:"Qui commence",rnd:"Aléatoire",me:"Moi",opp:"Mon adversaire",tc:"Temps principal",tc_none:"Sans pendule",tc_fmt:"{m} min + {s} s par coup",tc_inc:"+{s} s/coup",tc_min:"{m} min",tc_plus:"+{s} s",tc_inc_l:"Temps additionnel par coup",createBtn:"Créer la partie",
  join:"Rejoindre une partie avec un code",code:"Code de la partie",play:"Jouer",watch:"Observer",linkHint:"Avec un lien d'invitation, la page se connecte toute seule.",
  pickOpp:"Contre qui ?",back:"Retour",m_link:"Inviter par un lien",m_linkTxt:"Un adversaire sur un autre appareil, avec un lien ou un code.",m_ai:"Ordinateur",m_face:"Face à face",m_faceTxt:"Deux joueurs sur le même écran, avec pendule si vous voulez.",localBtn:"Démarrer la partie",
- invitedT:"Vous êtes invité à une partie",invitedTxt:"Choisissez le nom que verra votre adversaire, puis cliquez Jouer.",watchT:"Vous êtes invité à observer une partie",watchTxt:"Choisissez le nom que verront les joueurs, puis cliquez Observer, ou restez anonyme.",anon:"Anonyme",watchersT:"Observateurs ({n})",chat:"Discussion",chatN:"Discussion ({n})",chatPh:"Votre message",chatSend:"Envoyer",chatName:"Choisir un nom pour écrire",chatEmpty:"Aucun message.",chatW:"obs.",chatHintP:"Les messages des observateurs s'affichent à la fin de la partie.",chatHintW:"Les joueurs ne verront vos messages qu'à la fin de la partie.",voice:"Vocal",lg_join:"{n} a rejoint la partie.",lg_watch:"{n} a rejoint la partie en observateur.",lg_left:"{n} s'est déconnecté.",lg_back:"{n} est revenu.",lg_start:"La partie commence.",lg_rematch:"Revanche : la partie recommence, camps échangés.",lg_table:"Table {k} : {g}.",vAsk:"🎙 Proposer le vocal",vOut:"Vocal proposé à {n}…",vInvite:"{n} propose de parler à voix haute.",vConn:"Connexion du vocal…",vOn:"Vocal avec {n}",vMute:"Couper le micro",vUnmute:"Rétablir le micro",vVol:"Volume de la voix",vHang:"Raccrocher",vNo:"{n} a refusé le vocal.",vEnd:"Vocal terminé.",vMic:"Micro inaccessible : le vocal n'a pas démarré.",vFail:"Le vocal n'a pas pu se connecter (réseau).",
+ invitedT:"Vous êtes invité à une partie",invitedTxt:"Choisissez le nom que verra votre adversaire, puis cliquez Jouer.",watchT:"Vous êtes invité à observer une partie",watchTxt:"Choisissez le nom que verront les joueurs, puis cliquez Observer, ou restez anonyme.",anon:"Anonyme",watchersT:"Observateurs ({n})",chat:"Discussion",chatN:"Discussion ({n})",chatPh:"Votre message",chatSend:"Envoyer",chatName:"Choisir un nom pour écrire",chatEmpty:"Aucun message.",chatW:"obs.",chatHintP:"Les messages des observateurs s'affichent à la fin de la partie.",chatHintW:"Les joueurs ne verront vos messages qu'à la fin de la partie.",voice:"Vocal",lg_join:"{n} a rejoint la partie.",lg_watch:"{n} a rejoint la partie en observateur.",lg_left:"{n} s'est déconnecté.",lg_back:"{n} est revenu.",lg_start:"La partie commence.",lg_rematch:"Revanche : la partie recommence, camps échangés.",lg_table:"Table {k} : {g}.",vAsk:"🎙 Proposer le vocal",vOut:"Vocal proposé à {n}…",vInvite:"{n} propose de parler à voix haute.",vConn:"Connexion du vocal…",vOn:"Vocal avec {n}",vMute:"Couper le micro",vUnmute:"Rétablir le micro",vVol:"Volume de la voix",vHang:"Raccrocher",vNo:"{n} a refusé le vocal.",vEnd:"Vocal terminé.",vMic:"Micro inaccessible : le vocal n'a pas démarré.",vFail:"Le vocal n'a pas pu se connecter (réseau).",vRelay:"Vocal indisponible : la partie passe par un relais (réseau restreint).",vRelayNo:"Vocal impossible : la partie passe par un relais (réseau restreint).",vRelayEnd:"Vocal coupé : la liaison passe désormais par un relais (réseau restreint).",
  resumeBtn:"Reprendre",rs_title:"Parties en cours",rs_link:"Par lien",rs_move:"coup {n}",rs_del:"Supprimer",rs_delOk:"Confirmer",
  cancel:"Annuler",confirmMv:"Confirmer",
  start:"Départ",startBtn:"Démarrer la partie",pass:"Passer",resign:"Abandonner",resignNo:"Continuer",resignYes:"Confirmer l'abandon",
@@ -139,7 +139,7 @@ const I18C={fr:{
  sub:"peer to peer",create:"Create a game",nick:"Your name",firstIs:"Who starts",rnd:"Random",me:"Me",opp:"My opponent",tc:"Main time",tc_none:"No clock",tc_fmt:"{m} min + {s} s per move",tc_inc:"+{s} s/move",tc_min:"{m} min",tc_plus:"+{s} s",tc_inc_l:"Time added per move",createBtn:"Create game",
  join:"Join a game with a code",code:"Game code",play:"Play",watch:"Watch",linkHint:"With an invitation link, the page connects on its own.",
  pickOpp:"Against whom?",back:"Back",m_link:"Invite with a link",m_linkTxt:"An opponent on another device, with a link or a code.",m_ai:"Computer",m_face:"Face to face",m_faceTxt:"Two players on the same screen, with a clock if you like.",localBtn:"Start the game",
- invitedT:"You are invited to a game",invitedTxt:"Choose the name your opponent will see, then click Play.",watchT:"You are invited to watch a game",watchTxt:"Choose the name the players will see, then click Watch, or stay anonymous.",anon:"Anonymous",watchersT:"Spectators ({n})",chat:"Chat",chatN:"Chat ({n})",chatPh:"Your message",chatSend:"Send",chatName:"Choose a name to write",chatEmpty:"No messages yet.",chatW:"spect.",chatHintP:"Spectators' messages are shown once the game is over.",chatHintW:"The players will only see your messages once the game is over.",voice:"Voice",lg_join:"{n} joined the game.",lg_watch:"{n} joined as a spectator.",lg_left:"{n} disconnected.",lg_back:"{n} is back.",lg_start:"The game begins.",lg_rematch:"Rematch: a new game begins, sides swapped.",lg_table:"Table {k}: {g}.",vAsk:"🎙 Offer voice chat",vOut:"Voice chat offered to {n}…",vInvite:"{n} offers to talk out loud.",vConn:"Connecting voice…",vOn:"Voice with {n}",vMute:"Mute the mic",vUnmute:"Unmute the mic",vVol:"Voice volume",vHang:"Hang up",vNo:"{n} declined voice chat.",vEnd:"Voice chat ended.",vMic:"Microphone unavailable: voice chat did not start.",vFail:"Voice chat could not connect (network).",
+ invitedT:"You are invited to a game",invitedTxt:"Choose the name your opponent will see, then click Play.",watchT:"You are invited to watch a game",watchTxt:"Choose the name the players will see, then click Watch, or stay anonymous.",anon:"Anonymous",watchersT:"Spectators ({n})",chat:"Chat",chatN:"Chat ({n})",chatPh:"Your message",chatSend:"Send",chatName:"Choose a name to write",chatEmpty:"No messages yet.",chatW:"spect.",chatHintP:"Spectators' messages are shown once the game is over.",chatHintW:"The players will only see your messages once the game is over.",voice:"Voice",lg_join:"{n} joined the game.",lg_watch:"{n} joined as a spectator.",lg_left:"{n} disconnected.",lg_back:"{n} is back.",lg_start:"The game begins.",lg_rematch:"Rematch: a new game begins, sides swapped.",lg_table:"Table {k}: {g}.",vAsk:"🎙 Offer voice chat",vOut:"Voice chat offered to {n}…",vInvite:"{n} offers to talk out loud.",vConn:"Connecting voice…",vOn:"Voice with {n}",vMute:"Mute the mic",vUnmute:"Unmute the mic",vVol:"Voice volume",vHang:"Hang up",vNo:"{n} declined voice chat.",vEnd:"Voice chat ended.",vMic:"Microphone unavailable: voice chat did not start.",vFail:"Voice chat could not connect (network).",vRelay:"Voice chat unavailable: the game goes through a relay (restricted network).",vRelayNo:"Voice chat impossible: the game goes through a relay (restricted network).",vRelayEnd:"Voice chat cut: the link now goes through a relay (restricted network).",
  resumeBtn:"Resume",rs_title:"Games in progress",rs_link:"By link",rs_move:"move {n}",rs_del:"Delete",rs_delOk:"Confirm",
  cancel:"Cancel",confirmMv:"Confirm",
  start:"Start",startBtn:"Start the game",pass:"Pass",resign:"Resign",resignNo:"Keep playing",resignYes:"Confirm resignation",
@@ -174,7 +174,7 @@ const I18C={fr:{
  sub:"entre navegadores",create:"Crear una partida",nick:"Tu nombre",firstIs:"Quién empieza",rnd:"Al azar",me:"Yo",opp:"Mi adversario",tc:"Tiempo principal",tc_none:"Sin reloj",tc_fmt:"{m} min + {s} s por jugada",tc_inc:"+{s} s/jugada",tc_min:"{m} min",tc_plus:"+{s} s",tc_inc_l:"Tiempo añadido por jugada",createBtn:"Crear la partida",
  join:"Unirse a una partida con un código",code:"Código de la partida",play:"Jugar",watch:"Observar",linkHint:"Con un enlace de invitación, la página se conecta sola.",
  pickOpp:"¿Contra quién?",back:"Volver",m_link:"Invitar con un enlace",m_linkTxt:"Un adversario en otro dispositivo, con un enlace o un código.",m_ai:"Ordenador",m_face:"Cara a cara",m_faceTxt:"Dos jugadores en la misma pantalla, con reloj si quieres.",localBtn:"Empezar la partida",
- invitedT:"Te han invitado a una partida",invitedTxt:"Elige el nombre que verá tu adversario y pulsa Jugar.",watchT:"Te han invitado a observar una partida",watchTxt:"Elige el nombre que verán los jugadores y pulsa Observar, o quédate anónimo.",anon:"Anónimo",watchersT:"Espectadores ({n})",chat:"Chat",chatN:"Chat ({n})",chatPh:"Tu mensaje",chatSend:"Enviar",chatName:"Elige un nombre para escribir",chatEmpty:"Ningún mensaje.",chatW:"esp.",chatHintP:"Los mensajes de los espectadores se muestran al final de la partida.",chatHintW:"Los jugadores solo verán tus mensajes al final de la partida.",voice:"Voz",lg_join:"{n} se ha unido a la partida.",lg_watch:"{n} se ha unido como espectador.",lg_left:"{n} se ha desconectado.",lg_back:"{n} ha vuelto.",lg_start:"Empieza la partida.",lg_rematch:"Revancha: la partida vuelve a empezar, con los bandos cambiados.",lg_table:"Mesa {k}: {g}.",vAsk:"🎙 Proponer hablar por voz",vOut:"Voz propuesta a {n}…",vInvite:"{n} propone hablar por voz.",vConn:"Conectando la voz…",vOn:"Voz con {n}",vMute:"Silenciar el micro",vUnmute:"Activar el micro",vVol:"Volumen de la voz",vHang:"Colgar",vNo:"{n} ha rechazado la voz.",vEnd:"Voz terminada.",vMic:"Micrófono inaccesible: la voz no ha arrancado.",vFail:"La voz no ha podido conectarse (red).",
+ invitedT:"Te han invitado a una partida",invitedTxt:"Elige el nombre que verá tu adversario y pulsa Jugar.",watchT:"Te han invitado a observar una partida",watchTxt:"Elige el nombre que verán los jugadores y pulsa Observar, o quédate anónimo.",anon:"Anónimo",watchersT:"Espectadores ({n})",chat:"Chat",chatN:"Chat ({n})",chatPh:"Tu mensaje",chatSend:"Enviar",chatName:"Elige un nombre para escribir",chatEmpty:"Ningún mensaje.",chatW:"esp.",chatHintP:"Los mensajes de los espectadores se muestran al final de la partida.",chatHintW:"Los jugadores solo verán tus mensajes al final de la partida.",voice:"Voz",lg_join:"{n} se ha unido a la partida.",lg_watch:"{n} se ha unido como espectador.",lg_left:"{n} se ha desconectado.",lg_back:"{n} ha vuelto.",lg_start:"Empieza la partida.",lg_rematch:"Revancha: la partida vuelve a empezar, con los bandos cambiados.",lg_table:"Mesa {k}: {g}.",vAsk:"🎙 Proponer hablar por voz",vOut:"Voz propuesta a {n}…",vInvite:"{n} propone hablar por voz.",vConn:"Conectando la voz…",vOn:"Voz con {n}",vMute:"Silenciar el micro",vUnmute:"Activar el micro",vVol:"Volumen de la voz",vHang:"Colgar",vNo:"{n} ha rechazado la voz.",vEnd:"Voz terminada.",vMic:"Micrófono inaccesible: la voz no ha arrancado.",vFail:"La voz no ha podido conectarse (red).",vRelay:"Voz no disponible: la partida pasa por un relé (red restringida).",vRelayNo:"Voz imposible: la partida pasa por un relé (red restringida).",vRelayEnd:"Voz cortada: el enlace pasa ahora por un relé (red restringida).",
  resumeBtn:"Reanudar",rs_title:"Partidas en curso",rs_link:"Por enlace",rs_move:"jugada {n}",rs_del:"Borrar",rs_delOk:"Confirmar",
  cancel:"Cancelar",confirmMv:"Confirmar",
  start:"Salida",startBtn:"Empezar la partida",pass:"Pasar",resign:"Abandonar",resignNo:"Continuar",resignYes:"Confirmar el abandono",
@@ -336,25 +336,24 @@ function fitBtns(){const n=$('notice'),bx=n&&n.querySelector('.btns');if(!bx)ret
   n.classList.add('rows2');}
 
 function quiet(){barLast={txt:'',cls:'',btns:[]};const n=$('notice');if(n){n.className='notice';n.textContent='';}bandSync(true);}
-// The ICE servers, in one place for PeerJS and for the network test below: PeerJS's STUN; a TURN relay goes into ICE_TURN
-// (e.g. {urls:'turns:…:443',username,credential}). With ICE_TURN empty, PeerJS keeps its own config as before.
-// ?netblock in the address (the page, or the site's frame: /?pente&netblock): a blocked network, for trying (no candidate at all, the test fails, links never form)
-const ICE_TURN=[],ICE_STUN=[{urls:'stun:stun.l.google.com:19302'}],NETSIM=(()=>{try{return /[?&]netblock\b/.test(location.search+' '+top.location.search);}catch(e){return /[?&]netblock\b/.test(location.search);}})();
-const iceServers=()=>[...ICE_STUN,...ICE_TURN];
-function peerOpts(){return NETSIM?{debug:1,config:{iceServers:[],iceTransportPolicy:'relay'}}:ICE_TURN.length?{debug:1,config:{iceServers:iceServers()}}:{debug:1};}
+// The ICE servers (Google's STUN, Metered's relay) and the test switches ?netblock, ?relay: common/ice.js, one place for
+// the whole site (this page's table and voice, the coquille's link, Mochalunt's search)
+const ICE_OK=()=>typeof ICE!=='undefined';   // (a page or a test bench without common/ice.js: PeerJS's own config)
+function peerOpts(){return ICE_OK()?ICE.opts(1):{debug:1};}
 // The network test, when a game over the network begins (host, guest, spectator): a connection gathers its candidates
-// with the STUN server; none from outside (srflx, relay) within 3.5 s, nor a public address of its own: this network
-// lets no direct link out (a hotel, an office blocking UDP), and the page says so. It only warns: nothing waits for it.
+// with the STUN and relay servers; none from outside (srflx, or relay: the relay over TCP or TLS reaches the hotel that
+// blocks UDP) within 5 s, nor a public address of its own: this network lets nothing out, not even the relay, and the
+// page says so. It only warns: nothing waits for it.
 const NETW={st:''};   // '' not known, 'ok', 'bad'
 const ipPublic=a=>{a=String(a||'').toLowerCase();if(!a||a.endsWith('.local'))return false;
   if(a.includes(':'))return !/^(fe[89ab]|f[cd]|::1?$|::ffff:)/.test(a);
   const q=a.split('.').map(Number);if(q.length!==4||q.some(isNaN))return false;
   return !(q[0]===10||q[0]===127||q[0]===0||q[0]===169&&q[1]===254||q[0]===172&&q[1]>=16&&q[1]<32||q[0]===192&&q[1]===168||q[0]===100&&q[1]>=64&&q[1]<128);};
 function netProbe(){if(NETW.st==='ok'||NETW.run||typeof RTCPeerConnection==='undefined')return;let pc;
-  try{pc=new RTCPeerConnection({iceServers:NETSIM?[]:iceServers()});}catch(e){return;}
+  try{pc=new RTCPeerConnection(ICE_OK()?{iceServers:ICE.servers()}:{});}catch(e){return;}
   NETW.run=true;let done=false,pub=false;
   const end=ok=>{if(done)return;done=true;NETW.run=false;clearTimeout(to);try{pc.close();}catch(e){}const was=NETW.st;NETW.st=ok?'ok':'bad';if(was!==NETW.st)netShow();};
-  const to=setTimeout(()=>end(pub),3500);
+  const to=setTimeout(()=>end(pub),5000);
   pc.onicecandidate=e=>{const c=e.candidate;if(!c||!c.candidate){if(!c)end(pub);return;}
     const f=c.candidate.split(' '),i=f.indexOf('typ'),typ=c.type||(i>0?f[i+1]:'');
     if(typ&&typ!=='host')end(true);else if(ipPublic(c.address||f[4]))pub=true;};
@@ -620,8 +619,8 @@ let CH={seen:-1,key:''};
 // Voice chat, between the two players only (never the spectators): one proposes ({t:'voice',op:'ask'}), the other accepts
 // or declines; the microphone is asked only once accepted. The audio goes straight between the two pages (PeerJS media
 // call, the guest calls the host); the data link carries the offer, the answer and the hang-up. Mute: the track is
-// disabled; the voice's volume is its own <audio> element, apart from the game's sounds. No relay server (TURN): on some
-// networks the call cannot connect, said after 15 s.
+// disabled; the voice's volume is its own <audio> element, apart from the game's sounds. The call goes through the relay
+// (common/ice.js) when no direct way works; failing even that, said after 15 s.
 let V={st:'off',note:''};   // st: off | out (offered) | in (offered to me) | conn (accepted, connecting) | on; with: the other one at a table
 // At a shared analysis (decision of Thibault, 25.11.2026), a call between two of those there, players or spectators,
 // chosen in the card « Table d'analyse » (« Inviter au vocal », then a line): V.with is the other one's id (anMe()); one
@@ -660,7 +659,7 @@ function voiceCall(c){V.call=c;c.on('stream',rs=>{if(V.call!==c)return;clearTime
   c.on('close',()=>{if(V.call===c)voiceStop(t('vEnd'),false);});c.on('error',()=>{if(V.call===c)voiceStop(t('vFail'),true);});}
 function voiceIncoming(c){if(coqV()&&!V.with){try{c.close();}catch(e){}return;}const exp=V.with||role==='host'&&H.guestConn&&H.guestConn.peer;if(V.st!=='conn'||!V.stream||!exp||c.peer!==exp){try{c.close();}catch(e){}return;}
   c.answer(V.stream);voiceCall(c);}
-function voiceAsk(){if(coqV()){coqVoice('ask');return;}if(V.st!=='off'||!voiceNet())return;V={st:'out',note:''};voiceSend('ask');voiceUi();}
+function voiceAsk(){if(coqV()){if(!CV.relay)coqVoice('ask');return;}if(V.st!=='off'||!voiceNet()||RLY.on)return;V={st:'out',note:''};voiceSend('ask');voiceUi();}
 function voiceAnswer(yes){if(coqV()){coqVoice(yes?'yes':'no');return;}if(V.st!=='in')return;if(!yes){mVoiceSet(false);voiceSend('no');V={st:'off',note:''};voiceUi();return;}
   V.st='conn';voiceUi();voiceMic().then(st=>{if(!st)return;voiceSend('yes');
     if(V.with&&vCaller()){clearTimeout(V.to);V.to=setTimeout(()=>{if(V.st==='conn')voiceStop(t('vFail'),true);},15000);}   // a table's call: I call once the other one has its microphone (go)
@@ -669,6 +668,8 @@ function voiceOnMsg(op,from){if(coqV()&&!from){if(op==='ask'||op==='reask')voice
   // a table's call: from someone else than the one I am talking to: busy; a players' offer while I am in a table's call: busy
   if(from&&V.st!=='off'&&V.with!==from){if(op==='ask')voiceTo(from,'busy');return;}
   if(!from&&V.with){if(op==='ask')try{if(role==='host'&&H.guestConn)H.guestConn.send({t:'voice',op:'no'});else if(C.conn)C.conn.send({t:'voice',op:'no'});}catch(e){}return;}
+  if(!from&&RLY.on&&(op==='ask'||op==='reask')){voiceSend('relay');if(V.st==='out')V={st:'off',note:t('vRelayNo')};voiceUi();return;}   // through the relay: no voice
+  if(op==='relay'&&V.st==='out'){mVoiceSet(false);V={st:'off',note:t('vRelayNo')};voiceUi();return;}
   if(op==='ask'||op==='reask'){if(V.st==='out'&&role==='guest'&&!from)V={st:'off',note:''};   // both offered at once: the host's offer stands
     if(V.st!=='off')return;V={st:'in',note:'',with:from||undefined};if(op==='reask'&&mVoiceFresh()){voiceAnswer(true);return;}tone(520,.12,.05);voiceUi();}
   else if(op==='cancel'&&V.st==='in'){V={st:'off',note:''};voiceUi();}
@@ -677,12 +678,28 @@ function voiceOnMsg(op,from){if(coqV()&&!from){if(op==='ask'||op==='reask')voice
   else if(op==='yes'&&V.st==='out'){V.st='conn';voiceUi();voiceMic().then(st=>{if(!st)return;if(!vCaller())voiceSend('go');voiceConnect();},()=>voiceStop(t('vMic'),true));}
   else if(op==='go'&&V.st==='conn'&&V.stream)voiceConnect();
   else if(op==='bye'){if(V.st!=='off')voiceStop(t('vEnd'),false);mVoiceSet(false);}}
+// Never the voice through the relay (Metered's quota; decision of Thibault, 28.11.2026). The link to the other player
+// relayed (the pair its connection chose, from getStats, every 3 s): the offer button greyed, the reason in its tooltip;
+// an offer from the other side answered 'relay' (said there); an offer or a call being set up dropped. A call whose own
+// connection goes through the relay (a table's call too) is hung up. The link direct again: the button back.
+const RLY={on:false};
+function pcRelayed(pc){if(!pc||!pc.getStats)return Promise.resolve(false);
+  return pc.getStats().then(st=>{let p=null;st.forEach(s=>{if(s.type==='transport'&&s.selectedCandidatePairId)p=st.get(s.selectedCandidatePairId)||p;});
+    if(!p)st.forEach(s=>{if(s.type==='candidate-pair'&&s.nominated&&s.state==='succeeded')p=s;});if(!p)return false;
+    const l=st.get(p.localCandidateId),r=st.get(p.remoteCandidateId);return !!(l&&l.candidateType==='relay'||r&&r.candidateType==='relay');}).catch(()=>false);}
+const linkPc=()=>{const c=role==='host'?H.guestConn:role==='guest'?C.conn:null;return c&&c.open?c.peerConnection:null;};
+function relayWatch(){if(typeof RTCPeerConnection==='undefined')return;
+  const pc=linkPc();(pc?pcRelayed(pc):Promise.resolve(false)).then(on=>{if(on===RLY.on)return;RLY.on=on;
+    if(on&&!coqV()&&!V.with&&V.st!=='off'&&V.st!=='on'){if(V.st==='in')voiceSend('relay');voiceStop(t('vRelayEnd'),V.st!=='in');}else voiceUi();});
+  const vc=V.call&&V.call.peerConnection;if(vc&&!coqV())pcRelayed(vc).then(on=>{if(on&&V.call&&V.call.peerConnection===vc)voiceStop(t('vRelayEnd'),true);});}
+setInterval(relayWatch,3000);
 const voiceVol=()=>{const v=LS.get('games-voicevol',80);return typeof v==='number'?v:80;};
 function voiceMute(){if(coqV()){coqVoice('mute');return;}if(!V.stream)return;V.muted=!V.muted;V.stream.getAudioTracks().forEach(k=>{k.enabled=!V.muted;});voiceUi();}
 function voiceRender(){const tbl=seatN()<0&&anaNet(),b=$('voiceBox'),pl=coqV()?seatN()>=0&&(role==='host'||role==='guest')&&CV.ok:(seatN()>=0&&(role==='host'||role==='guest')||tbl&&(!!V.with||!!V.note))&&voiceOk();coqTell(pl);b.hidden=!pl;if(!pl)return;   // a spectator at a table: their call, or how the last one ended
   const o=vNm(),st=V.st,there=coqV()?CV.link:!!(view&&view.names[1-seatN()])&&(role==='guest'||!!view.guestOn);
   if(st==='off'&&V.note&&!there&&!tbl)V.note='';
-  $('voiceAsk').hidden=st!=='off'||tbl;$('voiceAsk').disabled=!there;
+  {const rl=coqV()?!!CV.relay:RLY.on,a=$('voiceAsk');a.hidden=st!=='off'||tbl;a.disabled=!there||rl;a.title=rl?t('vRelay'):'';
+    if(rl)a.setAttribute('aria-description',t('vRelay'));else a.removeAttribute('aria-description');}
   $('voiceTxt').hidden=!(st==='out'||st==='in'||st==='conn'||st==='on'||V.note);
   $('voiceTxt').textContent=st==='out'?t('vOut',{n:o}):st==='in'?t('vInvite',{n:o}):st==='conn'?t('vConn'):st==='on'?t('vOn',{n:o}):V.note;
   $('voiceCancel').hidden=st!=='out';$('voiceIn').hidden=st!=='in';
@@ -1656,12 +1673,12 @@ const coqV=()=>ENCOQ&&!anaNet();   // the players' voice goes through the coquil
 let coqK='';
 function coqTell(pl){if(!ENCOQ)return;const net=(role==='host'||role==='guest')&&seatN()>=0&&!anaNet()&&!!view,code=net?(role==='host'?H.code:C.code)||null:null,o=net?vNm():'';
   const k=[code,seatN(),o,!!pl].join('|');if(k===coqK)return;coqK=k;coqPost({t:'table',code,seat:seatN(),other:o,vbox:!!pl});}   // the seat: the same whoever hosts
-let CV={ok:false,link:false};   // the coquille's voice: possible here (a player), the link to the other player up
+let CV={ok:false,link:false,relay:false};   // the coquille's voice: possible here (a player), the link to the other player up, that link relayed (no voice)
 function coqPost(m){if(!ENCOQ)return;try{window.parent.postMessage({coq:1,...m},location.origin&&location.origin!=='null'?location.origin:'*');}catch(e){}}
 function coqVoice(op,v){coqPost({t:'voice',op,v});}
 if(ENCOQ)window.addEventListener('message',e=>{if(e.source!==window.parent||!e.data||e.data.coq!==2)return;const d=e.data;
-  if(d.t==='voice'){CV={ok:!!d.ok,link:!!d.link};const was=V.st;V={st:d.st||'off',note:d.note?t(d.note,{n:vNm()}):'',muted:!!d.muted,stream:d.mic?true:null};
-    if(was!==V.st||view)voiceUi();}
+  if(d.t==='voice'){const rw=!!CV.relay;CV={ok:!!d.ok,link:!!d.link,relay:!!d.relay};const was=V.st;V={st:d.st||'off',note:d.note?t(d.note,{n:vNm()}):'',muted:!!d.muted,stream:d.mic?true:null};
+    if(was!==V.st||view||rw!==CV.relay)voiceUi();}
   else if(d.t==='ring')tone(520,.12,.05);
   else if(d.t==='chat')mChatIn(d.x);});
 

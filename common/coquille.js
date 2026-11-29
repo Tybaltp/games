@@ -16,28 +16,28 @@
 // removes the note and lets the microphone go.
 const COQ=(()=>{
   const TX={fr:{vOut:"Vocal proposé à {n}…",vIn:"{n} propose le vocal.",vConn:"Connexion du vocal…",vOn:"Vocal avec {n}",vHang:"Raccrocher",vCancel:"Annuler",vYes:"Accepter",vNo2:"Refuser",
-      vMute:"Couper le micro",vUnmute:"Rétablir le micro",vNo:"{n} a refusé le vocal.",vEnd:"Vocal terminé.",vMic:"Micro inaccessible : le vocal n'a pas démarré.",vFail:"Le vocal n'a pas pu se connecter (réseau).",opp:"votre adversaire"},
+      vMute:"Couper le micro",vUnmute:"Rétablir le micro",vNo:"{n} a refusé le vocal.",vEnd:"Vocal terminé.",vMic:"Micro inaccessible : le vocal n'a pas démarré.",vFail:"Le vocal n'a pas pu se connecter (réseau).",vRelayNo:"Vocal impossible : la partie passe par un relais (réseau restreint).",vRelayEnd:"Vocal coupé : la liaison passe désormais par un relais (réseau restreint).",opp:"votre adversaire"},
     en:{vOut:"Voice chat offered to {n}…",vIn:"{n} offers voice chat.",vConn:"Connecting voice…",vOn:"Voice with {n}",vHang:"Hang up",vCancel:"Cancel",vYes:"Accept",vNo2:"Decline",
-      vMute:"Mute the mic",vUnmute:"Unmute the mic",vNo:"{n} declined voice chat.",vEnd:"Voice chat ended.",vMic:"Microphone unavailable: voice chat did not start.",vFail:"Voice chat could not connect (network).",opp:"your opponent"},
+      vMute:"Mute the mic",vUnmute:"Unmute the mic",vNo:"{n} declined voice chat.",vEnd:"Voice chat ended.",vMic:"Microphone unavailable: voice chat did not start.",vFail:"Voice chat could not connect (network).",vRelayNo:"Voice chat impossible: the game goes through a relay (restricted network).",vRelayEnd:"Voice chat cut: the link now goes through a relay (restricted network).",opp:"your opponent"},
     es:{vOut:"Voz propuesta a {n}…",vIn:"{n} propone hablar por voz.",vConn:"Conectando la voz…",vOn:"Voz con {n}",vHang:"Colgar",vCancel:"Cancelar",vYes:"Aceptar",vNo2:"Rechazar",
-      vMute:"Silenciar el micro",vUnmute:"Activar el micro",vNo:"{n} ha rechazado la voz.",vEnd:"Voz terminada.",vMic:"Micrófono inaccesible: la voz no ha arrancado.",vFail:"La voz no ha podido conectarse (red).",opp:"tu adversario"}};
+      vMute:"Silenciar el micro",vUnmute:"Activar el micro",vNo:"{n} ha rechazado la voz.",vEnd:"Voz terminada.",vMic:"Micrófono inaccesible: la voz no ha arrancado.",vFail:"La voz no ha podido conectarse (red).",vRelayNo:"Voz imposible: la partida pasa por un relé (red restringida).",vRelayEnd:"Voz cortada: el enlace pasa ahora por un relé (red restringida).",opp:"tu adversario"}};
   const get=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}};
   const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
   const lg=()=>{const l=get('games-lang','fr');return TX[l]?l:'fr';};
   const t=(k,p)=>{let s=TX[lg()][k]||TX.fr[k]||k;for(const x in p||{})s=s.split('{'+x+'}').join(p[x]);return s;};
   const ORG=location.origin&&location.origin!=='null'?location.origin:'*';
-  const L={peer:null,conn:null,pend:null,last:0,tries:0,o:null,out:[],got:[]};
+  const L={peer:null,conn:null,pend:null,last:0,tries:0,o:null,out:[],got:[],relay:false};
   let V={st:'off',note:''};
   const api={frame:()=>null,others:()=>t('opp'),onPill:null,t};
   const up=()=>!!(L.conn&&L.conn.open);
   const send=m=>{try{if(up())L.conn.send(m);}catch(e){}};
   // ---- the bridge to the page in the frame
   function toFrame(m){const f=api.frame(),w=f&&f.contentWindow;if(w)try{w.postMessage({coq:2,...m},ORG);}catch(e){}}
-  function push(){toFrame({t:'voice',st:V.st,note:V.note,muted:!!V.muted,mic:!!V.stream,link:up(),
+  function push(){toFrame({t:'voice',st:V.st,note:V.note,muted:!!V.muted,mic:!!V.stream,link:up(),relay:L.relay,
     ok:!!(L.o&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof Peer!=='undefined')});pill();}
   // ---- the link
   function linkStart(o){if(L.o&&L.o.me===o.me&&L.o.other===o.other)return;linkStop();if(typeof Peer==='undefined')return;L.o=o;open();push();}
-  function open(){const o=L.o;if(!o)return;const p=new Peer(o.me,{debug:0});L.peer=p;
+  function open(){const o=L.o;if(!o)return;const p=new Peer(o.me,typeof ICE!=='undefined'?ICE.opts(0):{debug:0});L.peer=p;
     p.on('open',()=>{L.tries=0;dial();});
     p.on('connection',c=>{if(c.peer!==o.other){try{c.close();}catch(e){}return;}adopt(c);});
     p.on('call',incoming);
@@ -65,7 +65,7 @@ const COQ=(()=>{
   function note(on){const o=L.o;if(!o||!o.rec)return;const r=get(o.rec,null)||{};if(on)r.svc={at:Date.now()};else if(r.svc)delete r.svc;else return;put(o.rec,r);}
   const fresh=()=>{const a=noted();return !!a&&Date.now()-a<15*60e3;};
   const caller=()=>!!(L.o&&L.o.dial);
-  function op(o,v){if(o==='ask'){if(V.st!=='off'||!up())return;V={st:'out',note:''};send({t:'voice',op:'ask'});push();}
+  function op(o,v){if(o==='ask'){if(V.st!=='off'||!up()||L.relay)return;V={st:'out',note:''};send({t:'voice',op:'ask'});push();}
     else if(o==='cancel'){if(V.st!=='out')return;send({t:'voice',op:'cancel'});V={st:'off',note:''};push();}
     else if(o==='yes'||o==='no')answer(o==='yes');
     else if(o==='hang'){stop('vEnd',true);note(false);}
@@ -78,6 +78,8 @@ const COQ=(()=>{
   function answer(yes){if(V.st!=='in')return;if(!yes){note(false);send({t:'voice',op:'no'});V={st:'off',note:''};push();return;}
     V.st='conn';push();mic().then(st=>{if(!st)return;send({t:'voice',op:'yes'});wait();push();},()=>stop('vMic',true));}   // then the call (or go)
   function onMsg(o){
+    if(L.relay&&(o==='ask'||o==='reask')){send({t:'voice',op:'relay'});if(V.st==='out')V={st:'off',note:'vRelayNo'};push();return;}   // through the relay: no voice
+    if(o==='relay'&&V.st==='out'){note(false);V={st:'off',note:'vRelayNo'};push();return;}
     if(o==='ask'||o==='reask'){if(V.st==='out'&&caller())V={st:'off',note:''};   // both offered at once: the listening side's offer stands
       if(V.st!=='off')return;V={st:'in',note:''};if(o==='reask'&&fresh()){answer(true);return;}toFrame({t:'ring'});push();}
     else if(o==='cancel'&&V.st==='in'){V={st:'off',note:''};push();}
@@ -98,6 +100,16 @@ const COQ=(()=>{
   // the link lost: an offer goes; a call goes on by itself (its own connection)
   function lost(){if(V.st==='out'||V.st==='in')V={st:'off',note:''};push();}
   function auto(){if(caller()&&V.st==='off'&&fresh()){V={st:'out',note:''};send({t:'voice',op:'reask'});push();}}
+  // Never the voice through the relay (Metered's quota; as common/core.js): this link relayed (the pair its connection
+  // chose, every 3 s), no offer (the page greys its button), an offer answered 'relay', one being set up dropped; a call
+  // whose own connection goes through the relay, hung up
+  function relayed(pc){if(!pc||!pc.getStats)return Promise.resolve(false);
+    return pc.getStats().then(st=>{let p=null;st.forEach(s=>{if(s.type==='transport'&&s.selectedCandidatePairId)p=st.get(s.selectedCandidatePairId)||p;});
+      if(!p)st.forEach(s=>{if(s.type==='candidate-pair'&&s.nominated&&s.state==='succeeded')p=s;});if(!p)return false;
+      const l=st.get(p.localCandidateId),r=st.get(p.remoteCandidateId);return !!(l&&l.candidateType==='relay'||r&&r.candidateType==='relay');}).catch(()=>false);}
+  setInterval(()=>{const pc=up()?L.conn.peerConnection:null;(pc?relayed(pc):Promise.resolve(false)).then(on=>{if(on===L.relay)return;L.relay=on;
+      if(on&&V.st!=='off'&&V.st!=='on'){if(V.st==='in')send({t:'voice',op:'relay'});stop('vRelayEnd',V.st!=='in');}else push();});
+    const vc=V.call&&V.call.peerConnection;if(vc)relayed(vc).then(on=>{if(on&&V.call&&V.call.peerConnection===vc)stop('vRelayEnd',true);});},3000);
   // ---- no game on screen: the call in a bar at the bottom of the window (its look: the page's .vpill)
   let bar=null,noteTo=null;
   function pill(){if(!document.body)return;if(!bar){bar=document.createElement('div');bar.className='vpill';bar.setAttribute('role','status');bar.hidden=true;
