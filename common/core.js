@@ -988,7 +988,8 @@ function srvView(){const v=SRV.vue,now=Date.now(),sn=now+SRV.ecart,on=SRV.st==='
   const g={size:GAME.size,...GAME.rules(v.regles||{}),tc:v.tc||null,first:'host',names:S.map(s=>s?s.nom||t('srv_noName'):''),moves:(v.coups||[]).slice(),ct:Array.isArray(v.ct)?v.ct.slice():null,
     clock,running:run,runSeat:run?h.marche:undefined,elapsed:run?Math.max(0,sn-h.depuis):0,result:v.fin?{winner:v.fin.w,reason:v.fin.why}:null,
     started:!!v.demarree,goIn:v.depart&&!v.demarree?Math.max(0,v.depart-sn):null,ready:(v.pret||[false,false]).slice(),held:(v.tient||[false,false]).slice(),myHold:v.monCoup||null,
-    rematch:v.revanche||null,draw:v.nulle||null,guestOn:on&&pres(0)&&pres(1),watchers:v.spectateurs?v.spectateurs.n:0,wnames:v.spectateurs?v.spectateurs.noms.slice():[],
+    rematch:v.revanche||null,draw:v.nulle||null,guestOn:on&&pres(0)&&pres(1),watchers:v.spectateurs?v.spectateurs.n:0,wnames:v.spectateurs?[...v.spectateurs.noms,...Array(Math.max(0,v.spectateurs.n-v.spectateurs.noms.length)).fill('')]:[],   // '' : without an account (« Anonyme »)
+    
     wcode:v.wcode||null,code:v.code||null,anOnly:!!v.anOnly,prive:!!v.prive,proprio:v.proprio||null,match:null,th:[null,null],ver:v.coups?v.coups.length:0,
     srv:{sieges:S,ajournee:v.ajournee||null,relance:v.relance,moi:v.moi},chat:srvChat(S),an:null};
   if(v.an){const a=v.an;g.an={tree:a.arbre,path:(a.chemin||[]).slice(),ctl:a.mainId==null?null:a.mainId,req:(a.demandes||[]).map(x=>x.id),ev:a.ev||null,own:a.proprio,
