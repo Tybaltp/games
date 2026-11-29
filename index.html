@@ -261,6 +261,7 @@ const mk=(tg,cls,txt,par)=>{const e=document.createElement(tg);if(cls)e.classNam
 const ago=t=>{const a=slAge((D.X?D.X.now():Date.now())-t,lang);return a?slTx('sl_since',{t:a},lang):slTx('sl_now',null,lang);};
 // the games kept on this device (common/core.js writes a summary at each save: waya-parties), the latest first
 function deviceGames(){let L=[];try{L=JSON.parse(localStorage.getItem('waya-parties'))||[];}catch(e){}return Array.isArray(L)?L.filter(x=>x&&!x.done&&x.page&&x.href).sort((a,b)=>b.at-a.at):[];}
+const low=s=>s?s.charAt(0).toLowerCase()+s.slice(1):'';   // « niveau 4 » in a sentence
 function lastAi(){let x=null;try{x=JSON.parse(localStorage.getItem('waya-dernier'));}catch(e){}return x&&x.page&&x.jeu?x:null;}
 // a line of a table (the salle's lists): waiting (Sit down) or in progress (Watch)
 function tableLine(ul,x,live){slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');if(live){b.append(x.joueurs.map(n=>n||slTx('sl_noName',null,lang)).join(' – '));}else b.append(x.createur||'');},
@@ -275,11 +276,11 @@ function draw(){if(!$e('pv'))return;const c=D.compte,s=D.salle,me=c&&c.nom,att=(
     sub:[slGame(x.jeu).n,slAge(Date.now()-x.a,lang)?slTx('sl_ago',{t:slAge(Date.now()-x.a,lang)},lang):slTx('sl_now',null,lang)],
     btns:[{label:slTx('sl_accept',null,lang),primary:true,on:()=>answer(x,'oui')},{label:slTx('sl_decline',null,lang),on:()=>answer(x,'non')}]});}
   // the parties to take up again: three at most, those whose opponent is online first (§ 11); the account's, then this device's
-  const R=mine.map(x=>({srv:x})).concat(dev.map(x=>({dev:x})));
+  const R=mine.map(x=>({srv:x,on:!!x.enLigne,at:x.maj||0})).concat(dev.map(x=>({dev:x,on:false,at:x.at||0}))).sort((a,b)=>(b.on-a.on)||(b.at-a.at));
   for(const r of R.slice(0,PVMAX)){if(r.srv){const x=r.srv,mo=x.jeu==='mochalunt';slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(x.adversaire?' · '+slTx('sl_vs',{n:x.adversaire},lang):'');},
       sub:[x.enLigne?mk('span','on',slTx('sl_online',null,lang)):null,x.phase==='attente'?slTx('sl_waiting',null,lang):x.ajournee?slTx('sl_adj',null,lang):mo?slTx('sl_mtable',{k:x.table,n:x.n},lang):slMoves(x.coups,lang),mo?'':slTc(x.tc,lang)],
       btns:[{label:slTx('sl_resume',null,lang),primary:true,href:slHref('mienne',x)}]});}
-    else{const x=r.dev;slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · '+(x.mode==='ai'?T('pvAi')+(x.lv?', '+x.lv:''):x.mode==='local'?T('pvFace'):x.opp?slTx('sl_vs',{n:x.opp},lang):''));},
+    else{const x=r.dev;slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · '+(x.mode==='ai'?T('pvAi')+(x.lv?', '+low(x.lv):''):x.mode==='local'?T('pvFace'):x.opp?slTx('sl_vs',{n:x.opp},lang):''));},
       sub:[T('pvDevice'),T('pvMove',{n:x.n}),new Intl.DateTimeFormat(lang==='fr'?'fr-FR':lang==='es'?'es-ES':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(x.at))],
       btns:[{label:slTx('sl_resume',null,lang),primary:true,href:x.page+'.html'+x.href}]});}}
   $e('pv').hidden=!ul.children.length;
@@ -287,7 +288,8 @@ function draw(){if(!$e('pv'))return;const c=D.compte,s=D.salle,me=c&&c.nom,att=(
   // the counters of the three choices
   const nj=$e('nJouer'),no=$e('nObs');nj.hidden=!att.length;nj.innerHTML=att.length===1?T('nTable1'):T('nTables',{n:att.length});no.hidden=!live.length;no.innerHTML=T('nLive',{n:live.length});
   // « Encore une ? » (the last game against the computer: the same game, at the same level) instead of the code, when there is one
-  const la=lastAi();$e('again').hidden=!la;if(la){const a=$e('againA');a.className='chip c-'+slCard(la.jeu);a.textContent=T('aiLine',{g:slGame(la.jeu).n,lv:la.lv||''});a.href=la.page+'.html#rejouer';}
+  // (a visitor: the line of the code; signed in: « Encore une ? » when there is a last game, the code staying in the sheet Jouer)
+  const la=lastAi();$e('again').hidden=!la||!c;$e('codeForm').hidden=!!la&&!!c;if(la){const a=$e('againA');a.className='chip c-'+slCard(la.jeu);a.textContent=T('aiLine',{g:slGame(la.jeu).n,lv:low(la.lv)});a.href=la.page+'.html#rejouer';}
   // En ce moment: waiting tables, then games in progress; three lines (two on a phone)
   const nl=$e('nowL');nl.textContent='';const N=att.map(x=>[x,false]).concat(live.map(x=>[x,true])).slice(0,3);for(const [x,l] of N)tableLine(nl,x,l);$e('now').hidden=!N.length;
   // the cards: their sentence, and what is going on there (above the sentence, never on the picture)
@@ -296,7 +298,7 @@ function draw(){if(!$e('pv'))return;const c=D.compte,s=D.salle,me=c&&c.nom,att=(
   $e('first').hidden=!!c;
   // the sheets
   const sw=$e('shWait');sw.textContent='';for(const x of att)tableLine(sw,x,false);$e('shWaitW').hidden=!att.length;$e('shNone').hidden=!SRVON||!!att.length;
-  $e('shAgainW').hidden=!la;const sa=$e('shAgain');sa.textContent='';if(la){const a=mk('a','c-'+slCard(la.jeu),null,sa);mk('span','',T('aiLine',{g:slGame(la.jeu).n,lv:la.lv||''}),a);a.href=la.page+'.html#rejouer';}
+  $e('shAgainW').hidden=!la;const sa=$e('shAgain');sa.textContent='';if(la){const a=mk('a','c-'+slCard(la.jeu),null,sa);mk('span','',T('aiLine',{g:slGame(la.jeu).n,lv:low(la.lv)}),a);a.href=la.page+'.html#rejouer';}
   for(const [id,h] of [['shAi','#ordi'],['shCreer2','#creer']]){const b=$e(id);if(b.children.length)continue;for(const g of GAMES){const a=mk('a','c-'+slCard(g.id),null,b);a.href=g.page+'.html'+h;const sp=mk('span','',null,a);
     if(g.id==='pdd'){sp.append('Ponte ');mk('em','','del',sp);sp.append(' Diavolo');}else sp.textContent=g.n;}}
   if(!SRVON){$e('vObs').hidden=true;$e('verbs').style.gridTemplateColumns='1.2fr 1fr';}}
