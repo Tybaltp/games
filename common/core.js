@@ -134,7 +134,7 @@ const I18C={fr:{
  an_owner:"propriétaire",an_ctlTag:"a le contrôle",an_reqTag:"demande le contrôle",an_youTag:"vous",
  an_invite:"Inviter à analyser",an_open:"Ouvrir la table d'analyse",an_openTxt:"Ceux à qui vous donnez le lien rejoignent cette analyse et la suivent en direct ; vous en gardez le contrôle et pouvez le leur donner. La table vit dans votre navigateur : elle se ferme si vous la quittez.",
  lg_ctl:"{n} a le contrôle du plateau.",lg_ctlA:"Un observateur anonyme a le contrôle du plateau.",lg_ctlNone:"Personne n'a plus le contrôle du plateau.",
- an_vInv:"🎙 Inviter au vocal",an_vPick:"Choisissez la personne à inviter :",an_vCall:"Inviter",an_vCallTo:"Inviter {n} au vocal",an_busy:"en appel",an_vBusy:"{n} est déjà en appel."
+ an_vInv:"🎙 Inviter au vocal",an_vPick:"Choisissez la personne à inviter :",an_vCall:"Inviter",an_vCallTo:"Inviter {n} au vocal",an_busy:"en appel",an_vBusy:"{n} est déjà en appel.",vNoAns:"{n} n'a pas répondu.",vRule:"Vocal coupé : la partie recommence, seuls les joueurs se parlent.",vGone:"{n} a quitté la table : le vocal n'a pas démarré."
 },en:{
  ht_title:"How to play",ht_skip:"Skip",ht_done:"Let's play",ht_never:"Don't show again",ht_prev:"Previous",ht_next:"Next",
  fullscreen:"Full screen (tap again to leave it)", computer:"The computer",level:"Level",lv_n:"Level {n}",lv_rand:"Level {n}, at random",lv_top:"Level {n}, the strongest",lv_one:"level {a}",lv_two:"levels {a} and {b}",lv_run:"levels {a} to {b}",lv_and:" and ",lv_grp:"{l}: {d}",lv_sep:"; ",lvd_rand:"at random",lv_rg:"{a} to {b}",lv_cnt:"{n} levels, from 0 to {m}.",eng_line:"Engine: {e}",undo:"Undo last move",undoS:"Undo",hintPlayS:"Play",hint:"Hint",hintPlay:"Play this move",dismiss:"Dismiss",reset:"Reset",pend_mv:"Move: {m}",pend_again:"Click again to play this move.",pend_againT:"Tap again to play this move.",st_yourTurn:"Your move.",st_turn:"{n} to move.",hint_move:"Hint: {m}",st_aiThinking:"The computer is thinking…",hintBusy:"Looking for a hint…",aiSlow:"Slow device for this level: this may take a while.",hintSlow:"Slow device for this search: it may take a while.",playNow:"Play now",hintNow:"Show now",ai_eq:"Computer: balanced position (depth {d}).",ai_better:"Computer: thinks it is better (depth {d}).",ai_much:"Computer: thinks it is clearly better (depth {d}).",ai_worse:"Computer: thinks it is worse (depth {d}).",ai_muchWorse:"Computer: thinks it is clearly worse (depth {d}).",ai_win:"Computer: sees a forced win.",ai_lost:"Computer: knows it is lost.",ai_forced:"Computer: forced move.",leaveQ:"A game is in progress. Leave it?",st_waitHost:"Move sent, waiting for the table…",nav_first:"Start of the game (Home, or Shift + ←)",nav_prev:"Previous move (←)",nav_next:"Next move (→)",nav_last:"End of the line (End, or Shift + →)",nav_brP:"Previous branching (↑)",nav_brN:"Next branching (↓)",nav_altU:"Previous variation of this move (Shift + ↑)",nav_altD:"Next variation of this move (Shift + ↓)",altN:"{n} variations of this move",opts:"Options",nav_pos:"Move {k} / {n}",home:"Home",sepN:" — ",report:"Report a problem",rp_subj:"{g}: problem",rp_body:"Describe the problem here:",rp_info:"Details added by the page",rp_mode:"Mode",rp_moves:"Moves",rp_long:"list too long for an email; export the game as SGF and attach the file",rp_none:"no game open",turnPhone:"Turn your phone upright to play.",rematch:"Rematch",accept:"Accept",decline:"Decline",rm_ask:"{n} offers a new game, sides swapped.",rm_wait:"Waiting for {n}'s answer.",close:"Close",rm_no:"{n} declined.",rm_away:"{n} is no longer connected.",
@@ -169,7 +169,7 @@ const I18C={fr:{
  an_owner:"owner",an_ctlTag:"has control",an_reqTag:"asks for control",an_youTag:"you",
  an_invite:"Invite to analyse",an_open:"Open the analysis table",an_openTxt:"Those you give the link to join this analysis and follow it live; you keep control and can give it to them. The table lives in your browser: it closes if you leave it.",
  lg_ctl:"{n} has control of the board.",lg_ctlA:"An anonymous spectator has control of the board.",lg_ctlNone:"Nobody has control of the board any more.",
- an_vInv:"🎙 Invite to voice chat",an_vPick:"Choose who to invite:",an_vCall:"Invite",an_vCallTo:"Invite {n} to voice chat",an_busy:"in a call",an_vBusy:"{n} is already in a call."
+ an_vInv:"🎙 Invite to voice chat",an_vPick:"Choose who to invite:",an_vCall:"Invite",an_vCallTo:"Invite {n} to voice chat",an_busy:"in a call",an_vBusy:"{n} is already in a call.",vNoAns:"{n} did not answer.",vRule:"Voice chat cut: the game starts again, only the players talk.",vGone:"{n} left the table: voice chat did not start."
 },es:{
  ht_title:"Cómo jugar",ht_skip:"Saltar",ht_done:"¡A jugar!",ht_never:"No volver a mostrar",ht_prev:"Anterior",ht_next:"Siguiente",
  fullscreen:"Pantalla completa (toca de nuevo para salir)", computer:"El ordenador",level:"Nivel",lv_n:"Nivel {n}",lv_rand:"Nivel {n}, al azar",lv_top:"Nivel {n}, el más fuerte",lv_one:"nivel {a}",lv_two:"niveles {a} y {b}",lv_run:"niveles {a} a {b}",lv_and:" y ",lv_grp:"{l}: {d}",lv_sep:"; ",lvd_rand:"al azar",lv_rg:"de {a} a {b}",lv_cnt:"{n} niveles, de 0 a {m}.",eng_line:"Motor: {e}",undo:"Deshacer la última jugada",undoS:"Deshacer",hintPlayS:"Jugar",hint:"Sugerencia",hintPlay:"Jugar esta jugada",dismiss:"Ignorar",reset:"Reiniciar",pend_mv:"Jugada: {m}",pend_again:"Haz clic de nuevo para hacer esta jugada.",pend_againT:"Toca de nuevo para hacer esta jugada.",st_yourTurn:"Te toca jugar.",st_turn:"Le toca a {n}.",hint_move:"Sugerencia: {m}",st_aiThinking:"El ordenador está pensando…",hintBusy:"Buscando una sugerencia…",aiSlow:"Dispositivo lento para este nivel: el cálculo puede tardar.",hintSlow:"Dispositivo lento para esta búsqueda: puede tardar.",playNow:"Jugar ahora",hintNow:"Mostrar ahora",ai_eq:"Ordenador: posición equilibrada (profundidad {d}).",ai_better:"Ordenador: se cree mejor (profundidad {d}).",ai_much:"Ordenador: se cree claramente mejor (profundidad {d}).",ai_worse:"Ordenador: se cree peor (profundidad {d}).",ai_muchWorse:"Ordenador: se cree claramente peor (profundidad {d}).",ai_win:"Ordenador: ve una victoria forzada.",ai_lost:"Ordenador: se sabe perdido.",ai_forced:"Ordenador: jugada forzada.",leaveQ:"Hay una partida en curso. ¿Salir de ella?",st_waitHost:"Jugada enviada, esperando a la mesa…",nav_first:"Inicio de la partida (Inicio, o Mayús + ←)",nav_prev:"Jugada anterior (←)",nav_next:"Jugada siguiente (→)",nav_last:"Fin de la línea (Fin, o Mayús + →)",nav_brP:"Bifurcación anterior (↑)",nav_brN:"Bifurcación siguiente (↓)",nav_altU:"Variante anterior de esta jugada (Mayús + ↑)",nav_altD:"Variante siguiente de esta jugada (Mayús + ↓)",altN:"{n} variantes de esta jugada",opts:"Opciones",nav_pos:"Jugada {k} / {n}",home:"Inicio",sepN:" — ",report:"Informar de un fallo",rp_subj:"{g}: fallo",rp_body:"Describe el fallo aquí:",rp_info:"Datos añadidos por la página",rp_mode:"Modo",rp_moves:"Jugadas",rp_long:"lista demasiado larga para un correo; exporta la partida en SGF y adjunta el archivo",rp_none:"ninguna partida abierta",turnPhone:"Pon el teléfono en vertical para jugar.",rematch:"Revancha",accept:"Aceptar",decline:"Rechazar",rm_ask:"{n} propone una nueva partida, con los bandos cambiados.",rm_wait:"Esperando la respuesta de {n}.",close:"Cerrar",rm_no:"{n} ha rechazado.",rm_away:"{n} ya no está conectado.",
@@ -204,7 +204,7 @@ const I18C={fr:{
  an_owner:"propietario",an_ctlTag:"tiene el control",an_reqTag:"pide el control",an_youTag:"tú",
  an_invite:"Invitar a analizar",an_open:"Abrir la mesa de análisis",an_openTxt:"Quienes reciban el enlace se unen a este análisis y lo siguen en directo; tú conservas el control y puedes dárselo. La mesa vive en tu navegador: se cierra si la abandonas.",
  lg_ctl:"{n} tiene el control del tablero.",lg_ctlA:"Un observador anónimo tiene el control del tablero.",lg_ctlNone:"Ya nadie tiene el control del tablero.",
- an_vInv:"🎙 Invitar al chat de voz",an_vPick:"Elige a quién invitar:",an_vCall:"Invitar",an_vCallTo:"Invitar a {n} al chat de voz",an_busy:"en llamada",an_vBusy:"{n} ya está en una llamada."
+ an_vInv:"🎙 Invitar al chat de voz",an_vPick:"Elige a quién invitar:",an_vCall:"Invitar",an_vCallTo:"Invitar a {n} al chat de voz",an_busy:"en llamada",an_vBusy:"{n} ya está en una llamada.",vNoAns:"{n} no ha respondido.",vRule:"Voz cortada: la partida vuelve a empezar, solo hablan los jugadores.",vGone:"{n} ha dejado la mesa: la voz no ha arrancado."
 }};
 // the texts of the game server's tables and of the account (the shared ones above take them in)
 Object.assign(I18C.fr,{srv_conn:"Connexion au serveur de parties…",srv_down:"Serveur de parties indisponible. Nouvel essai en cours…",srv_back:"Le serveur de parties répond de nouveau.",srv_ai:"Jouer contre l'ordinateur",
@@ -705,10 +705,10 @@ let V={st:'off',note:''};   // st: off | out (offered) | in (offered to me) | co
 // host ({t:'voice',op,to} from a page, {t:'voice',op,from} to it), which answers itself when it is the one called; the
 // audio goes straight between the two pages, the caller being the one that is not the host (of two others, the smaller
 // id). Between the two players of a game, and at a table by « Proposer le vocal », the call is the one above, unchanged.
-const vNm=()=>V.with?anName(anA(),V.with):(view&&view.names[1-seatN()])||t(seatN()===0?'p2':'p1');
+const vNm=()=>V.nom?V.nom:V.with?anName(anA(),V.with):(view&&view.names[1-seatN()])||t(seatN()===0?'p2':'p1');
 const vCaller=()=>!V.with?role==='guest':role==='host'?false:V.with===(anA()||{}).own||anMe()<V.with;
 const vPeer=()=>V.with||C.host;
-const voiceOk=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof Peer!=='undefined'&&!srvT();   // a server table: no voice yet (step 7)
+const voiceOk=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof Peer!=='undefined'&&(!srvT()||!!SRV.vocal);   // a server table: if that server ties calls (step 7)
 const voiceNet=()=>(role==='host'&&!!H.guestConn&&H.guestConn.open)||(role==='guest'&&!!C.conn&&C.conn.open);
 function voiceSend(op){if(V.with){voiceTo(V.with,op);return;}try{if(role==='host'&&H.guestConn)H.guestConn.send({t:'voice',op});else if(role==='guest'&&C.conn)C.conn.send({t:'voice',op});}catch(e){}}
 // a table's call: to the other one, through the host
@@ -718,9 +718,9 @@ function voiceRelay(conn,d){const g=H.game;if(!g||!g.an||typeof d.to!=='string')
   for(const c of H.conns)if(c.open&&c.peer===d.to){try{c.send({t:'voice',op:d.op,from:conn.peer});}catch(e){}break;}}
 // at a table: tell the host whether I am in a call (or offering one), for the « busy » mark
 function voiceBusy(){if(!anaNet()||!anA())return;const on=V.st!=='off';if(on!==!!AN.busy){AN.busy=on;anSend({op:'busy',on});}}
-function voiceInvite(id){if(V.st!=='off'||!anaNet()||!id||id===anMe())return;AN.pick=false;V={st:'out',note:'',with:id};voiceTo(id,'ask');voiceUi();}
+function voiceInvite(id){if(srvT()){AN.pick=false;svAsk(id);return;}if(V.st!=='off'||!anaNet()||!id||id===anMe())return;AN.pick=false;V={st:'out',note:'',with:id};voiceTo(id,'ask');voiceUi();}
 function voiceUi(){voiceBusy();if(view&&!$('game').hidden)renderGame();}
-function voiceStop(note,tell){if(coqV())return;const v=V;if(v.st==='on')mVoiceSet(true);if(tell&&v.st!=='off')voiceSend('bye');clearTimeout(v.to);
+function voiceStop(note,tell){if(coqV())return;if(V.srv){svStop(note,tell);return;}const v=V;if(v.st==='on')mVoiceSet(true);if(tell&&v.st!=='off')voiceSend('bye');clearTimeout(v.to);
   try{v.call&&v.call.close();}catch(e){}try{v.stream&&v.stream.getTracks().forEach(k=>k.stop());}catch(e){}
   if(v.audio){try{v.audio.srcObject=null;v.audio.remove();}catch(e){}}
   V={st:'off',note:note||''};voiceUi();}
@@ -736,8 +736,8 @@ function voiceCall(c){V.call=c;c.on('stream',rs=>{if(V.call!==c)return;clearTime
   c.on('close',()=>{if(V.call===c)voiceStop(t('vEnd'),false);});c.on('error',()=>{if(V.call===c)voiceStop(t('vFail'),true);});}
 function voiceIncoming(c){if(coqV()&&!V.with){try{c.close();}catch(e){}return;}const exp=V.with||role==='host'&&H.guestConn&&H.guestConn.peer;if(V.st!=='conn'||!V.stream||!exp||c.peer!==exp){try{c.close();}catch(e){}return;}
   c.answer(V.stream);voiceCall(c);}
-function voiceAsk(){if(coqV()){if(!CV.relay)coqVoice('ask');return;}if(V.st!=='off'||!voiceNet()||RLY.on)return;V={st:'out',note:''};voiceSend('ask');voiceUi();}
-function voiceAnswer(yes){if(coqV()){coqVoice(yes?'yes':'no');return;}if(V.st!=='in')return;if(!yes){mVoiceSet(false);voiceSend('no');V={st:'off',note:''};voiceUi();return;}
+function voiceAsk(){if(srvT()){svAsk();return;}if(coqV()){if(!CV.relay)coqVoice('ask');return;}if(V.st!=='off'||!voiceNet()||RLY.on)return;V={st:'out',note:''};voiceSend('ask');voiceUi();}
+function voiceAnswer(yes){if(V.srv){svAnswer(yes);return;}if(coqV()){coqVoice(yes?'yes':'no');return;}if(V.st!=='in')return;if(!yes){mVoiceSet(false);voiceSend('no');V={st:'off',note:''};voiceUi();return;}
   V.st='conn';voiceUi();voiceMic().then(st=>{if(!st)return;voiceSend('yes');
     if(V.with&&vCaller()){clearTimeout(V.to);V.to=setTimeout(()=>{if(V.st==='conn')voiceStop(t('vFail'),true);},15000);}   // a table's call: I call once the other one has its microphone (go)
     else voiceConnect();},()=>voiceStop(t('vMic'),true));}
@@ -768,14 +768,59 @@ const linkPc=()=>{const c=role==='host'?H.guestConn:role==='guest'?C.conn:null;r
 function relayWatch(){if(typeof RTCPeerConnection==='undefined')return;
   const pc=linkPc();(pc?pcRelayed(pc):Promise.resolve(false)).then(on=>{if(on===RLY.on)return;RLY.on=on;
     if(on&&!coqV()&&!V.with&&V.st!=='off'&&V.st!=='on'){if(V.st==='in')voiceSend('relay');voiceStop(t('vRelayEnd'),V.st!=='in');}else voiceUi();});
-  const vc=V.call&&V.call.peerConnection;if(vc&&!coqV())pcRelayed(vc).then(on=>{if(on&&V.call&&V.call.peerConnection===vc)voiceStop(t('vRelayEnd'),true);});}
+  const vc=V.call&&V.call.peerConnection;if(vc&&V.srv){const v=V;pcRelayed(vc).then(on=>{if(V===v&&v.st==='on'&&on!==v.rl){v.rl=on;srvRaw({t:'vocal',op:'etat',id:v.sid,relais:on});}});}
+  else if(vc&&!coqV())pcRelayed(vc).then(on=>{if(on&&V.call&&V.call.peerConnection===vc)voiceStop(t('vRelayEnd'),true);});}
 setInterval(relayWatch,3000);
+// ---------- Voice at a server table (step 7; ~/Jeux/serveur/PROTOCOLE.md § 2 ter) ----------
+// The offer, the answer and the hang-up go through the server ({t:'vocal', op}); the call accepted, the server gives
+// both pages a « go »: two PeerJS names for our rendez-vous (rdv), its address, and the STUN and relay servers
+// (coturn on turn.waya.games, credentials of 12 h). The audio then goes straight between the two browsers, through
+// our relay only when nothing else works (allowed here: the Metered rule « never through the relay » stays for the
+// links by PeerJS of before). Both take their microphone at « go »; the caller places the call (again until 15 s,
+// the other one perhaps not yet at the rendez-vous), the other answers once it has its own. In the site's coquille,
+// the call itself is the coquille's (COQ.srvCall: it goes on from page to page); this page then shows its state (V.coq).
+// V for such a call: srv, sid (the server's id), with (the other's account id, at an analysis), nom (their name).
+function svAsk(a){if(V.st!=='off'||SRV.st!=='on')return;const v={st:'out',note:'',srv:1,with:a,nom:a?anName(anA(),a):((view&&view.names[1-seatN()])||'')};V=v;voiceUi();
+  srvTab({t:'vocal',op:'ask',a}).then(r=>{if(r.t==='ok'&&(V!==v||v.st!=='out')){srvRaw({t:'vocal',op:'cancel',id:r.id});return;}if(V!==v)return;   // cancelled before the answer
+    if(r.t==='ok'){v.sid=r.id;if(r.nom)v.nom=r.nom;voiceUi();return;}
+    V={st:'off',note:r.erreur==='occupe'?t('an_vBusy',{n:vNm()}):r.erreur==='reseau'||r.erreur==='delai'?t('vFail'):srvErrTxt(r.erreur,r)};voiceUi();});}
+function svCancel(){const v=V;if(!v.srv||v.st!=='out')return;if(v.sid)srvRaw({t:'vocal',op:'cancel',id:v.sid});V={st:'off',note:''};voiceUi();}
+function svAnswer(yes){const v=V;if(!v.srv||v.st!=='in')return;srvRaw({t:'vocal',op:yes?'yes':'no',id:v.sid});
+  if(!yes){V={st:'off',note:''};voiceUi();return;}v.st='conn';v.to=setTimeout(()=>{if(V===v&&v.st==='conn'&&!v.g)svStop(t('vFail'),true);},15000);voiceUi();}
+function svOn(d){const v=V,mine=v.srv&&v.sid===d.id;
+  if(d.op==='ask'){if(v.st!=='off'){srvRaw({t:'vocal',op:'occupe',id:d.id});return;}   // already in a call (or offering one)
+    if(!srvT()||!d.de)return;V={st:'in',note:'',srv:1,sid:d.id,with:d.de.id,nom:d.de.nom};tone(520,.12,.05);voiceUi();return;}
+  if(!mine)return;
+  if(d.op==='cancel'){if(v.st==='in'||v.st==='out'){V={st:'off',note:v.st==='out'?t(d.raison==='absent'?'vGone':d.raison==='regle'?'vRule':'vNoAns',{n:vNm()}):''};voiceUi();}else if(v.st==='conn'&&!v.g)svStop(t('vGone',{n:vNm()}),false);}
+  else if(d.op==='no'&&v.st==='out'){V={st:'off',note:t('vNo',{n:vNm()})};voiceUi();}
+  else if(d.op==='occupe'&&v.st==='out'){V={st:'off',note:t('an_vBusy',{n:vNm()})};voiceUi();}
+  else if(d.op==='go'&&(v.st==='out'||v.st==='conn')&&!v.g)svGo(d);
+  else if(d.op==='bye')svStop(t(d.raison==='regle'?'vRule':'vEnd'),false);}
+const svPeerOpts=g=>{let u;try{u=new URL(g.rdv);}catch(e){return null;}const sec=u.protocol==='https:';
+  return {debug:0,host:u.hostname,port:Number(u.port)||(sec?443:80),path:u.pathname,secure:sec,key:'peerjs',config:{iceServers:g.ice||[],...(typeof ICE!=='undefined'&&ICE.relay?{iceTransportPolicy:'relay'}:{})}};};   // ?relay: through our relay only (testing)
+function svGo(g){const v=V;v.g=g;v.st='conn';if(g.avec&&g.avec.nom)v.nom=g.avec.nom;clearTimeout(v.to);
+  if(COQKIND==='site'){v.coq=1;coqPost({t:'srvcall',g,nom:v.nom});voiceUi();return;}   // the coquille keeps the call from page to page
+  v.to=setTimeout(()=>{if(V===v&&v.st==='conn')svStop(t('vFail'),true);},20000);voiceUi();
+  const o=svPeerOpts(g);if(!o){svStop(t('vFail'),true);return;}
+  let p;try{p=new Peer(g.moi,o);}catch(e){svStop(t('vFail'),true);return;}v.peer=p;
+  p.on('open',()=>{if(V===v){v.open=true;svDial(v);}});
+  p.on('call',c=>{if(V!==v||c.peer!==g.lui||v.call){try{c.close();}catch(e){}return;}v.pend=c;svAnswerCall(v);});
+  p.on('error',e=>{if(V!==v)return;if(e&&e.type==='peer-unavailable'){v.call=null;setTimeout(()=>svDial(v),1500);return;}   // the other not yet at the rendez-vous
+    if(v.st==='conn'&&e&&/^(network|server-error|socket-error|socket-closed|unavailable-id|ssl-unavailable|browser-incompatible)$/.test(e.type))svStop(t('vFail'),true);});
+  voiceMic().then(st=>{if(!st||V!==v)return;svDial(v);svAnswerCall(v);},()=>{if(V===v)svStop(t('vMic'),true);});}
+function svDial(v){if(V!==v||v.st!=='conn'||!v.g||!v.g.appelle||!v.open||!v.stream||v.call)return;try{voiceCall(v.peer.call(v.g.lui,v.stream));}catch(e){}}
+function svAnswerCall(v){if(V!==v||!v.pend||!v.stream)return;const c=v.pend;v.pend=null;c.answer(v.stream);voiceCall(c);}
+function svStop(note,tell){const v=V;if(!v.srv)return;if(tell&&v.sid&&v.st!=='off')srvRaw({t:'vocal',op:v.st==='out'?'cancel':v.st==='in'?'no':'bye',id:v.sid});
+  if(v.coq&&v.st!=='off')coqVoice('hang');clearTimeout(v.to);
+  try{v.call&&v.call.close();}catch(e){}try{v.pend&&v.pend.close();}catch(e){}try{v.stream&&v.stream.getTracks&&v.stream.getTracks().forEach(k=>k.stop());}catch(e){}
+  try{v.peer&&v.peer.destroy();}catch(e){}if(v.audio){try{v.audio.srcObject=null;v.audio.remove();}catch(e){}}
+  V={st:'off',note:note||''};voiceUi();}
 const voiceVol=()=>{const v=LS.get('games-voicevol',80);return typeof v==='number'?v:80;};
-function voiceMute(){if(coqV()){coqVoice('mute');return;}if(!V.stream)return;V.muted=!V.muted;V.stream.getAudioTracks().forEach(k=>{k.enabled=!V.muted;});voiceUi();}
+function voiceMute(){if(coqV()||V.coq){coqVoice('mute');return;}if(!V.stream)return;V.muted=!V.muted;V.stream.getAudioTracks().forEach(k=>{k.enabled=!V.muted;});voiceUi();}
 function voiceRender(){const tbl=seatN()<0&&anaNet(),b=$('voiceBox'),pl=coqV()?seatN()>=0&&(role==='host'||role==='guest')&&CV.ok:(seatN()>=0&&(role==='host'||role==='guest')||tbl&&(!!V.with||!!V.note))&&voiceOk();coqTell(pl);b.hidden=!pl;if(!pl)return;   // a spectator at a table: their call, or how the last one ended
-  const o=vNm(),st=V.st,there=coqV()?CV.link:!!(view&&view.names[1-seatN()])&&(role==='guest'||!!view.guestOn);
+  const o=vNm(),st=V.st,there=coqV()?CV.link:srvT()?SRV.st==='on'&&!!(SRV.vue&&SRV.vue.sieges[1-seatN()]&&SRV.vue.sieges[1-seatN()].present):!!(view&&view.names[1-seatN()])&&(role==='guest'||!!view.guestOn);
   if(st==='off'&&V.note&&!there&&!tbl)V.note='';
-  {const rl=coqV()?!!CV.relay:RLY.on,a=$('voiceAsk');a.hidden=st!=='off'||tbl;a.disabled=!there||rl;a.title=rl?t('vRelay'):'';
+  {const rl=srvT()?false:coqV()?!!CV.relay:RLY.on,a=$('voiceAsk');a.hidden=st!=='off'||tbl;a.disabled=!there||rl;a.title=rl?t('vRelay'):'';
     if(rl)a.setAttribute('aria-description',t('vRelay'));else a.removeAttribute('aria-description');}
   $('voiceTxt').hidden=!(st==='out'||st==='in'||st==='conn'||st==='on'||V.note);
   $('voiceTxt').textContent=st==='out'?t('vOut',{n:o}):st==='in'?t('vInvite',{n:o}):st==='conn'?t('vConn'):st==='on'?t('vOn',{n:o}):V.note;
@@ -914,7 +959,7 @@ const srvRetry=()=>{SRV.k=0;clearTimeout(SRV.t);SRV.t=null;srvConnect();srvUi();
 function srvOn(d){
   if(d.ref!==undefined&&SRV.cb[d.ref]&&(d.t==='ok'||d.t==='erreur'||d.t==='mesParties'||d.t==='partie'||d.t==='pong'||d.t==='joueur'||d.t==='invitations')){const c=SRV.cb[d.ref];delete SRV.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t!=='erreur'||d.quoi!=='bonjour')return;}
   if(typeof d.heure==='number')SRV.ecart=d.heure-Date.now();
-  if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};srvCompte(d.compte);
+  if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};SRV.vocal=!!d.vocal;srvCompte(d.compte);
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
     if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});
@@ -925,6 +970,7 @@ function srvOn(d){
   if(d.t==='ferme'){LS.del(SRV_JK);srvCompte(null);return;}   // blocked, deleted, signed out elsewhere: the server closes
   if(d.t==='salle'){SRV.salle=d;salleRender();return;}
   if(d.t==='invitations'){SRV.inv=d.liste||[];salleRender();return;}
+  if(d.t==='vocal'){svOn(d);return;}
   if(!SRV.cle||d.table!==SRV.cle)return;
   if(d.t==='table'){const {t:_,table,heure,msgs,msgsPlus,...v}=d;SRV.vue=v;SRV.msgs=(msgs||[]).slice();SRV.plus=!!msgsPlus;SRV.note=SRV.note==='srv_ailleurs'?'':SRV.note;srvShow();
     if(C.pending&&v.coups.length===C.pending.n)srvMove(C.pending.n,C.pending.code);   // a move kept during the cut
@@ -1166,7 +1212,7 @@ function srvPartie(id){if(!SRV.url)return;salleStop();stopAI();navAt=null;role='
 
 // ---------- game view ----------
 function showGame(){salleStop();replayForget();$('setup').hidden=true;$('game').hidden=false;$('status').hidden=true;document.documentElement.classList.add('ingame');}
-function showSetup(msg){replayForget();SRV.cle='';SRV.vue=null;if(V.st!=='off')voiceStop('',true);V.note='';nameOv('');role=null;view=null;mySeat=netSeat=-1;AN.free=false;AN.pt=null;setHash('');$('game').hidden=true;sheet(false);document.documentElement.classList.remove('ingame');$('setup').hidden=false;saveRender();$('joinErr').textContent=msg||'';if(msg&&$('joinD'))$('joinD').open=true;status(msg||'');}
+function showSetup(msg){replayForget();SRV.cle='';SRV.vue=null;if(V.st!=='off'&&!V.coq)voiceStop('',true);V.note='';nameOv('');role=null;view=null;mySeat=netSeat=-1;AN.free=false;AN.pt=null;setHash('');$('game').hidden=true;sheet(false);document.documentElement.classList.remove('ingame');$('setup').hidden=false;saveRender();$('joinErr').textContent=msg||'';if(msg&&$('joinD'))$('joinD').open=true;status(msg||'');}
 function showState(g){const prevLen=view?view.moves.join(','):null,prevRes=view?JSON.stringify(view.result):'',prevSeat=view?view.mySeatSeen:-2;
   view={...g,recvAt:Date.now(),mySeatSeen:mySeat};anEvents(g);if(g.an)anaNetView(g);else AN.free=false;
   guestSave();
@@ -2076,8 +2122,16 @@ let CV={ok:false,link:false,relay:false};   // the coquille's voice: possible he
 function coqPost(m){if(!ENCOQ)return;try{window.parent.postMessage({coq:1,...m},location.origin&&location.origin!=='null'?location.origin:'*');}catch(e){}}
 function coqVoice(op,v){coqPost({t:'voice',op,v});}
 if(ENCOQ)window.addEventListener('message',e=>{if(e.source!==window.parent||!e.data||e.data.coq!==2)return;const d=e.data;
-  if(d.t==='voice'){const rw=!!CV.relay;CV={ok:!!d.ok,link:!!d.link,relay:!!d.relay};const was=V.st;V={st:d.st||'off',note:d.note?t(d.note,{n:vNm()}):'',muted:!!d.muted,stream:d.mic?true:null};
+  if(d.t==='voice'){const rw=!!CV.relay;CV={ok:!!d.ok,link:!!d.link,relay:!!d.relay};const was=V.st;
+    // a server table's call (step 7): the coquille holds it once tied (d.srv), the page the offer before; the call over
+    // (the coquille back to off), this page says so and tells the server
+    if(d.srv||V.coq){if(!d.srv&&V.coq){V={st:'off',note:d.note?t(d.note,{n:vNm()}):''};voiceUi();return;}
+      const prl=!!V.rl;V={...(V.coq?V:{}),st:d.st||'off',srv:1,coq:1,sid:d.srv.id,nom:d.srv.nom||V.nom||'',note:d.note?t(d.note,{n:d.srv.nom||''}):'',muted:!!d.muted,stream:d.mic?true:null,rl:!!d.srv.rl};
+      if(V.st==='on'&&V.rl!==prl)srvRaw({t:'vocal',op:'etat',id:V.sid,relais:V.rl});if(was!==V.st||view)voiceUi();return;}
+    if(V.srv||srvT())return;
+    V={st:d.st||'off',note:d.note?t(d.note,{n:vNm()}):'',muted:!!d.muted,stream:d.mic?true:null};
     if(was!==V.st||view||rw!==CV.relay)voiceUi();}
+  else if(d.t==='srvbye'){if(d.id)srvRaw({t:'vocal',op:'bye',id:d.id});}
   else if(d.t==='ring')tone(520,.12,.05);
   else if(d.t==='chat')mChatIn(d.x);});
 
@@ -2443,9 +2497,9 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
   $('loadForm').addEventListener('submit',e=>{e.preventDefault();const x=$('sgfFile').files&&$('sgfFile').files[0];if(!x){$('sgfErr').textContent=t('sgfNoFile');return;}
     x.text().then(txt=>{const er=sgfLoad(txt);$('sgfErr').textContent=er||'';});});
   $('chatForm').onsubmit=e=>{e.preventDefault();chatSend();};$('chatName').onclick=()=>{sheet(false);chatUp(false);if(srvT()){acctOpen('chat');return;}nameOv('watch');};
-  $('voiceAsk').onclick=voiceAsk;$('voiceCancel').onclick=()=>{if(coqV()){coqVoice('cancel');return;}if(V.st==='out'){voiceSend('cancel');V={st:'off',note:''};voiceUi();}};
+  $('voiceAsk').onclick=voiceAsk;$('voiceCancel').onclick=()=>{if(V.srv){svCancel();return;}if(coqV()){coqVoice('cancel');return;}if(V.st==='out'){voiceSend('cancel');V={st:'off',note:''};voiceUi();}};
   $('voiceYes').onclick=()=>voiceAnswer(true);$('voiceNo').onclick=()=>voiceAnswer(false);$('voiceMute').onclick=voiceMute;$('voiceHang').onclick=()=>{if(coqV()){coqVoice('hang');return;}voiceStop(t('vEnd'),true);mVoiceSet(false);};
-  {const r=$('voiceVol');r.value=voiceVol();r.addEventListener('input',()=>{LS.set('games-voicevol',+r.value);if(coqV())coqVoice('vol',+r.value);if(V.audio)V.audio.volume=(+r.value)/100;});}
+  {const r=$('voiceVol');r.value=voiceVol();r.addEventListener('input',()=>{LS.set('games-voicevol',+r.value);if(coqV()||V.coq)coqVoice('vol',+r.value);if(V.audio)V.audio.volume=(+r.value)/100;});}
   $('chatBox').addEventListener('toggle',()=>{if(view){chatRender();sheetAttn();}chatFit();});
   {const cb=document.createElement('button');cb.type='button';cb.id='chatBtn';cb.className='chatbtn';cb.textContent='💬';cb.hidden=true;$('optBtn').before(cb);cb.onclick=()=>chatUp(true);
     const bg=document.createElement('div');bg.className='sheetbg chatbg';bg.id='chatBg';bg.hidden=true;bg.onclick=()=>chatUp(false);document.body.appendChild(bg);
