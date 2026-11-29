@@ -173,6 +173,7 @@ html.nocoords{--board-ar:388/552}
 <script src="common/core.js?v=115"></script>
 <script src="common/codes.js?v=9"></script>
 <script>
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function GygesEngine(){
   // 6×6 board, cell i = row*6+col, row 0 at the top. Seat 0 sits at the bottom (home row 5) and aims at the goal above row 0;
   // seat 1 sits at the top (home row 0) and aims at the goal below row 5. G stands for the mover's target goal.
@@ -281,6 +282,7 @@ function GygesEngine(){
     if(+m[1]>35||path.some(x=>x>36))return null;return {t:'m',s:+m[1],path,rep:m[3]===undefined?-1:+m[3]};}
   return {G,NSET,home,far,rowOf,ORDER,NB,edge,init,clone,setup,blockMode,reserve,placements,nearestRow,dropCells,walk,canFinish,hasMove,playable,playableRow,nextSteps,completions,dropsFor,canPass,legal,apply,outcome,enc,dec};
 }
+/*REGLES-FIN*/
 // Computer opponent: alpha-beta search over distinct moves (paths leading to the same position are merged).
 function GygesAI(E){
   const G=E.G,NB=E.NB,rowOf=E.rowOf,far=E.far,ORDER=E.ORDER,NSET=E.NSET,WIN=1e6;
@@ -506,7 +508,9 @@ const GY_I18N={fr:{
  <p class="hint" style="margin-top:.6em">Gygès es un juego de Claude Leroy (1985).</p>`
 }};
 // ===== Gyges: the page's side of common/core.js =====
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const E=GygesEngine(),G=E.G;
+/*REGLES-FIN*/
 // The ladder (v1, 16.11.2026, outils/aitools/res/gyges/niveaux.md, the search knowing the game's positions): each
 // level beats the one below by 65-87 % (level 1 beats random play by 93 %). random = a legal move at random; depth =
 // depth (half-moves), maxSeg = movements a move at most (1 = no bounce), noise = randomness added to the move scores,
@@ -531,7 +535,9 @@ const ENGINE={fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda al
 const levelDesc=o=>o.nodes?['lvd_nodes',o.nodes]:o.maxSeg<99?['lvd_dsn',o.depth,{s:o.maxSeg-1}]:[o.noise?'lvd_dn':'lvd_d_ab',o.depth];
 // Setup modes: 'piece' one piece at a time in turn (default) · 'simul' both rows chosen at the same time, hidden until both
 // are validated · 'seq' J1's whole row, then J2's. Missing (old saves, resume codes) = 'piece'.
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const SMS=['piece','simul','seq'],smOf=g=>g&&SMS.includes(g.setup)?g.setup:'piece';
+/*REGLES-FIN*/
 let setupPref=LS.get('gyges-setup','seq');if(!SMS.includes(setupPref))setupPref='seq';
 const SUSEL=['cSetup','aSetup','fSetup','tSetup'];
 function setupSel(v){setupPref=v;LS.set('gyges-setup',v);for(const id of SUSEL){$(id).value=v;$(id+'H').textContent=t('sud_'+v);}}
@@ -584,13 +590,26 @@ function sgfCode(v,s){v=String(v).trim();if(/^pass$/i.test(v))return enc({t:'x'}
   const sq=m[1].split(/[-x]/).map(x=>x==='N'||x==='S'?G:sqi(x));return enc({t:'m',s:sq[0],path:sq.slice(1),rep:m[2]?sqi(m[2]):-1});}
 // rules: the game or view object (its adv and setup fields); replay() in core memoises and adds the result, replayKept
 // keeps the positions replayed
+
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
 // the rules as the engine takes them: 1 the advanced rule, 2 the moves back to the start position allowed
 const AV=g=>(g&&g.adv?1:0)|(g&&g.back?2:0);
 function gyReplay(rules,moves){const adv=AV(rules),sm=smOf(rules);
   return replayKept(rules,moves,{init:()=>E.init(sm),
     play(prev,code){const p=prev.turn,mv=E.dec(code);if(!mv||!E.legal(prev,mv,adv))return null;
-      const st=E.apply(prev,mv);return {st,e:{p,txt:txtOf(mv,prev)},last:{mv,p,prev},over:E.outcome(st,p,mv)};},
+      const st=E.apply(prev,mv);return {st,e:{p,mv,s:prev},last:{mv,p,prev},over:E.outcome(st,p,mv)};},
     sig:st=>Array.from(st.b).join(',')+'|'+st.turn});}   // the repetition: pieces and side to move (core, decision of 15.11.2026)
+// Simultaneous setup over the network: while neither block is revealed (no move yet), each player's validated block is kept
+// by the host (core: g.hold, held, myHold; g.started: the table's game has started). No clock runs meanwhile.
+const gySimHold=(g,r)=>smOf(g)==='simul'&&!!g.started&&!r.over&&E.setup(r.st)&&r.st.n===0;
+// the log keeps the move and the position it is played from: its text (txtOf, GAME.logText) is written at display time
+const REGLES={id:'gyges',v:1,
+  rules:g=>({adv:!!(g&&g.adv),back:!!(g&&g.back),setup:smOf(g)}),
+  replay:gyReplay,
+  legal:(st,code,g)=>{const mv=E.dec(code);return mv&&E.legal(st,mv,AV(g))?E.enc(mv):null;},
+  simMode:g=>smOf(g)==='simul',simHold:gySimHold,
+  holdLegal:(r,s,code,g)=>{const mv=E.dec(code);return !!mv&&mv.t==='b'&&E.legal({...r.st,turn:s},mv,AV(g));}};
+/*REGLES-FIN*/
 
 // ---------- game view ----------
 function newUi(){return {sel:-1,path:[],hist:[[[]]],marks:[],bad:false,drop:false,landOk:false,repHover:false,hover:null,pending:null,place:0,placeAuto:false,block:null};}
@@ -599,9 +618,6 @@ function preparing(){return ui.sel>=0||!!(ui.place&&!ui.placeAuto)||!!ui.pending
 // Block setup (simul/seq): ui.block = the row being arranged (kinds for columns 0–5 of my home row, 0 = empty)
 const blockOn=()=>!!view&&smOf(view)!=='piece';
 function bRes(){const r=[0,2,2,2];for(const k of ui.block||[])if(k)r[k]--;return r;}
-// Simultaneous setup over the network: while neither block is revealed (no move yet), each player's validated block is kept
-// by the host (core: g.hold, held, myHold). No clock runs meanwhile.
-const gySimHold=(g,r)=>smOf(g)==='simul'&&!!g.started&&!r.over&&E.setup(r.st)&&r.st.n===0;
 // Rows validated but not to be shown to this viewer: over the network, the other player's withheld block (held); on this
 // device or against the computer, J1's block while J2 arranges (the moves are played in turn, the display hides J1's).
 function hiddenSeats(r){const h=[false,false];if(smOf(view)!=='simul'||r.over||!E.setup(r.st))return h;
@@ -977,11 +993,12 @@ function histOf(v){GAME.replay(v,v.moves);const h={};for(const k of RK.sigs.slic
 // ---------- the interface with common/core.js ----------
 const GAME={howto:{titled:true,n:3,scene:gyHowto},id:'gyges',size:36,chatBoard:.8,   // phones in portrait, network game: the board gives 20 % of its height to the chat
   codeTag:'GYGES1',i18n:GY_I18N,
-  // back: a Mochalunt table takes it from its match (the creator's choice), when the rules given do not say it
-  rules:g=>({adv:!!(g&&g.adv),back:g&&'back' in g?!!g.back:!!(MATCH&&MATCH.gyb),setup:smOf(g)}),
+  // back: a Mochalunt table takes it from its match (the creator's choice), when the rules given do not say it (the server's
+  // rules always say it)
+  rules:g=>REGLES.rules((!g||!('back' in g))&&MATCH&&MATCH.gyb?{...g,back:true}:g),
   form:p=>({adv:$(p+'Adv').checked,back:!$(p+'NoBack').checked,setup:smOf({setup:$(p+'Setup').value})}),
-  replay:gyReplay,
-  legal:(st,code,g)=>{const mv=E.dec(code);return mv&&E.legal(st,mv,AV(g))?enc(mv):null;},
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc,describe:txtOf,newUi,preparing,cancel:cancelAll,
   sgf:{val:(code,st)=>sgfVal(code,st),code:(v,st)=>sgfCode(v,st)},
   board:gyBoard,turnStatus:gyTurnStatus,waitStatus:gyWaitStatus,
@@ -989,12 +1006,11 @@ const GAME={howto:{titled:true,n:3,scene:gyHowto},id:'gyges',size:36,chatBoard:.
   playerCard:(el,p)=>{const w=el.querySelector('.who');if(!w)return;const k=(p===0)!==flip?'side_bot':'side_top';for(const [c,x] of [['gside gl',k],['gside gs',k+'S']]){const s=document.createElement('span');s.className=c;s.textContent=t(x);w.appendChild(s);}},
   pendText:(mv,st)=>{const isB=mv.t==='b';return [t(isB?'pend_block':'pend_mv',{m:txtOf(mv,st)}),t(isB?'validBlock':'confirmMv')];},
   hintable:o=>!(o&&o.pass),hintOk:mv=>mv.t!=='x',
-  logText:(e,r)=>hiddenSeats(r)[e.p]?t('hiddenBlock'):e.txt,
+  logText:(e,r)=>hiddenSeats(r)[e.p]?t('hiddenBlock'):txtOf(e.mv,e.s),
   // setup mode: the full description as each option's tooltip, and that of the chosen mode on the line below
   applyStatic(){advLine();for(const id of SUSEL){const s=$(id);s.innerHTML=SMS.map(m=>`<option value="${m}" title="${t('sud_'+m).replace(/"/g,'&quot;')}">${t('su_'+m)}</option>`).join('');s.value=setupPref;$(id+'H').textContent=t('sud_'+setupPref);}},
   home:()=>drawBoard(E.init(),{}),
-  simMode:g=>smOf(g)==='simul',simHold:gySimHold,
-  holdLegal:(r,s,code,g)=>{const mv=E.dec(code);return !!mv&&mv.t==='b'&&E.legal({...r.st,turn:s},mv,AV(g));},
+  simMode:REGLES.simMode,simHold:REGLES.simHold,holdLegal:REGLES.holdLegal,
   clockOff:(v,st)=>smOf(v)==='simul'&&E.setup(st),
   levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
   wasm:{id:'gyges',v:1},

@@ -197,6 +197,7 @@ html #setup .accTile:hover:not(:disabled){background:color-mix(in srgb,var(--acc
 <script src="common/ai.js?v=3"></script>
 <script>
 // ===== Ponte del Diavolo rules engine (10×10 lagoon; RW/CL: row and column of a square) =====
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 /*ENGINE*/
 const N=10, NN=100;
 const RW=i=>(i/N)|0, CL=i=>i%N;
@@ -425,7 +426,9 @@ const PD_I18N={fr:{
 const LET='abcdefghij',lab=i=>LET[CL(i)]+(N-RW(i)),sqi=n=>{const m=/^([a-j])(\d+)$/.exec(n);return m&&+m[2]>=1&&+m[2]<=N?(N-m[2])*N+LET.indexOf(m[1]):-1;};
 const CS=80,M=36,SZ=CS*N+2*M;
 const findEdge=(a,b)=>BR[a].find(e=>e.b===b);
+/*REGLES-FIN*/
 const NAME=c=>t(c===1?'light':'dark');
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const colorOf=(s,seat)=>s.colorA?(seat===0?s.colorA:3-s.colorA):(seat===0?1:null);
 const seatOf=(s,c)=>c===s.colorA?0:1;
 const mover=s=>s.phase==='opening'?1:s.toMove;
@@ -435,7 +438,9 @@ function parse(code){code=String(code);if(code==='x'||code==='L'||code==='D')ret
   let m=/^t(\d{1,2})(?:\.(\d{1,2}))?$/.exec(code);if(m){const cells=[+m[1]];if(m[2]!==undefined)cells.push(+m[2]);return cells[0]===cells[1]?null:{t:'t',cells};}
   m=/^b(\d{1,2})-(\d{1,2})$/.exec(code);return m?{t:'b',a:Math.min(+m[1],+m[2]),b:Math.max(+m[1],+m[2])}:null;}
 const enc=m=>m.t==='t'?'t'+m.cells.join('.'):m.t==='b'?'b'+Math.min(m.a,m.b)+'-'+Math.max(m.a,m.b):m.t;
+/*REGLES-FIN*/
 const describe=m=>m.t==='t'?m.cells.map(lab).join(' + '):m.t==='b'?t('mv_bridge')+' '+lab(m.a)+'–'+lab(m.b):t(m.t==='x'?'lg_pass':m.t==='L'?'lg_takeL':'lg_dark');
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 // the side to move passes (n is changed): the game ends after Dark's pass or in the final turn; Light's pass gives Dark a last turn
 function passOn(n){if(n.toMove===2||n.finalTurn){n.phase='over';return false;}n.finalTurn=true;n.toMove=2;n.turn=seatOf(n,2);return true;}
 // one move from s: {st,e} (e: the log entry {p seat,col,m,notes}) or null if it is not legal
@@ -455,16 +460,27 @@ function step(s,m){if(!m)return null;const n=cloneSt(s),e={p:s.turn,col:null,m,n
   if(n.phase==='play'&&scoreFixed(n)){n.phase='over';n.fixed=true;e.notes.push({k:'lg_fixed'});}
   while(n.phase==='play'&&!hasMove(n,n.toMove)){e.notes.push({k:'lg_forced',c:n.toMove});if(passOn(n))e.notes.push({k:'lg_lastTurn'});}
   return {st:n,e};}
+/*REGLES-FIN*/
 function tieNote(a,b){return a.pts===b.pts?(a.islands!==b.islands?t('tb_isl'):a.bridges!==b.bridges?t('tb_brg'):''):'';}
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
 function compare(a,b){return a.pts!==b.pts?Math.sign(a.pts-b.pts):a.islands!==b.islands?Math.sign(a.islands-b.islands):Math.sign(a.bridges-b.bridges);}
-// end of the game on the board: points, then islands, then bridges (the text is the reason the shared code shows);
-// an early end (st.fixed) says so after the score
-function result(st){const a=score(st,colorOf(st,0)),b=score(st,colorOf(st,1)),c=compare(a,b),tb=tieNote(a,b),[w,l]=c>=0?[a,b]:[b,a];
-  const why=t(c===0?'w_tie':'w_score',{w:w.pts,l:l.pts,tb})+(st.fixed?t('w_fixed'):'');
-  return {w:c===0?-1:c>0?0:1,why};}
-function pdReplay(rules,moves){return replayKept(rules,moves,{init:initSt,
-  play(prev,code){const r=step(prev,parse(code));if(!r)return null;
-    return {st:r.st,e:r.e,last:{p:r.e.col,m:r.e.m.t==='t'||r.e.m.t==='b'?r.e.m:null},over:r.st.phase==='over'?result(r.st):null};}});}
+// end of the game on the board: points, then islands, then bridges; w_tie or w_score, v: {w, l (the points), tb (the
+// tie-break that decides: tb_isl, tb_brg or ''), fixed (an early end, st.fixed)}: the page makes it the text of the reason
+function resultOf(st){const a=score(st,colorOf(st,0)),b=score(st,colorOf(st,1)),c=compare(a,b),[w,l]=c>=0?[a,b]:[b,a];
+  const tb=a.pts===b.pts?(a.islands!==b.islands?'tb_isl':a.bridges!==b.bridges?'tb_brg':''):'';
+  return {w:c===0?-1:c>0?0:1,why:c===0?'w_tie':'w_score',v:{w:w.pts,l:l.pts,tb,fixed:!!st.fixed}};}
+const REGLES={id:'pdd',v:1,
+  rules:()=>({}),
+  replay:(rules,moves)=>replayKept(rules,moves,{init:initSt,
+    play(prev,code){const r=step(prev,parse(code));if(!r)return null;
+      return {st:r.st,e:r.e,last:{p:r.e.col,m:r.e.m.t==='t'||r.e.m.t==='b'?r.e.m:null},over:r.st.phase==='over'?resultOf(r.st):null};}}),
+  legal:(st,code)=>{const m=parse(code);return m&&step(st,m)?enc(m):null;}};
+/*REGLES-FIN*/
+// the end on the board as the shared code shows it: the score as the text of the reason
+function result(st){const o=resultOf(st);return {w:o.w,why:t(o.why,{w:o.v.w,l:o.v.l,tb:o.v.tb?t(o.v.tb):''})+(o.v.fixed?t('w_fixed'):'')};}
+// replay() in core memoises and adds the result
+function pdReplay(rules,moves){const r=REGLES.replay(rules,moves);if(r.over&&r.over.v)r.over=result(r.st);return r;}
+
 
 // ---------- move preparation ----------
 // ui: draft (tiles placed, in order), sel (own tile chosen for a bridge), bridge ({a,b} awaiting confirmation), pending
@@ -933,9 +949,9 @@ $('needConfirm').checked=LS.get('pdd-confirmEach',true)!==false;
 $('needConfirm').onchange=e=>LS.set('pdd-confirmEach',e.target.checked);
 const GAME={howto:{off:true,titled:true,n:3,scene:pdHowto},id:'pdd',seatCol:s=>{const c=view&&view.moves[1];return c==='L'||c==='D'?((s===1)===(c==='L')?'light':'dark'):null;},   // Clair / Foncé once chosen (seat 1: L takes Light)
   size:'pdd',codeTag:'PONTE2',i18n:PD_I18N,
-  rules:()=>({}),form:()=>({}),
+  rules:REGLES.rules,form:()=>({}),
   replay:pdReplay,
-  legal:(st,code)=>{const m=parse(code);return m&&step(st,m)?enc(m):null;},
+  legal:REGLES.legal,
   enc:m=>{resetUi();return enc(m);},   // called by the shared send(): the move leaves, the preparation is dropped
   describe,newUi,preparing,cancel:cancelPrep,
   // SGF: two tiles « a1,b2 » (in the order placed), a bridge « c3-c5 », « pass », the colour choice « light » or « dark »

@@ -187,6 +187,7 @@ html:root{--accRight:0px}
 <script src="common/codes.js?v=9"></script>
 <script src="common/ai.js?v=3"></script>
 <script>
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function TintasEngine(){
   // 49 flat-top hexagons in 9 columns, doubled coordinates (col, r): vertical neighbour at r±2, diagonals at (col±1, r±1).
   const COLS=[[5,7],[4,6,8,10,12],[1,3,5,7,9,11,13],[0,2,4,6,8,10,12],[1,3,5,7,9,11,13],[2,4,6,8,10,12,14],[1,3,5,7,9,11,13],[2,4,6,8,10],[7,9]];
@@ -240,8 +241,11 @@ function TintasEngine(){
     if(!Array.isArray(seq)||!seq.length)return null;const x=ctxOf(s,seq);if(!x)return null;const t=clone(x.s);t.turn=1-s.turn;return {st:t,ctx:x};}
   return {N,K,C,R,AT,NB,DIRS,genSetup,validSetup,oneGroup,init,clone,ray,lineTargets,occupied,outcome,locked,start,options,step,ctxOf,canSwap,swap,play};
 }
+/*REGLES-FIN*/
 // ===== Tintas: the page's side of common/core.js =====
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const E=TintasEngine(),{N}=E;
+/*REGLES-FIN*/
 // Tintas strings, merged over the shared ones (core.js)
 const TI_I18N={fr:{
  lvd_ab:"alpha-bêta, profondeur {n}",lvd_mc:"recherche Monte-Carlo, {n} simulations par coup",
@@ -332,20 +336,32 @@ const SYM=['<path d="M0-4.9L4.4 3H-4.4Z"/>','<rect x="-3.5" y="-3.5" width="7" h
 let cbOn=LS.get('tintas-cb',false)===true;
 const glyph=c=>`<svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="9" fill="var(--k${c})" stroke="var(--k${c}s)" stroke-width="1.4"/>${cbOn?`<g fill="var(--k${c}i)">${SYM[c]}</g>`:''}</svg>`;
 // A move is a whole turn: the cells taken, in order (e.g. "12.30.31"), or 's', the swap (pie rule)
+/*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 const encT=seq=>seq==='s'?'s':seq.join('.');
 const decT=code=>code==='s'?'s':/^\d{1,2}(\.\d{1,2}){0,48}$/.test(String(code))?String(code).split('.').map(Number):null;
+/*REGLES-FIN*/
 // rules: the random board (setup, 49 colour digits). Without a valid one (a fresh free game with nothing saved) a board is
 // drawn once for the page.
 let fbSetup=null;
 const setupOf=g=>g&&E.validSetup(g.setup)?g.setup:(fbSetup=fbSetup||E.genSetup());
 const colsTxt=cols=>cols.map(c=>t('cols')[c]).join(', ');
 const txtOf=(seq,st)=>seq==='s'?t('swapLog'):seqTxt(seq)+' ('+colsTxt(seq.map(i=>st.b[i]))+')';
-// replay() in core memoises and adds the result, replayKept keeps the positions replayed
-function tiReplay(rules,moves){const setup=setupOf(rules);
+
+/*REGLES*/   // what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+// replay() in core memoises and adds the result, replayKept keeps the positions replayed. The board: setup, the rules'
+// own when valid (always on the server, which refuses a game without one), else the one given (the page's, setupOf).
+// The log keeps the pieces taken and their colours: its text is written at display time (GAME.logText).
+function tiReplay(rules,moves,setup){setup=rules&&E.validSetup(rules.setup)?rules.setup:setup;
+  if(!E.validSetup(setup))throw new Error('tintas: no valid setup');
   return replayKept(rules,moves,{init:()=>E.init(setup),
     play(st,code){const p=st.turn,seq=decT(code),r=seq&&E.play(st,seq);if(!r)return null;
-      if(seq==='s')return {st:r.st,e:{p,cols:[],kind:'swap',txt:t('swapLog')},last:undefined,over:null};   // the swap: last stays the first move
-      const cols=seq.map(i=>st.b[i]);return {st:r.st,e:{p,cols,seq,kind:r.ctx.kind,txt:seqTxt(seq)+' ('+colsTxt(cols)+')'},last:{seq,from:st.pawn},over:E.outcome(r.st)||null};}});}
+      if(seq==='s')return {st:r.st,e:{p,cols:[],kind:'swap'},last:undefined,over:null};   // the swap: last stays the first move
+      const cols=seq.map(i=>st.b[i]);return {st:r.st,e:{p,cols,seq,kind:r.ctx.kind},last:{seq,from:st.pawn},over:E.outcome(r.st)||null};}});}
+const REGLES={id:'tintas',v:1,
+  rules:g=>({setup:g&&E.validSetup(g.setup)?g.setup:null}),
+  replay:(r,m)=>tiReplay(r,m),
+  legal:(st,code)=>{const seq=decT(code);return seq&&E.play(st,seq)?encT(seq):null;}};
+/*REGLES-FIN*/
 
 // ---------- the turn being prepared ----------
 // ui.seq: the pieces taken so far this turn; ui.pending: the whole turn awaiting confirmation; ui.hover: the piece previewed
@@ -652,8 +668,8 @@ const GAME={id:'tintas',size:49,codeTag:'TINTAS1',i18n:TI_I18N,
   rules:g=>({setup:setupOf(g)}),swapRule:()=>true,   // a Mochalunt table: the choice of seat says what the swap gives
   
   form:p=>({setup:E.genSetup()}),      // every new game: a new random board
-  replay:tiReplay,
-  legal:(st,code)=>{const seq=decT(code);return seq&&E.play(st,seq)?encT(seq):null;},
+  replay:(r,m)=>tiReplay(r,m,setupOf(r)),
+  legal:REGLES.legal,
   enc:encT,describe:txtOf,newUi,preparing,cancel:cancelPrep,
   board:tiBoard,turnStatus:tiTurnStatus,waitStatus:tiWaitStatus,
   pendText:p=>p==='s'?[t('t_swapPend'),t('confirmSwap')]:[t('t_pending'),t('confirmTurn')],
@@ -661,7 +677,7 @@ const GAME={id:'tintas',size:49,codeTag:'TINTAS1',i18n:TI_I18N,
   aiSrc:()=>AISearch.toString()+'\n'+TintasEngine.toString()+'\n'+TintasAI.toString()+'\nconst TA=TintasAI(TintasEngine());function aiSearch(pos,opt){return TA.search(pos,opt);}',
   aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||TintasAI(E)).search(aiPos(st),opt),
   evalInfo:tiEvalInfo,
-  logText:e=>e.kind==='swap'?t('swapLog'):(e.kind==='jump'?t('tag_jump')+' ':'')+e.txt,
+  logText:e=>e.kind==='swap'?t('swapLog'):(e.kind==='jump'?t('tag_jump')+' ':'')+seqTxt(e.seq)+' ('+colsTxt(e.cols)+')',
   // SGF: the cells taken, in order, by their names (« c3-c4-c5 »), the swap « swap »; the board drawn is in XR
   sgf:{val:code=>{const q=decT(code);return q==='s'?'swap':q?seqTxt(q):code;},
     code:v=>{v=String(v).trim().toLowerCase();if(v==='swap')return 's';const q=v.split(/\s*-\s*/).map(x=>TI[x]);return q.length&&q.every(i=>i>=0)?encT(q):null;}},
