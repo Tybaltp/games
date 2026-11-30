@@ -211,7 +211,7 @@ Object.assign(I18C.fr,{srv_conn:"Connexion au serveur de parties…",srv_down:"S
   srv_lost:"Connexion au serveur perdue, nouvel essai… Les pendules sont arrêtées.",srv_downA:"Connexion au serveur perdue, nouvel essai…",srv_sgf:" Vous pouvez exporter la partie (SGF) dans ⋯.",
   srv_version:"Cette page n'est pas à jour pour le serveur de parties : rechargez-la.",srv_reload:"Recharger",srv_ailleurs:"Cette partie est maintenant ouverte sur un autre appareil ou dans un autre onglet.",srv_here:"Reprendre ici",
   srv_refused:"Le créateur de la table a refusé que vous vous asseyiez.",srv_fermee:"Le créateur a fermé cette table.",srv_prive:"Table privée : on ne l'observe qu'avec son lien d'observation.",
-  srv_priveIn:"Table privée : connectez-vous pour vous y asseoir, ou ouvrez son lien d'observation.",srv_gone:"Cette table n'existe plus.",srv_err:"Le serveur de parties refuse cette table ({e}).",
+  srv_priveIn:"Table privée : connectez-vous pour vous y asseoir, ou ouvrez son lien d'observation.",srv_gone:"Cette table n'existe plus.",srv_err:"Le serveur de parties refuse cette table ({e}).",srv_tropVite:"Trop de tables ouvertes en peu de temps : réessayez dans une minute.",
   srv_noName:"compte effacé",srv_refuse:"Refuser cette personne",srv_close:"Fermer la table",srv_closeQ:"Fermer cette table ? Le lien ne mènera plus à rien.",srv_s:"{s} s",srv_min:"{m} min",
   cPriv:"Table privée",cPrivTxt:"Une table privée ne se rejoint que par son lien ; on ne l'observe qu'avec le lien d'observation.",
   ab_away:"{n} est absent.",ab_clock:" Sa pendule est arrêtée.",ab_relance:"Relancer sa pendule",ab_relanceIn:" Relancer sa pendule : possible dans {t}.",ab_relanced:" Sa pendule tourne : s'il ne revient pas, il perd au temps.",
@@ -236,7 +236,7 @@ Object.assign(I18C.en,{srv_conn:"Connecting to the game server…",srv_down:"Gam
   srv_lost:"Connection to the server lost, trying again… The clocks are stopped.",srv_downA:"Connection to the server lost, trying again…",srv_sgf:" You can export the game (SGF) under ⋯.",
   srv_version:"This page is out of date for the game server: reload it.",srv_reload:"Reload",srv_ailleurs:"This game is now open on another device or in another tab.",srv_here:"Continue here",
   srv_refused:"The table's creator declined to let you sit.",srv_fermee:"The creator closed this table.",srv_prive:"Private table: it can only be watched with its spectators' link.",
-  srv_priveIn:"Private table: sign in to sit at it, or open its spectators' link.",srv_gone:"This table no longer exists.",srv_err:"The game server refuses this table ({e}).",
+  srv_priveIn:"Private table: sign in to sit at it, or open its spectators' link.",srv_gone:"This table no longer exists.",srv_err:"The game server refuses this table ({e}).",srv_tropVite:"Too many tables opened in a short time: try again in a minute.",
   srv_noName:"deleted account",srv_refuse:"Decline this person",srv_close:"Close the table",srv_closeQ:"Close this table? Its link will lead nowhere.",srv_s:"{s} s",srv_min:"{m} min",
   cPriv:"Private table",cPrivTxt:"A private table is joined only by its link, and watched only with its spectators' link.",
   ab_away:"{n} is away.",ab_clock:" Their clock is stopped.",ab_relance:"Restart their clock",ab_relanceIn:" Restart their clock: possible in {t}.",ab_relanced:" Their clock is running: if they do not come back, they lose on time.",
@@ -261,7 +261,7 @@ Object.assign(I18C.es,{srv_conn:"Conectando con el servidor de partidas…",srv_
   srv_lost:"Conexión con el servidor perdida, reintentando… Los relojes están parados.",srv_downA:"Conexión con el servidor perdida, reintentando…",srv_sgf:" Puedes exportar la partida (SGF) en ⋯.",
   srv_version:"Esta página no está al día para el servidor de partidas: recárgala.",srv_reload:"Recargar",srv_ailleurs:"Esta partida está abierta ahora en otro dispositivo o en otra pestaña.",srv_here:"Seguir aquí",
   srv_refused:"El creador de la mesa no ha aceptado que te sientes.",srv_fermee:"El creador ha cerrado esta mesa.",srv_prive:"Mesa privada: solo se observa con su enlace de espectadores.",
-  srv_priveIn:"Mesa privada: inicia sesión para sentarte, o abre su enlace de espectadores.",srv_gone:"Esta mesa ya no existe.",srv_err:"El servidor de partidas rechaza esta mesa ({e}).",
+  srv_priveIn:"Mesa privada: inicia sesión para sentarte, o abre su enlace de espectadores.",srv_gone:"Esta mesa ya no existe.",srv_err:"El servidor de partidas rechaza esta mesa ({e}).",srv_tropVite:"Demasiadas mesas abiertas en poco tiempo: vuelve a intentarlo dentro de un minuto.",
   srv_noName:"cuenta borrada",srv_refuse:"Rechazar a esta persona",srv_close:"Cerrar la mesa",srv_closeQ:"¿Cerrar esta mesa? Su enlace ya no llevará a nada.",srv_s:"{s} s",srv_min:"{m} min",
   cPriv:"Mesa privada",cPrivTxt:"A una mesa privada solo se entra con su enlace, y solo se observa con el enlace de espectadores.",
   ab_away:"{n} está ausente.",ab_clock:" Su reloj está parado.",ab_relance:"Relanzar su reloj",ab_relanceIn:" Relanzar su reloj: posible dentro de {t}.",ab_relanced:" Su reloj corre: si no vuelve, pierde por tiempo.",
@@ -1017,7 +1017,7 @@ function srvRejoin(){const code=SRV.cle;if(!code)return;srvAsk({t:'rejoindre',ta
   if(e==='reseau'||e==='delai')return;   // the connection fell: it comes back by itself
   if(e==='table_inconnue'&&!SRV.vue){srvToP2P(code,C.play);return;}   // a table begun before the server (§ 4.9 of the plan)
   if(e==='prive'&&!SRV.compte){SRV.note='srv_priveIn';acctOpen('sit',()=>{SRV.note='';},true);}
-  else SRV.note=e==='prive'?'srv_prive':e==='refuse'?'srv_refused':e==='table_inconnue'?'srv_gone':'srv_err';
+  else SRV.note=e==='prive'?'srv_prive':e==='refuse'?'srv_refused':e==='table_inconnue'?'srv_gone':e==='version'?'srv_version':e==='trop_vite'?'srv_tropVite':'srv_err';
   SRV.errK=e;if(view&&!$('game').hidden)renderGame();else srvNoteBar();});}
 function srvNoteBar(){const k=SRV.note;status(t(k,{e:SRV.errK||''}),'',[k==='srv_ailleurs'?{label:t('srv_here'),primary:true,on:()=>{SRV.note='';srvRejoin();}}:null,
   k==='srv_priveIn'?{label:t('ac_open'),primary:true,on:()=>acctOpen('sit',()=>{SRV.note='';},true)}:null,k==='srv_version'?{label:t('srv_reload'),primary:true,on:()=>location.reload()}:null,
