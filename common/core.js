@@ -320,6 +320,7 @@ function applyStatic(){document.documentElement.lang=lang;document.title=t('titl
   tcFill('fTc',K('local-tc'),'none',10);
   if(GAME.levels)for(const id of ['aLevel','gLevel']){const s=$(id);if(!s)continue;s.innerHTML=Object.keys(GAME.levels).map(k=>`<option value="${k}">${lvName(k)}</option>`).join('');s.value=level;engLine(s);}
   if(GAME.applyStatic)GAME.applyStatic();
+  if($('modeTxt')&&!$('modeTxt').hidden&&$('modeSel')&&$('modeSel').value==='ai'&&GAME.levels){$('modeTxt').textContent=lvSimple();lvMore(true);}   // against the computer: the levels' text (homeStep), in the new language
   if(SV.on)saveRender();mTexts();}
 let level=null;
 // Nickname shared by all the games (games-name), with this game's former key as fallback

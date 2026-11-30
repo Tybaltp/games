@@ -25,7 +25,7 @@
   // The sentence under the mode carries its key, so that changing the language translates it (fix to carry into the socle).
   const base=homeStep;homeStep=function(k){base(k);const h=$i('newTitle');
     if(k==='play'){h.dataset.i18n='m_'+ms.value;h.textContent=(typeof tS==='function'?tS:t)(h.dataset.i18n);}   // (tS : le texte de la version serveur, core.js)
-    $i('modeTxt').dataset.i18n='m_'+ms.value+'Txt';};
+    const md=$i('modeTxt'),mk='m_'+ms.value+'Txt';if(I18N.en[mk]!==undefined)md.dataset.i18n=mk;else delete md.dataset.i18n;};   // (contre l'ordinateur : pas de clé, le texte des niveaux, que le socle refait au changement de langue)
   $i('newBack').onclick=homeBack;   // (the socle: by the browser's history when the step is in it)
   // le bouton plein écran existe partout où le navigateur le permet (le socle ne le met que sur écran tactile)
   {const D=document,R=D.documentElement;if(!$i('fsBtn')&&D.fullscreenEnabled&&R.requestFullscreen){const f=D.createElement('button');f.type='button';f.className='fsbtn';f.id='fsBtn';
