@@ -401,12 +401,11 @@ function previewOf(r,acts){let b=r.st.b,used=0;const caps=[],toks=[],mv=[];for(c
 function endState(r,pv){if(!pv.used)return 'none';if(E.bkey(pv.b)===E.bkey(r.st.b))return 'same';if((r.st.reps.get(E.bkey(pv.b)+(1-r.st.turn))||0)>=2)return 'rep';return 'ok';}
 function setupBoard(r){if(!ui.setup)ui.setup=E.DEFAULT[mySeat].split('');const b=r.st.b.slice();E.SETUP_SQ[mySeat].forEach((i,k)=>{b[i]=(E.LET.indexOf(ui.setup[k])+1)*E.sgn(mySeat);});return b;}
 // core's renderGame: the board, then the bar under it for my turn (turnStatus) and the opponent's (waitStatus)
-let shownD=null;   // position shown (live or navigated), for the captured pieces under the players
 // The actions of a turn's code (« m…,P…,L… ») played from b, or null
 function codeActs(b,s,code){const out=[];let cur=b,used=0;
   for(const part of String(code).split(',')){const a=E.actions(cur,s,4-used).find(x=>E.code(x)===part);if(!a)return null;const x=E.apply(cur,a);out.push(a);cur=x.b;used+=x.n;}
   return out;}
-function arBoard({r,d,mine}){shownD=d;const o={setup:r.st.n<2,pv:null,es:'none'};
+function arBoard({r,d,mine}){const o={setup:r.st.n<2,pv:null,es:'none'};
   // the computer's suggestion (Sharp, GAME.hintLevel): a whole turn, drawn like a turn being prepared, its steps numbered
   // 1 to 4 (not clickable); a setup, the arrangement on the home rows
   const hint=navAt===null&&mine&&hintOn()?String(hintMv):null;
@@ -433,14 +432,6 @@ function arTurnStatus({r,o,prep,idle,RST}){
 function arWaitStatus({r}){if(r.st.n<2){status(t('st_oppSetup',{n:seatName(r.st.turn)}));return true;}return false;}
 // Captured pieces under each player (the opposing pieces gone from the board) and the pushes and pulls of each turn in the move list
 function arPlayerCard(el,p,d){const ty=document.createElement('div');ty.className='caps';if(d&&d.st.n>1-p)capsRow(ty,d.st.b,1-p);el.appendChild(ty);}
-// Until core.js calls GAME.playerCard and GAME.logDesc itself, they are applied once core's renderGame has drawn the panel
-if(!/GAME\.playerCard/.test(renderGame.toString())){const coreRender=renderGame;
-  renderGame=function(){coreRender();if(!view)return;
-    const host=$('playersSide')&&!$('playersSide').hidden?$('playersSide'):$('playersTop');
-    Array.from(host.children).forEach((el,p)=>{if(p<2)arPlayerCard(el,p,shownD);});
-    const r=replay(view,view.moves,view.result),ol=$('log');
-    Array.from(ol.children).forEach((li,j)=>{const ph=r.log[j]?turnPhrase(r.log[j].det):'';if(!ph)return;const x=document.createElement('span');x.className='desc';x.textContent=ph;li.appendChild(x);});
-    if(navAt===null)ol.scrollTop=ol.scrollHeight;};}
 
 // ---------- input ----------
 // Squares to highlight on the preview position for the current selection state
