@@ -504,8 +504,10 @@ function voBoard({r,d,mine}){syncE();
 let ap=null;   // {n: the position (moves played), shown}
 function autoPass(r){syncE();const n=view.moves.length;if(ap&&ap.n===n)return ap.shown;const a=ap={n,shown:false};
   const still=()=>ap===a&&view&&!view.result&&view.moves.length===n;
-  setTimeout(()=>{if(!still())return;a.shown=true;renderGame();
-    setTimeout(()=>{if(!still())return;ap=null;const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  // interrupted (a move taken back during the delay…): forget it, so that the next forced pass starts its own timers
+  const drop=()=>{if(ap===a)ap=null;};
+  setTimeout(()=>{if(!still())return drop();a.shown=true;renderGame();
+    setTimeout(()=>{if(!still())return drop();ap=null;const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
       const L=E.gen(r.st);if(L.length===1&&L[0].t==='x')send(L[0]);},1000);},500);
   return false;}
 // My turn, no move awaiting confirmation (that one is the shared Reset + Confirm)
