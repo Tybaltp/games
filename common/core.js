@@ -2150,7 +2150,8 @@ function init(){GAME.home();saveMigrate();saveRender();
   // #ai-<id>, #local-<id>: that game; #ai, #local (older addresses): the latest of that mode
   {const m=/^#(ai|local)(?:-([a-z0-9]{6,12}))?$/.exec(location.hash);if(m){const id=m[2]||(saveList().find(e=>e.mode===m[1])||{}).id;if(id&&(m[1]==='ai'?aiResume(id):localResume(id)))return;setHash('');}}
   // #sgf=<file>: a game file of the site (a relative path on this server) opened for analysis, at its first position (24.11.2026)
-  {const ms=/^#sgf=([\w\-./%]+\.sgf)$/.exec(location.hash),u=ms&&decodeURIComponent(ms[1]);if(u&&!u.includes('..')&&!u.startsWith('/')){
+  // (decoded, a relative path only: no « : », « \ », « % », « .. » nor leading « / », and the same site once resolved)
+  {const ms=/^#sgf=([\w\-./%]+\.sgf)$/.exec(location.hash);let u='';try{u=ms?decodeURIComponent(ms[1]):'';if(!/^[^/:\\%?#][^:\\%?#]*$/.test(u)||u.includes('..')||new URL(u,location.href).origin!==location.origin)u='';}catch(e){u='';}if(u){
     fetch(u).then(r=>{if(!r.ok)throw 0;return r.text();}).then(tx=>{const e=sgfLoad(tx);if(e)status(e);}).catch(()=>status(t('sgfBad')));return;}}
   if(location.hash==='#file')setHash('');
   if(!location.hash&&history.state&&history.state.hs){const st=history.state;setTimeout(()=>{if(!location.hash&&!role&&!view)homeFrom(st);},0);}   // back from a game: its panel   // a file loaded by hand is not kept: the game's home
