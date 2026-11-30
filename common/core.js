@@ -1180,14 +1180,14 @@ function acctOvRender(){if(!$('acctOv'))return;const cr=AC.mode==='create',set=(
   {const v=SRV.vue;if(AC.why==='sit'&&v&&v.proprio&&!v.demarree)$('acWhy').textContent=t('rf_waits',{n:v.proprio,g:t('title'),tc:typeof slTc==='function'?slTc(v.tc,lang):v.tc?tcLabel({id:'',base:v.tc.base,inc:v.tc.inc}):t('tc_none')})+' '+t('ac_why_sit');}set('acNomT','ac_nom');set('acMdpT','ac_mdp');set('acMailT','ac_mail');
   $('acMailL').hidden=!cr;$('acMailTxt').hidden=!cr;$('acMailTxt').textContent=t('ac_mailTxt')+' '+t('ac_nomTxt');$('acMdp').setAttribute('autocomplete',cr?'new-password':'current-password');
   set('acGo',cr?'ac_goCreate':'ac_goLogin');set('acSwap',cr?'ac_toLogin':'ac_toCreate');set('acForgot','ac_forgot');$('acForgot').hidden=$('acSep').hidden=cr;set('acData','ac_data');set('acNo',AC.watch?'ac_watch':'cancel');}
-function acctErr(k,v){const e=$('acErr');e.textContent=k?t(k,v):'';e.hidden=!k;}
+function acctErr(k,v){const e=$('acErr');e.textContent=k?t(k,v):'';e.hidden=!k;e.classList.add('err');}
 function acctGo(){const nom=$('acNom').value.trim(),mdp=$('acMdp').value,mail=$('acMail').value.trim(),cr=AC.mode==='create';if(!nom||!mdp){acctErr('ace_vide');return;}
   $('acGo').disabled=true;acctErr('');
   srvPost(cr?'/compte/creer':'/compte/connexion',cr?{nom,mdp,email:mail||undefined}:{nom,mdp}).then(r=>{$('acGo').disabled=false;
     if(!r||!r.ok){const e=r&&r.erreur||'serveur';acctErr(I18N.en['ace_'+e]!==undefined?'ace_'+e:'ace_autre',{m:Math.ceil((r&&r.secondes||60)/60),e});return;}
     LS.set(SRV_JK,r.jeton);LS.set('waya-vu',true);$('acMdp').value='';srvCompte(r.compte);srvHello();acctClose(false);});}
 function acctForgot(){const nom=$('acNom').value.trim();if(!nom){acctErr('ac_forgotNom');return;}
-  srvPost('/compte/oubli',nom.includes('@')?{email:nom}:{nom}).then(r=>{acctErr(r&&r.ok?'ac_forgotSent':'ace_reseau');});}
+  srvPost('/compte/oubli',nom.includes('@')?{email:nom}:{nom}).then(r=>{acctErr(r&&r.ok?'ac_forgotSent':'ace_reseau');if(r&&r.ok)$('acErr').classList.remove('err');});}   // the link sent: not in red
 // the card on the home page: who is signed in (or that an account is needed), and a message (the server down…) with its buttons
 function acctRender(){salleRender();invAcctRender();formGate();const b=$('acctBox');if(!b)return;const c=SRV.compte;
   if($('acctPage'))$('acctPage').textContent=slTx('sl_compte',null,lang);
