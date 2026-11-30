@@ -43,7 +43,7 @@ const WH=(function(){
     '.wh a:focus-visible,.wh button:focus-visible,.wa a:focus-visible,.wa button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'+
     '.wh nav .nb{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:.7rem;font-weight:700;line-height:1;border-radius:999px;padding:3px 7px 3px 6px;background:color-mix(in srgb,var(--live,#1f8a57) 24%,var(--panel));color:var(--ink);vertical-align:1px}'+
     '.wh nav .nb::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live,#1f8a57)}'+
-    '@media (max-width:640px){.wh{gap:8px;flex-wrap:wrap}.wh nav{order:9;flex-basis:100%;margin:0 0 0 -10px;overflow-x:auto;scrollbar-width:none}.wh nav a{padding:6px 10px;white-space:nowrap}.wh .wm{font-size:1.38rem}.wab .nm{max-width:5.2rem}}';
+    '@media (max-width:640px){.wh{gap:8px;flex-wrap:wrap}.wh nav{order:9;flex-basis:100%;margin:0 0 0 -6px;overflow-x:auto;scrollbar-width:none}.wh nav a{padding:6px 6px;white-space:nowrap}.wh nav .nb{margin-left:4px;padding:3px 6px}.wh nav .nb::before{display:none}.wh .wm{font-size:1.38rem}.wab .nm{max-width:5.2rem}}';
     (document.head||R).appendChild(s);}
   const LANGS='<div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div>';
   const srvUrl=()=>typeof WAYA!=='undefined'&&WAYA.url?WAYA.url:typeof SRV!=='undefined'&&SRV.url?SRV.url:'';
