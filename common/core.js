@@ -1146,7 +1146,7 @@ function acctUi(){if(!SRV.url||$('acctBox'))return;const cf=$('createForm');if(!
   const mk=(tg,a,par,txt)=>{const e=document.createElement(tg);for(const k in a)if(k==='hidden')e.hidden=a[k];else e.setAttribute(k,a[k]);if(txt)e.textContent=txt;if(par)par.appendChild(e);return e;};
   const box=mk('div',{class:'form acctbox',id:'acctBox',hidden:true});cf.before(box);
   {const jl=$('jName')&&$('jName').closest('label');if(jl)jl.hidden=true;}   // the name is the account's (an old code asks it over the board)
-  mk('p',{class:'hint',id:'acctTxt'},box);const bx=mk('div',{class:'confirm'},box);mk('button',{type:'button',id:'acctBtn'},bx).onclick=()=>{if(SRV.compte)srvSignOut();else acctOpen('create');};
+  mk('p',{class:'hint',id:'acctTxt'},box);const bx=mk('div',{class:'confirm'},box);mk('button',{type:'button',id:'acctBtn'},bx).onclick=()=>acctOpen('create');
   if(typeof slTx==='function')mk('a',{id:'acctPage',class:'acctlink',href:'compte.html'},box);
   mk('p',{class:'hint err',id:'acctMsg',hidden:true},box);mk('div',{class:'confirm',id:'acctMsgB',hidden:true},box);
   // the private table (§ 4.2): before the button
@@ -1187,7 +1187,9 @@ function acctForgot(){const nom=$('acNom').value.trim();if(!nom){acctErr('ac_for
 // the card on the home page: who is signed in (or that an account is needed), and a message (the server down…) with its buttons
 function acctRender(){salleRender();invAcctRender();formGate();const b=$('acctBox');if(!b)return;const c=SRV.compte;
   if($('acctPage'))$('acctPage').textContent=slTx('sl_compte',null,lang);
-  $('acctTxt').textContent=c?t('ac_as',{n:c.nom}):t('ac_need');$('acctBtn').textContent=t(c?'ac_out':'ac_open');$('acctBtn').className=c?'':'primary';
+  // signed in: nothing here (the account button of the header has the name and « Se déconnecter »); otherwise why an account, and the button
+  b.classList.toggle('in',!!c);$('acctTxt').hidden=$('acctBtn').parentNode.hidden=!!c;if($('acctPage'))$('acctPage').hidden=!!c;
+  $('acctTxt').textContent=c?'':t('ac_need');$('acctBtn').textContent=t('ac_open');$('acctBtn').className='primary';
   if($('cPrivT')){$('cPrivT').textContent=t('cPriv');$('cPrivTxt').textContent=t('cPrivTxt');}
   if($('acctOv')&&!$('acctOv').hidden)acctOvRender();}
 function acctMsg(txt,btns){const m=$('acctMsg'),bx=$('acctMsgB');if(!m)return;m.textContent=txt||'';m.hidden=!txt;bx.textContent='';bx.hidden=!(btns&&btns.length);
