@@ -948,9 +948,14 @@ function srvConnect(){if(!SRV.url||SRV.ws)return;clearTimeout(SRV.t);SRV.t=null;
   if(SRV.block){SRV.t=setTimeout(()=>{SRV.t=null;srvLost(null);},400);return;}
   let ws;try{ws=new WebSocket(SRV.url.replace(/^http/,'ws')+'/ws');}catch(e){srvLost(null);return;}
   SRV.ws=ws;const to=setTimeout(()=>{if(SRV.ws===ws&&SRV.st!=='on'){try{ws.close();}catch(e){}srvLost(ws);}},8000);
-  ws.onopen=()=>{if(SRV.ws===ws)srvRaw({t:'bonjour',v:SRV_PROTO,jeton:LS.get(SRV_JK,'')||undefined});};
-  ws.onmessage=e=>{if(SRV.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(d&&d.t==='bonjour')clearTimeout(to);try{srvOn(d);}catch(x){console.error(x);}};
-  ws.onclose=()=>{clearTimeout(to);srvLost(ws);};ws.onerror=()=>{};}
+  // a connection dead without closing (sleep, network changed): a ping every 5 s once on; 10 s without any message,
+  // a ping unanswered for 5 s, and the page connects again (seen: the last message, pend: the first ping unanswered)
+  let seen=Date.now(),pend=0,pinged=0;const hb=setInterval(()=>{if(SRV.ws!==ws){clearInterval(hb);return;}if(ws.readyState!==1||SRV.st!=='on')return;const n=Date.now();
+    if(pend&&n-pend>=5000&&n-seen>=10000){clearInterval(hb);try{ws.close();}catch(e){}srvLost(ws);return;}
+    if(n-pinged>=5000){pinged=n;if(!pend)pend=n;srvRaw({t:'ping'});}},1000);
+  ws.onopen=()=>{seen=Date.now();if(SRV.ws===ws)srvRaw({t:'bonjour',v:SRV_PROTO,jeton:LS.get(SRV_JK,'')||undefined});};
+  ws.onmessage=e=>{seen=Date.now();pend=0;if(SRV.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(d&&d.t==='bonjour')clearTimeout(to);try{srvOn(d);}catch(x){console.error(x);}};
+  ws.onclose=()=>{clearTimeout(to);clearInterval(hb);srvLost(ws);};ws.onerror=()=>{};}
 // the connection fails or falls: the requests waiting are answered, the next attempt is set (0.5 s, then up to 5 s)
 function srvLost(ws){if(ws&&SRV.ws!==ws)return;SRV.ws=null;const was=SRV.st;SRV.st='down';if(!SRV.down)SRV.down=Date.now();
   for(const k of Object.keys(SRV.cb)){const c=SRV.cb[k];delete SRV.cb[k];clearTimeout(c.to);c.res({t:'erreur',erreur:'reseau'});}
