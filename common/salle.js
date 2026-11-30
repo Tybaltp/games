@@ -237,7 +237,9 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
     sec('sl_mine',M,(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);b.append(x.adversaire?slTx('sl_vs',{n:x.adversaire},l):slTx('sl_alone',null,l));},
       sub:[x.enLigne?mk('span','on',slTx('sl_online',null,l)):null,x.phase==='attente'?slTx('sl_waiting',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.prive?slTx('sl_private',null,l):''],
       btns:[{label:slTx('sl_resume',null,l),primary:true,on:()=>go('mienne',x)}]}));
-    sec('sl_wait',s.attente||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
+    // the waiting tables, without my own (already in « Mes parties », with « Reprendre »)
+    const mine=new Set((s.miennes||[]).map(x=>x.code).filter(Boolean)),me=typeof WH!=='undefined'&&WH.state.compte?WH.state.compte.nom:'';
+    sec('sl_wait',(s.attente||[]).filter(x=>!mine.has(x.code)&&!(me&&x.createur===me)),(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
       sub:[mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
       btns:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'?'sl_waitNone2':null);}
   if(!s)return N;
