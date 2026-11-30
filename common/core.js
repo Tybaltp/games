@@ -644,7 +644,6 @@ function hostOnData(conn,d){if(!d||typeof d!=='object')return;conn.lastSeen=Date
   if(d.t==='wname'){if(H.watchers.has(conn)){conn.wname=nmClean(d.name);hostWatchLog(conn.wname);hostBroadcast();}return;}
   if(d.t==='chat'){if(conn===H.guestConn&&conn.seat>=0)hostChat(g.names[conn.seat],false,d.m,{i:d.i});else if(H.watchers.has(conn)&&conn.wname)hostChat(conn.wname,true,d.m);return;}
   // a match: the guest, arrived, gives the messages this table does not have (written or received while the two were apart)
-  if(d.t==='chatmerge'){if(conn===H.guestConn&&conn.seat>=0&&g.match&&Array.isArray(d.L)){let ch=false;for(const x of d.L.slice(-50))if(x&&chatIdOk(x.i)&&hostChatAdd(x.n,false,x.m,{i:x.i,r:x.r}))ch=true;if(ch)hostBroadcast();}return;}
   if(d.t==='an'){if(H.conns.has(conn))anOp(conn.peer,d);return;}   // the shared analysis: anyone at the table
   if(d.t==='voice'&&d.to){if(H.conns.has(conn))voiceRelay(conn,d);return;}   // a table's call
   if(conn!==H.guestConn)return;
@@ -691,13 +690,11 @@ function hostChatAdd(n,w,m,o){const g=H.game;m=chatClean(m);n=nmClean(n);if(!m||
   let c;if(!w){if(o&&(o.r==='c'||o.r==='i')&&g.match)c=o.r==='c'?0:1;else{c=Math.max(0,g.names.indexOf(n));if(g.match&&g.match.seats)c=g.match.seats[c]==='c'?0:1;}}else{const x=g.chat.find(x=>x.w&&x.n===n&&x.c!=null);c=x?x.c:2+new Set(g.chat.filter(x=>x.w&&x.m).map(x=>x.n)).size%6;}g.chat.push(i?{n,w:w?1:0,m,c,i}:{n,w:w?1:0,m,c});
   if(g.chat.length>CHATMAX)g.chat.splice(0,g.chat.length-CHATMAX);return true;}
 function hostChat(n,w,m,o){if(hostChatAdd(n,w,m,o))hostBroadcast();}
-function chatSend(){const i=$('chatIn'),m=chatClean(i.value);if(!m||!view)return;const mp=mPlayer(),id=mp?chatId():undefined,n=mp?(seatN()>=0&&view.names[seatN()])||MATCH.name||nickGet():'';
+function chatSend(){const i=$('chatIn'),m=chatClean(i.value);if(!m||!view)return;
   if(srvT()){if(!SRV.compte){acctOpen('chat');return;}if(SRV.st!=='on')return;srvDo({t:'dire',m});i.value='';CH.seen=-2;return;}   // (the connection down: the message stays in the field)
-  if(role==='host')hostChat(view.names[seatN()]||nickGet()||t('p1'),false,m,{i:id,r:mp?MATCH.me:null});
-  else if(C.conn&&C.conn.open&&(role==='guest'||(role==='watch'&&C.name)))C.conn.send(id?{t:'chat',m,i:id}:{t:'chat',m});
-  else if(mp&&n)mChatKeep({n:nmClean(n),w:0,m,c:MATCH.me==='c'?0:1,i:id});   // a match: the table is not there, the coquille carries it
+  if(role==='host')hostChat(view.names[seatN()]||nickGet()||t('p1'),false,m,{i:undefined,r:null});
+  else if(C.conn&&C.conn.open&&(role==='guest'||(role==='watch'&&C.name)))C.conn.send({t:'chat',m});
   else return;
-  if(mp&&n)coqPost({t:'chat',x:{n:nmClean(n),m,i:id,r:MATCH.me}});   // to the other player, wherever they are in the match
   i.value='';CH.seen=-2;}   // one's own message: seen
 let CH={seen:-1,key:''};
 // Voice chat, between the two players only (never the spectators): one proposes ({t:'voice',op:'ask'}), the other accepts
@@ -727,7 +724,7 @@ function voiceRelay(conn,d){const g=H.game;if(!g||!g.an||typeof d.to!=='string')
 function voiceBusy(){if(!anaNet()||!anA())return;const on=V.st!=='off';if(on!==!!AN.busy){AN.busy=on;anSend({op:'busy',on});}}
 function voiceInvite(id){if(srvT()){AN.pick=false;svAsk(id);return;}if(V.st!=='off'||!anaNet()||!id||id===anMe())return;AN.pick=false;V={st:'out',note:'',with:id};voiceTo(id,'ask');voiceUi();}
 function voiceUi(){voiceBusy();if(view&&!$('game').hidden)renderGame();}
-function voiceStop(note,tell){if(coqV())return;if(V.srv){svStop(note,tell);return;}const v=V;if(v.st==='on')mVoiceSet(true);if(tell&&v.st!=='off')voiceSend('bye');clearTimeout(v.to);
+function voiceStop(note,tell){if(coqV())return;if(V.srv){svStop(note,tell);return;}const v=V;if(tell&&v.st!=='off')voiceSend('bye');clearTimeout(v.to);
   try{v.call&&v.call.close();}catch(e){}try{v.stream&&v.stream.getTracks().forEach(k=>k.stop());}catch(e){}
   if(v.audio){try{v.audio.srcObject=null;v.audio.remove();}catch(e){}}
   V={st:'off',note:note||''};voiceUi();}
@@ -739,12 +736,12 @@ function voiceCall(c){V.call=c;c.on('stream',rs=>{if(V.call!==c)return;clearTime
     if(!V.audio){const a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.hidden=true;document.body.appendChild(a);V.audio=a;}
     V.audio.srcObject=rs;V.audio.volume=voiceVol()/100;const pl=V.audio.play&&V.audio.play();
     if(pl&&pl.catch)pl.catch(()=>{const f=()=>{if(V.audio&&V.audio.paused)V.audio.play().catch(()=>{});};document.addEventListener('pointerdown',f,{once:true});document.addEventListener('keydown',f,{once:true});});   // autoplay refused (a call started by itself): at the first touch
-    V.st='on';mVoiceSet(true);voiceUi();});
+    V.st='on';voiceUi();});
   c.on('close',()=>{if(V.call===c)voiceStop(t('vEnd'),false);});c.on('error',()=>{if(V.call===c)voiceStop(t('vFail'),true);});}
 function voiceIncoming(c){if(coqV()&&!V.with){try{c.close();}catch(e){}return;}const exp=V.with||role==='host'&&H.guestConn&&H.guestConn.peer;if(V.st!=='conn'||!V.stream||!exp||c.peer!==exp){try{c.close();}catch(e){}return;}
   c.answer(V.stream);voiceCall(c);}
 function voiceAsk(){if(srvT()){svAsk();return;}if(coqV()){if(!CV.relay)coqVoice('ask');return;}if(V.st!=='off'||!voiceNet()||RLY.on)return;V={st:'out',note:''};voiceSend('ask');voiceUi();}
-function voiceAnswer(yes){if(V.srv){svAnswer(yes);return;}if(coqV()){coqVoice(yes?'yes':'no');return;}if(V.st!=='in')return;if(!yes){mVoiceSet(false);voiceSend('no');V={st:'off',note:''};voiceUi();return;}
+function voiceAnswer(yes){if(V.srv){svAnswer(yes);return;}if(coqV()){coqVoice(yes?'yes':'no');return;}if(V.st!=='in')return;if(!yes){voiceSend('no');V={st:'off',note:''};voiceUi();return;}
   V.st='conn';voiceUi();voiceMic().then(st=>{if(!st)return;voiceSend('yes');
     if(V.with&&vCaller()){clearTimeout(V.to);V.to=setTimeout(()=>{if(V.st==='conn')voiceStop(t('vFail'),true);},15000);}   // a table's call: I call once the other one has its microphone (go)
     else voiceConnect();},()=>voiceStop(t('vMic'),true));}
@@ -753,15 +750,15 @@ function voiceOnMsg(op,from){if(coqV()&&!from){if(op==='ask'||op==='reask')voice
   if(from&&V.st!=='off'&&V.with!==from){if(op==='ask')voiceTo(from,'busy');return;}
   if(!from&&V.with){if(op==='ask')try{if(role==='host'&&H.guestConn)H.guestConn.send({t:'voice',op:'no'});else if(C.conn)C.conn.send({t:'voice',op:'no'});}catch(e){}return;}
   if(!from&&RLY.on&&(op==='ask'||op==='reask')){voiceSend('relay');if(V.st==='out')V={st:'off',note:t('vRelayNo')};voiceUi();return;}   // through the relay: no voice
-  if(op==='relay'&&V.st==='out'){mVoiceSet(false);V={st:'off',note:t('vRelayNo')};voiceUi();return;}
+  if(op==='relay'&&V.st==='out'){V={st:'off',note:t('vRelayNo')};voiceUi();return;}
   if(op==='ask'||op==='reask'){if(V.st==='out'&&role==='guest'&&!from)V={st:'off',note:''};   // both offered at once: the host's offer stands
-    if(V.st!=='off')return;V={st:'in',note:'',with:from||undefined};if(op==='reask'&&mVoiceFresh()){voiceAnswer(true);return;}tone(520,.12,.05);voiceUi();}
+    if(V.st!=='off')return;V={st:'in',note:'',with:from||undefined};tone(520,.12,.05);voiceUi();}
   else if(op==='cancel'&&V.st==='in'){V={st:'off',note:''};voiceUi();}
   else if(op==='busy'&&V.st==='out'&&V.with&&from===V.with){V={st:'off',note:t('an_vBusy',{n:vNm()})};voiceUi();}   // a table's call: already in another one
-  else if(op==='no'&&V.st==='out'){mVoiceSet(false);V={st:'off',note:t('vNo',{n:vNm()})};voiceUi();}
+  else if(op==='no'&&V.st==='out'){V={st:'off',note:t('vNo',{n:vNm()})};voiceUi();}
   else if(op==='yes'&&V.st==='out'){V.st='conn';voiceUi();voiceMic().then(st=>{if(!st)return;if(!vCaller())voiceSend('go');voiceConnect();},()=>voiceStop(t('vMic'),true));}
   else if(op==='go'&&V.st==='conn'&&V.stream)voiceConnect();
-  else if(op==='bye'){if(V.st!=='off')voiceStop(t('vEnd'),false);mVoiceSet(false);}}
+  else if(op==='bye'){if(V.st!=='off')voiceStop(t('vEnd'),false);}}
 // Never the voice through the relay (Metered's quota; decision of Thibault, 28.11.2026). The link to the other player
 // relayed (the pair its connection chose, from getStats, every 3 s): the offer button greyed, the reason in its tooltip;
 // an offer from the other side answered 'relay' (said there); an offer or a call being set up dropped. A call whose own
@@ -904,7 +901,7 @@ function clientOnData(d){if(!d||typeof d!=='object')return;C.lastSeen=Date.now()
   else if(d.t==='reject'){C.stop=true;C.conn=null;clearTimeout(C.t);clearTimeout(C.nt);try{peer.destroy();}catch(e){}clientRefused(d.why);}
   else if(d.t==='state'){sending=false;C.lostSince=0;if(C.pending&&d.game.moves.length>C.pending.n)pendClear();
     if(C.hold&&(d.game.myHold===C.hold.code||d.game.moves.length))C.hold=null;
-    showState(C.hold&&!d.game.myHold?{...d.game,myHold:C.hold.code}:d.game);if(C.pending){pendView();sending=true;renderGame();}mVoiceAuto();mChatMerge();}
+    showState(C.hold&&!d.game.myHold?{...d.game,myHold:C.hold.code}:d.game);if(C.pending){pendView();sending=true;renderGame();}}
   else if(d.t==='nack'){sending=false;if(C.hold){C.hold=null;if(view)view.myHold=null;resetUi();}if(C.pending){if(C.pending.base)view=C.pending.base;pendClear();}C.nackAt=Date.now();setTimeout(()=>{if(view)renderGame();},5000);status(t('st_nack'));renderGame();}}
 
 // Refused by the table: two players already there (t_refused), a request declined (seat_no) or lapsed (seat_gone):
@@ -1963,9 +1960,9 @@ function fillWatch(wc){const web=/^https?:$/.test(location.protocol);linkOnly(fa
 // a Mochalunt table: the match's links (mochalunt.html), not the table's codes; a spectator only gets the spectators' one
 function linkOnly(on){for(const id of ['codePBox','codeWBox'])if($(id))$(id).classList.toggle('linkonly',on);}
 function fillMatch(){const web=/^https?:$/.test(location.protocol),base=location.href.split('#')[0].replace(/[^/]*$/,'')+'mochalunt.html';
-  if(MATCH.srv){const pl=!!MATCH.me;for(const id of ['codePBox','codeWBox'])if($(id)){$(id).hidden=!(web&&(id==='codeWBox'||pl));$(id).classList.add('linkonly');}   // a server's match: its two codes (PROTOCOLE.md § 2 quater)
-    $('hostNote').hidden=true;$('linksBox').hidden=!web;$('fileNote').hidden=web;$('oppLink').hidden=!pl;
-    $('codeP').value=pl?base+'#join-'+MATCH.code:'';$('codeW').value=base+'#watch-'+MATCH.wcode;if($("watchLinkBox"))$("watchLinkBox").hidden=false;return;}}
+  const pl=!!MATCH.me;for(const id of ['codePBox','codeWBox'])if($(id)){$(id).hidden=!(web&&(id==='codeWBox'||pl));$(id).classList.add('linkonly');}   // the match's two codes (PROTOCOLE.md § 2 quater)
+  $('hostNote').hidden=true;$('linksBox').hidden=!web;$('fileNote').hidden=web;$('oppLink').hidden=!pl;
+  $('codeP').value=pl?base+'#join-'+MATCH.code:'';$('codeW').value=base+'#watch-'+MATCH.wcode;if($("watchLinkBox"))$("watchLinkBox").hidden=false;}
 
 // ---------- start screen ----------
 function joinClick(asWatch){
@@ -2211,8 +2208,7 @@ if(ENCOQ)window.addEventListener('message',e=>{if(e.source!==window.parent||!e.d
     V={st:d.st||'off',note:d.note?t(d.note,{n:vNm()}):'',muted:!!d.muted,stream:d.mic?true:null};
     if(was!==V.st||view||rw!==CV.relay)voiceUi();}
   else if(d.t==='srvbye'){if(d.id)srvRaw({t:'vocal',op:'bye',id:d.id});}
-  else if(d.t==='ring')tone(520,.12,.05);
-  else if(d.t==='chat')mChatIn(d.x);});
+  else if(d.t==='ring')tone(520,.12,.05);});
 
 // ---------- Mochalunt matches (see mochalunt.html; PROTOCOLE.md § 2 quater, MOCHALUNT.md) ----------
 // A match: the same two players over the tables of its programme, one game each, played in order. It is the server's:
@@ -2225,36 +2221,11 @@ const mPlan=rec=>(rec&&rec.prog)||[];
 const mOther=r=>r==='c'?'i':'c';
 const mChooser=(m,k)=>k%2===0?m.j1:mOther(m.j1);   // who chooses their seat at table k
 let MATCH=null,MTK=-1,MTW='';   // the match record, this table's index, the hash kind (t, w, v)
-const mSave=()=>{if(MATCH)LS.set('mochalunt-'+MATCH.code,MATCH);};
 // the score, by role: 1 a win, ½ a draw
 function mScore(rec){const p={c:0,i:0},P=mPlan(rec);for(const k in rec.res||{}){if(P[k]&&P[k].depart&&!(rec.depart&&rec.depart.compte))continue;const w=rec.res[k].w;if(w==='d'){p.c+=.5;p.i+=.5;}else if(w)p[w]+=1;}return p;}
 const mNum=x=>String(x).replace('.',lang==='en'?'.':',');
-function mGo(k,kind){if(COQKIND==='match'){coqPost({t:'go',k,kind});return;}const P=mPlan(MATCH);if(V.st==='on'||MATCH.vc&&MATCH.vc.k===MTK)mVoiceSet(true);C.stop=true;try{peer&&peer.destroy();}catch(e){}wpeerStop();
-  location.href=k>=P.length?'mochalunt.html#res-'+MATCH.code:P[k].page+'.html#m'+kind+'-'+MATCH.code+'-'+k;}
-// The voice between the two players goes on from table to table: on, it is noted in the record ({k: the table, at});
-// at the next table (or the same one, reloaded) within 15 min, the guest offers it again by itself ('reask') and the
-// host, which has the same note, accepts it by itself. Hanging up, declining or a 'bye' removes the note.
-const mVoiceFresh=()=>!!(MATCH&&MATCH.me&&MTW==='t'&&MATCH.vc&&(MATCH.vc.k===MTK||MATCH.vc.k===MTK-1)&&Date.now()-MATCH.vc.at<15*60e3);
-function mVoiceSet(on){if(ENCOQ||!MATCH||!MATCH.me||MTW!=='t')return;if(on)MATCH.vc={k:MTK,at:Date.now()};else if(MATCH.vc)delete MATCH.vc;else return;mSave();}
-let mVoiceTried=false;
-function mVoiceAuto(){if(ENCOQ||mVoiceTried||role!=='guest'||mySeat<0||V.st!=='off'||!voiceOk()||!voiceNet()||!mVoiceFresh())return;
-  mVoiceTried=true;V={st:'out',note:''};voiceSend('reask');voiceUi();}
-// The chat goes on across the match, the two players at the same table or not: a message also goes to the coquille,
-// which carries it to the other player's (common/coquille.js); there it joins the table's chat (this page hosts it), or
-// is kept in the record, marked p (waiting), until a table has it: the guest gives the waiting ones to its host
-// (chatmerge), the first at a table starts its chat with them.
-const mPlayer=()=>COQKIND==='match'&&!!MATCH&&!MATCH.srv&&!!MATCH.me&&MTW==='t';   // (a server's match: its chat is the server's)
-const mChatWait=L=>(MATCH&&MATCH.chat||[]).filter(x=>x.p&&x.i&&!L.some(y=>y.i===x.i));
-function mChatKeep(e){if(!MATCH||(MATCH.chat||[]).some(y=>y.i===e.i))return;MATCH.chat=[...(MATCH.chat||[]),{...e,p:1}].slice(-CHATMAX);mSave();
-  if(view&&Array.isArray(view.chat)&&!view.chat.some(y=>y.i===e.i)){view.chat=[...view.chat,{...e}];chatRender();}}
-function mChatIn(x){if(!mPlayer()||!x||!chatIdOk(x.i))return;const n=nmClean(x.n),m=chatClean(x.m);if(!n||!m)return;
-  if(role==='host'&&H.game){hostChat(n,false,m,{i:x.i,r:x.r});return;}
-  if(view&&Array.isArray(view.chat)&&view.chat.some(y=>y.i===x.i))return;
-  if(role==='guest'&&C.conn&&C.conn.open)return;   // the other hosts this table: it comes by the table
-  mChatKeep({n,w:0,m,c:x.r==='c'?0:1,i:x.i});}
-const mSent=new Set();
-function mChatMerge(){if(!mPlayer()||role!=='guest'||!C.conn||!C.conn.open||!view)return;const L=mChatWait(view.chat||[]).filter(x=>!mSent.has(x.i));if(!L.length)return;
-  L.forEach(x=>mSent.add(x.i));try{C.conn.send({t:'chatmerge',L:L.map(x=>({n:x.n,m:x.m,i:x.i,r:x.c===0?'c':'i'}))});}catch(e){}}
+// the next table (k) or the result: the coquille's (mochalunt.html), which follows the match
+function mGo(k,kind){coqPost({t:'go',k,kind});}
 function mChooseSend(c){if(htOpen())return;if(MATCH&&MATCH.srv)srvDo({t:'choisir',c});}
 // The match card (side panel): the table, the score, the seat choice, the tables (finished ones open read only)
 function mRender(r){const card=$('mCard');if(!card)return;const m=view&&view.match;card.hidden=!m||!MATCH;if(card.hidden)return;
@@ -2528,7 +2499,7 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
     x.text().then(txt=>{const er=sgfLoad(txt);$('sgfErr').textContent=er||'';});});
   $('chatForm').onsubmit=e=>{e.preventDefault();chatSend();};$('chatName').onclick=()=>{sheet(false);chatUp(false);if(srvT()){acctOpen('chat');return;}nameOv('watch');};
   $('voiceAsk').onclick=voiceAsk;$('voiceCancel').onclick=()=>{if(V.srv){svCancel();return;}if(coqV()){coqVoice('cancel');return;}if(V.st==='out'){voiceSend('cancel');V={st:'off',note:''};voiceUi();}};
-  $('voiceYes').onclick=()=>voiceAnswer(true);$('voiceNo').onclick=()=>voiceAnswer(false);$('voiceMute').onclick=voiceMute;$('voiceHang').onclick=()=>{if(coqV()){coqVoice('hang');return;}voiceStop(t('vEnd'),true);mVoiceSet(false);};
+  $('voiceYes').onclick=()=>voiceAnswer(true);$('voiceNo').onclick=()=>voiceAnswer(false);$('voiceMute').onclick=voiceMute;$('voiceHang').onclick=()=>{if(coqV()){coqVoice('hang');return;}voiceStop(t('vEnd'),true);};
   {const r=$('voiceVol');r.value=voiceVol();r.addEventListener('input',()=>{LS.set('games-voicevol',+r.value);if(coqV()||V.coq)coqVoice('vol',+r.value);if(V.audio)V.audio.volume=(+r.value)/100;});}
   $('chatBox').addEventListener('toggle',()=>{if(view){chatRender();sheetAttn();}chatFit();});
   {const cb=document.createElement('button');cb.type='button';cb.id='chatBtn';cb.className='chatbtn';cb.textContent='💬';cb.hidden=true;$('optBtn').before(cb);cb.onclick=()=>chatUp(true);

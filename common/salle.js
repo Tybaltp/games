@@ -176,7 +176,7 @@ Object.assign(SALLE_TXT.en,{mt_lede:"Create, join and review the Mochalunt tourn
   mt_asIs:"ended as it stood",mt_forfeit:"forfeit",mt_extra:"({g}: {x}–{y})",mt_named:"winner decided: {n}",mt_tooMany:"You already have the number of matches allowed in this round.",
   mt_join:"Join",mt_watch:"Watch",mt_review:"Review",mt_resume:"Resume",mt_more:"Older",mt_none:"None yet.",
   mt_signin:"Sign in to create or join a match.",mt_signinB:"Sign in",mt_noRound:"No round is open at the moment.",mt_noPublic:"No round is published yet.",
-  mt_prog:"The programme",mt_j1:"Player 1 of the match: {n}.",mt_j1Hint:"Player 1 chooses their seat at boards {a}; the other at boards {b}.",mt_and:" and ",mt_create:"Create the match",mt_choose:"— choose —",
+  mt_prog:"The programme",mt_j1:"Player 1 of the match: {n}.",mt_j1Hint:"Player 1 chooses their seat at tables {a}; the other at tables {b}.",mt_and:" and ",mt_create:"Create the match",mt_choose:"— choose —",
   mt_yes:"yes",mt_no:"no",mt_proposed:"suggested",mt_fixedT:"Fixed rules",mt_def:"default rules",mt_st_attente:"waiting for an opponent",mt_st_fiche:"sheet to accept",mt_st_ajournee:"adjourned",
   mt_st_jeu:"game {k} / {n}",mt_st_fini:"finished {s}",mt_pending:"waiting",mt_sheetSt:"sheet",mt_by:"created by {n}",mt_vs:"against {n}",mt_tbd:"to play",mt_drawn:"draw",mt_won:"{n} wins",
   mt_wins:"{n} wins {s}",mt_tie:"Tie {s}",mt_sofar:"Score: {a} {s} {b}",mt_resT:"Match result",mt_why_forfait:"forfeit",mt_why_ecarte:"game left out",mt_why_factice:"",mt_why_arret:"game stopped",
@@ -189,7 +189,7 @@ Object.assign(SALLE_TXT.en,{mt_lede:"Create, join and review the Mochalunt tourn
   mt_waitTest:"Test match: it is on no list. Send the invitation link to the second account, or invite it.",mt_needAcct:"To join this match, sign in or create an account.",mt_notYet:"The match has not begun yet: it is waiting for {s}.",mt_wAdv:"an opponent",mt_wSheet:"both players to agree on the sheet",
   mt_invLink:"Invitation link, to send to your opponent",mt_watchLink:"Link for spectators",mt_copy:"Copy",mt_copied:"Copied",mt_copyHand:"Copy the link by hand",
   mt_conn:"Connecting to the game server…",mt_down:"Game server unavailable. Trying again…",mt_err:"Refused by the server ({e}).",mt_prive:"This match is private: it can only be followed with its link.",
-  mt_closed:"match closed ({w})",mt_tableN:"board {k} / {n}",mt_table:"Board {k}",mt_loading:"Loading the board…",mt_back:"← Mochalunt",mt_testOnly:"Test match: it does not count.",mt_noCount:"does not count",
+  mt_closed:"match closed ({w})",mt_tableN:"table {k} / {n}",mt_table:"Table {k}",mt_loading:"Loading the table…",mt_back:"← Mochalunt",mt_testOnly:"Test match: it does not count.",mt_noCount:"does not count",
   mt_eq:"tie",mt_desig:"to be decided by the organisers",mt_noMatch:"no match",mt_page:"page {p}",mt_publicL:"See the rounds",mt_orgaL:"Tournament administration",
   mte_ronde_fermee:"Match creation is closed in this round.",mte_deja_cree:"This match already exists.",mte_nom_inconnu:"This name is not in the pairing.",mte_regles:"These rules are not allowed in this round.",
   mte_orga_seul:"Organisers only.",mte_trop_de_matchs:"You already have the number of matches allowed in this round.",mte_compte_requis:"Sign in first.",mte_introuvable:"Not found: the page is out of date, reload it.",
@@ -256,7 +256,7 @@ const slMjeu=j=>/^x-/.test(j||'')?j.slice(2).split('-').map(w=>w.charAt(0).toUpp
 function slMscore(m,l,nm,first){const a=first||slMa(m),b=slMo(a),s=m.score||{c:0,i:0};let t=slNum(s[a]||0,l)+'–'+slNum(s[b]||0,l);
   const n=m.n||(m.jeux||[]).length,r=m.res&&m.res[n-1];
   if(m.depart&&m.depart.compte===false&&r&&r.w){const p={c:0,i:0};if(r.w==='d')p.c=p.i=.5;else p[r.w]=1;const j=(m.jeux||[])[n-1]||'';
-    t+=' '+slTx('mt_extra',{g:nm?nm(j,n-1):slMjeu(j),x:slNum(p[a],l),y:slNum(p[b],l)},l);}
+    t+=' '+slTx('mt_extra',{g:nm?nm(j,n-1):m.noms&&m.noms[n-1]||slMjeu(j),x:slNum(p[a],l),y:slNum(p[b],l)},l);}
   return t;}
 function slMstate(m,l){const ph=m.phase,id=m.id||{},N=id.noms||m.joueurs||{};
   if(ph==='attente')return slTx('mt_st_attente',null,l);if(ph==='fiche')return slTx('mt_st_fiche',null,l);

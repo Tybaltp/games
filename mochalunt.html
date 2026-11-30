@@ -155,8 +155,9 @@ let RT=null,RTask=false;   // the tournament (match tournoi): the rounds' games,
 function show(v){for(const id of ['vSm','vRes','vPlay'])$(id).hidden=id!==v;if(v!=='vPlay'){document.body.classList.remove('playing');coqFrameOff();}}
 const nameOf=(v,r)=>(v.id&&v.id.noms&&v.id.noms[r])||v.joueurs[r]||'…';   // the names of the tournament
 const acct=(v,r)=>v.joueurs[r]||'';
-// the round of the match in the tournament (null: not known to this account, a test round in preparation)
-const rondeOf=v=>RT&&v.id?(RT.rondes||[]).find(r=>r.id===v.id.rondeId)||null:null;
+// the match's round: its games, open options and their words; the server sends them with the match until the sheet is
+// settled (v.def, 0.10.1); after, the tournament's round (null: not known to this account, a test round in preparation)
+const rondeOf=v=>v.def?{jeux:v.def}:RT&&v.id?(RT.rondes||[]).find(r=>r.id===v.id.rondeId)||null:null;
 function needRT(){if(RT||RTask||!SV.x)return;RTask=true;SV.x.ask({t:'match',op:'tournoi'}).then(r=>{RTask=false;if(r.t==='tournoi'){RT=r;if(SV.shown!=='play')svRender();}});}
 // an option's words: « Plateau : 11 × 11 », « Règle d'échange : oui »; without its description, the raw value
 function optTx(desc,nom,val){const L=SLANG,o=(desc||[]).find(x=>x.nom===nom);if(!o)return nom+' : '+JSON.stringify(val);
@@ -184,7 +185,8 @@ function namesLine(el,v){const a=slMa(v);el.textContent=nameOf(v,a)+' – '+name
 function svX(){if(SV.x||!srvOn())return SV.x;
   SV.x=WAYA.connect({state:st=>{SV.st=st;if(SV.cle&&!SV.v)svRender();},
     hello:()=>{if(SV.cle)svFollow();},
-    on:d=>{if(d.t==='match'&&d.cle===SV.cle){const was=SV.v;SV.v=d.match;SV.err='';if(was&&was.fiche&&d.match.fiche&&was.fiche.version!==d.match.fiche.version)SV.edit=null;svRender();}
+    on:d=>{if(d.t==='match'&&d.cle===SV.cle){const was=SV.v;SV.v=d.match;SV.v.noms=(d.match.prog||[]).map(g=>g.nom);   // (the games' names: slMscore)
+      SV.err='';if(was&&was.fiche&&d.match.fiche&&was.fiche.version!==d.match.fiche.version)SV.edit=null;svRender();}
       else if(d.t==='matchFerme'&&d.cle===SV.cle){SV.v=null;SV.err='mte_match_inconnu';SV.shown='';svRender();}}});return SV.x;}
 function svFollow(){const cle=SV.cle;SV.x.ask({t:'match',op:'suivre',cle}).then(r=>{if(SV.cle!==cle||r.t==='ok'||r.erreur==='reseau'||r.erreur==='delai')return;
   SV.v=null;SV.err=r.erreur==='prive'?'mt_prive':T('mte_'+r.erreur)!=='mte_'+r.erreur?'mte_'+r.erreur:'mt_err';SV.errK=r.erreur;svRender();});}
@@ -195,7 +197,6 @@ function ask(d){return SV.x.ask(d).then(r=>{if(r.t==='erreur'){const k='mte_'+r.
 // ---------- what the page shows, at each change ----------
 function svRender(){const v=SV.v;
   if(!v){if(SV.shown==='play')return;screenMsg(SV.err?T(SV.err,{e:SV.errK}):SV.st==='down'?T('mt_down'):T('mt_conn'));return;}
-  if(v.phase==='attente'||v.phase==='fiche')needRT();
   if(SV.shown==='play')return;
   if(SV.kind==='res'||v.phase==='finie'){svResult(v);return;}
   if(v.phase==='attente'||v.phase==='fiche'){svSheet(v);return;}
