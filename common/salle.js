@@ -222,6 +222,13 @@ Object.assign(SALLE_TXT.es,{mt_lede:"Crea, únete y revisa los encuentros del to
   mte_orga_seul:"Solo para los organizadores.",mte_trop_de_matchs:"Ya tienes el número de encuentros permitido en esta ronda.",mte_compte_requis:"Inicia sesión primero.",mte_introuvable:"No encontrado: la página no está al día, recárgala.",
   mte_fige:"La ficha ya está fijada.",mte_version:"La ficha acaba de cambiar: vuelve a leerla.",mte_deja_commencee:"El encuentro ya ha empezado.",mte_match_inconnu:"Este encuentro ya no existe.",mte_jeu_inconnu:"Un juego de esta ronda no está en el servidor.",
   jo_orgaAdd:"Nombrar organizador de Mochalunt",jo_orgaDel:"Quitar de los organizadores de Mochalunt",jo_orgaIs:"Organizador de Mochalunt."});
+// Textes de la reprise (30.11.2026) : les titres du menu, des états vides en une ligne, le code d'invitation.
+Object.assign(SALLE_TXT.fr,{sl_tJoin:"Rejoindre",sl_tWatch:"Observer",sl_waitNone3:"Aucune table en attente.",sl_liveNone3:"Aucune partie en cours.",
+  sl_codeL:"Code d'invitation",sl_codeGo:"Ouvrir",sl_codeBad:"Ce code n'est pas reconnu.",sl_seated:"{n} est assis",sl_whoT:"En ligne",sl_whoNone:"Personne d'autre en ligne."});
+Object.assign(SALLE_TXT.en,{sl_tJoin:"Join",sl_tWatch:"Watch",sl_waitNone3:"No table waiting.",sl_liveNone3:"No game in progress.",
+  sl_codeL:"Invitation code",sl_codeGo:"Open",sl_codeBad:"This code is not recognised.",sl_seated:"{n} is seated",sl_whoT:"Online",sl_whoNone:"Nobody else online."});
+Object.assign(SALLE_TXT.es,{sl_tJoin:"Unirse",sl_tWatch:"Observar",sl_waitNone3:"Ninguna mesa en espera.",sl_liveNone3:"Ninguna partida en curso.",
+  sl_codeL:"Código de invitación",sl_codeGo:"Abrir",sl_codeBad:"Este código no se reconoce.",sl_seated:"{n} está sentado",sl_whoT:"En línea",sl_whoNone:"Nadie más en línea."});
 // the page's language (the one the site keeps, games-lang), or the one given
 let SLANG=(()=>{try{return JSON.parse(localStorage.getItem('games-lang'));}catch(e){return null;}})()||(l=>l.startsWith('fr')?'fr':l.startsWith('es')?'es':'en')(navigator.language||'fr');
 function slTx(k,v,l){const L=SALLE_TXT[l||SLANG]||SALLE_TXT.en;let s=L[k];if(s===undefined)s=SALLE_TXT.en[k];if(s===undefined)return k;
@@ -284,26 +291,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   mochalunt:{k:'mocha',fr:"Un match en plusieurs jeux, entre deux joueurs.",en:"A match over several games, between two players.",es:"Un match en varios juegos, entre dos jugadores."}};
 const slCard=id=>(SL_JEUX[id]||{k:''}).k;
 const slPhrase=(id,l)=>{const x=SL_JEUX[id];return x?x[l||SLANG]||x.en:'';};
-// the styles of the lists (the page's colours: --bg --ink --muted --line --panel --accent; --live: something live)
-(function(){if(typeof document==='undefined'||document.getElementById('slCss'))return;const s=document.createElement('style');s.id='slCss';
-  const K=['arimaa','ayu','dblocks','gyges','pente','ponte','pylos','quarto','siam','slither','tintas','volo','zertz'],dk=x=>x;
-  const img=d=>K.map(k=>dk(d)+' .tk.c-'+k+' .th{background-image:url(img/cartes/'+k+(d?'-dark':'')+'.svg)}').join('');
-  s.textContent='.sl{display:grid;gap:18px}.sl h3{margin:0 0 8px;font-size:.98rem;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sl h3 a{font-weight:500;font-size:.86rem;color:var(--muted);margin-left:auto;text-decoration:none}.sl h3 a:hover{color:var(--accent)}'+
-  '.tks{list-style:none;margin:0;padding:0;display:grid;gap:8px}'+
-  '.tk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 8px;position:relative;overflow:hidden}'+
-  '.tk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--gacc,var(--accent))}'+
-  '.tk .th{width:46px;height:46px;border-radius:9px;flex:none;margin-left:6px;background:var(--gbg,var(--line)) center/cover no-repeat;box-shadow:inset 0 0 0 1px rgb(0 0 0/.25)}'+
-  '.tk .tx{min-width:0;flex:1 1 9rem;display:flex;flex-direction:column;line-height:1.3}.tk .tx b{font-weight:650;overflow-wrap:anywhere}.tk .tx b em{font-style:normal;font-family:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:800}'+
-  '.tk .tx>span{color:var(--muted);font-size:.84rem}.tk .tx .on{color:var(--live,#1f8a57);font-weight:650}'+
-  '.tk .ac{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex:none;margin-left:auto}.tk .ac button,.tk .ac a{font:inherit;font-size:.86rem;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}'+
-  '.tk .ac .primary{background:var(--ink);color:var(--bg,var(--panel));border-color:var(--ink)}.tk .ac .ghost{border-color:transparent;color:var(--muted);font-weight:500}'+
-  '.tk.inv{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel))}'+
-  '.tk a.slP{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.tk a.slP:hover{color:var(--accent)}'+
-  '.c-mocha{--gacc:var(--accent)}.tk.c-mocha .th{background:var(--line) url(img/mochalunt-2026.webp) center/cover no-repeat}'+
-  '.sl .slNone{color:var(--muted);margin:0;background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:.93rem}.sl .slNone a{color:var(--ink);font-weight:600}'+
-  '@media (max-width:640px){.tk{gap:10px}.tk.inv{flex-wrap:wrap}.tk.inv .tx{flex:1 1 60%}.tk.inv .ac{flex-basis:100%}.tk .ac button,.tk .ac a{padding:7px 10px}}'+
-  img('')+'@media (prefers-color-scheme:dark){'+img(':root:not([data-theme="light"])')+':root:not([data-theme="light"]) .tk .th{box-shadow:inset 0 0 0 1px rgb(255 255 255/.25)}}'+img(':root[data-theme="dark"]')+':root[data-theme="dark"] .tk .th{box-shadow:inset 0 0 0 1px rgb(255 255 255/.25)}';
-  (document.head||document.documentElement).appendChild(s);})();
+// (les styles des listes : common/site.css, « Les listes »)
 // one line: {jeu, title (text or function(b)), sub (texts or nodes), btns [{label, primary, on | href}], cls}
 function slLine(ul,x){const mk=(tg,cls,par)=>{const e=document.createElement(tg);if(cls)e.className=cls;if(par)par.appendChild(e);return e;};
   const li=mk('li','tk'+(slCard(x.jeu)?' c-'+slCard(x.jeu):'')+(x.cls?' '+x.cls:''),ul);mk('span','th',li);const tx=mk('span','tx',li),b=mk('b','',tx);
@@ -325,35 +313,35 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
   const names=(J,par)=>{who(J[0],par);par.append(' – ');who(J[1],par);};
   const head=(b,x)=>{if(!one){slGameTitle(b,x.jeu);b.append(' · ');}};
   let N=0;
-  const sec=(k,L,f,cls,none)=>{if(!L.length&&!none)return;const w=mk('section',cls||'','',box);mk('h3','',slTx(k,null,l),w);
-    if(!L.length){const p=mk('p','slNone',slTx(none,null,l),w);if(none==='sl_waitNone2'&&o.create){p.append(' ');const a=mk('a','',slTx('sl_create',null,l),p);a.href='#';a.onclick=e=>{e.preventDefault();o.create();};}return;}
+  const sec=(k,L,f,cls,none)=>{if(!L.length&&!none)return;const w=mk('section',cls||'','',box);if(k)mk('h3','',slTx(k,null,l),w);
+    if(!L.length){mk('p','slNone',slTx(none,null,l),w);return;}
     const ul=mk('ul','tks','',w);for(const x of L){f(ul,x);N++;}};
   box.textContent='';box.classList.add('sl');
   const ago=t=>slAge(now-t,l)?slTx('sl_ago',{t:slAge(now-t,l)},l):slTx('sl_now',null,l);
   const mo=x=>x.jeu==='mochalunt';   // a Mochalunt match (step 8): its table and score, not its moves
   if(P!=='observer'){
     // invitations (a signed-in account)
-    const inv=(d&&d.invitations)||[];
+    const inv=P==='rejoindre'?[]:(d&&d.invitations)||[];
     sec('sl_inv',inv,(ul,x)=>slLine(ul,{jeu:x.jeu,cls:'inv',title:b=>{b.textContent=slTx(mo(x)?(x.quoi==='jouer'?'sl_invMatch':'sl_invMatchW'):x.reprise?'sl_invReprise':x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},l);},
       sub:[slGame(x.jeu).n,ago(x.a)],
       btns:[{label:slTx('sl_accept',null,l),primary:true,on:()=>o.inv&&o.inv('oui',x)},{label:slTx('sl_decline',null,l),on:()=>o.inv&&o.inv('non',x)},
        {label:slTx('sl_block',{n:x.de},l),ghost:true,on:()=>{if(confirm(slTx('sl_blockQ',{n:x.de},l))&&o.inv)o.inv('bloquer',x);}}]}));
     if(!s)return N;
     // my tables (an account), private ones too; those whose opponent is online first
-    const M=(s.miennes||[]).filter(x=>!one||x.jeu===o.jeu).sort((a,b)=>(b.enLigne?1:0)-(a.enLigne?1:0)||(b.maj||0)-(a.maj||0));
+    const M=(P==='rejoindre'?[]:s.miennes||[]).filter(x=>!one||x.jeu===o.jeu).sort((a,b)=>(b.enLigne?1:0)-(a.enLigne?1:0)||(b.maj||0)-(a.maj||0));
     sec('sl_mine',M,(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);b.append(x.adversaire?slTx('sl_vs',{n:x.adversaire},l):slTx('sl_alone',null,l));},
       sub:[x.enLigne?mk('span','on',slTx('sl_online',null,l)):null,mo(x)&&x.id?slMid(x.id,l):null,x.phase==='attente'?slTx('sl_waiting',null,l):x.phase==='fiche'?slTx('mt_st_fiche',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.test?slTx('mt_testTag',null,l):x.prive?slTx('sl_private',null,l):''],
       btns:[{label:slTx('sl_resume',null,l),primary:true,on:()=>go('mienne',x)}]}));
     // the waiting tables, without my own (already in « Mes parties », with « Reprendre »)
     const mine=new Set((s.miennes||[]).map(x=>x.code).filter(Boolean)),me=typeof WH!=='undefined'&&WH.state.compte?WH.state.compte.nom:'';
-    sec('sl_wait',(s.attente||[]).filter(x=>!mine.has(x.code)&&!(me&&x.createur===me)),(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
+    sec(P==='rejoindre'?'':'sl_wait',(s.attente||[]).filter(x=>!mine.has(x.code)&&!(me&&x.createur===me)),(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
       sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
-      btns:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'?'sl_waitNone2':null);}
+      btns:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'||P==='rejoindre'?'sl_waitNone3':null);}
   if(!s)return N;
   if(P!=='jouer'){
     sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);if(mo(x)&&x.id)b.append(slMnames(x).join(' – '));else names(x.joueurs,b);},   // a match: the names of the tournament
       sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l)+(x.score&&x.id?' · '+slMscore(x,l):''):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
-      btns:[{label:slTx(mo(x)?'jo_follow':'sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]}),'',P==='observer'?'sl_liveNone2':null);
+      btns:[{label:slTx(mo(x)?'jo_follow':'sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]}),'',P==='observer'?'sl_liveNone3':null);
     if(!o.noDone)sec('sl_done',s.finies||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b);},
       sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),ago(x.finA)],
       btns:[{label:slTx('sl_review',null,l),primary:true,on:()=>go(x.wcode?'regarder':'partie',x)}]}));}
@@ -390,7 +378,8 @@ WAYA.connect=function(op){const X={ws:null,st:'off',n:0,cb:{},k:0,ecart:0,compte
     ws.onopen=()=>raw({t:'bonjour',v:1,jeton:WAYA.jeton()||undefined});
     ws.onmessage=e=>{if(X.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(typeof d.heure==='number')X.ecart=d.heure-Date.now();
       if(d.ref!==undefined&&X.cb[d.ref]){const c=X.cb[d.ref];delete X.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t==='ok'||d.t==='erreur'&&d.quoi!=='bonjour')return;}
-      if(typeof WH!=='undefined'){if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);
+      if(typeof WH!=='undefined'){if(d.t==='presents')WH.presents(d.n);else if(d.t==='bonjour'&&typeof d.presents==='number')WH.presents(d.presents);
+        if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);
         else if(d.t==='salle'&&!d.jeu&&Array.isArray(d.attente)){const me=WH.state.compte&&WH.state.compte.nom;WH.counts(d.attente.filter(x=>x.createur!==me&&x.jeu!=='mochalunt').length,(d.enCours||[]).filter(x=>!me||!(x.joueurs||[]).includes(me)).length);}}   // the common header (common/entete.js)
       if(d.t==='bonjour'){X.st='on';X.k=0;X.compte=d.compte||null;if(d.compte)WAYA.set('waya-compte',{id:d.compte.id,nom:d.compte.nom});else WAYA.set('waya-compte',null);op.state&&op.state('on');op.hello&&op.hello(d);return;}
       if(d.t==='erreur'&&d.quoi==='bonjour'&&d.erreur==='non_connecte'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}
