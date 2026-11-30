@@ -36,7 +36,7 @@ const SALLE_TXT={
   jo_live:"En cours",jo_games:"Parties",jo_gamesNone:"Aucune partie gardée pour l'instant.",jo_more:"Parties plus anciennes",jo_privNote:"Une partie privée n'est visible que de ses deux joueurs.",
   jo_mine:"C'est votre page.",jo_admin:"Administrer ce compte ›",
   // la page du compte
-  co_title:"Mon compte",co_lede:"Votre compte de joueur en ligne : nom, e-mail, mot de passe, invitations, effacement.",
+  mt_title:"Mochalunt",mt_wip:"En construction.",co_title:"Mon compte",co_lede:"Votre compte de joueur en ligne : nom, e-mail, mot de passe, invitations, effacement.",
   co_signin:"Se connecter",co_create:"Créer un compte",co_nom:"Nom",co_mdp:"Mot de passe",co_mail:"E-mail (facultatif)",
   co_mailTxt:"L'e-mail sert seulement à retrouver le compte : sans lui, un mot de passe oublié fait perdre le compte.",co_nomTxt:"3 à 24 caractères : lettres, chiffres, tiret. C'est le nom que les autres voient.",
   co_goLogin:"Se connecter",co_goCreate:"Créer le compte",co_toCreate:"Pas encore de compte ? En créer un",co_toLogin:"Déjà un compte ? Se connecter",co_forgot:"Mot de passe oublié ?",
@@ -78,7 +78,7 @@ const SALLE_TXT={
   jo_title:"Player",jo_find:"See the page of",jo_go:"See",jo_none:"No account has this name.",jo_since:"Account created on {d}.",jo_public:"{n} public games.",jo_public1:"1 public game.",jo_public0:"No public game.",
   jo_live:"In progress",jo_games:"Games",jo_gamesNone:"No game kept yet.",jo_more:"Older games",jo_privNote:"A private game is visible only to its two players.",
   jo_mine:"This is your page.",jo_admin:"Administer this account ›",
-  co_title:"My account",co_lede:"Your account for playing online: name, email, password, invitations, deletion.",
+  mt_title:"Mochalunt",mt_wip:"Under construction.",co_title:"My account",co_lede:"Your account for playing online: name, email, password, invitations, deletion.",
   co_signin:"Sign in",co_create:"Create an account",co_nom:"Name",co_mdp:"Password",co_mail:"Email (optional)",
   co_mailTxt:"The email is only used to recover the account: without it, a forgotten password loses the account.",co_nomTxt:"3 to 24 characters: letters, digits, hyphen. The name the others see.",
   co_goLogin:"Sign in",co_goCreate:"Create the account",co_toCreate:"No account yet? Create one",co_toLogin:"Already have an account? Sign in",co_forgot:"Forgot your password?",
@@ -119,7 +119,7 @@ const SALLE_TXT={
   jo_title:"Jugador",jo_find:"Ver la página de",jo_go:"Ver",jo_none:"Ninguna cuenta tiene este nombre.",jo_since:"Cuenta creada el {d}.",jo_public:"{n} partidas públicas.",jo_public1:"1 partida pública.",jo_public0:"Ninguna partida pública.",
   jo_live:"En curso",jo_games:"Partidas",jo_gamesNone:"Todavía no hay partidas guardadas.",jo_more:"Partidas más antiguas",jo_privNote:"Una partida privada solo la ven sus dos jugadores.",
   jo_mine:"Es tu página.",jo_admin:"Administrar esta cuenta ›",
-  co_title:"Mi cuenta",co_lede:"Tu cuenta para jugar en línea: nombre, correo, contraseña, invitaciones, borrado.",
+  mt_title:"Mochalunt",mt_wip:"En construcción.",co_title:"Mi cuenta",co_lede:"Tu cuenta para jugar en línea: nombre, correo, contraseña, invitaciones, borrado.",
   co_signin:"Iniciar sesión",co_create:"Crear una cuenta",co_nom:"Nombre",co_mdp:"Contraseña",co_mail:"Correo (opcional)",
   co_mailTxt:"El correo solo sirve para recuperar la cuenta: sin él, olvidar la contraseña hace perder la cuenta.",co_nomTxt:"De 3 a 24 caracteres: letras, cifras, guion. Es el nombre que ven los demás.",
   co_goLogin:"Iniciar sesión",co_goCreate:"Crear la cuenta",co_toCreate:"¿Todavía no tienes cuenta? Crear una",co_toLogin:"¿Ya tienes cuenta? Iniciar sesión",co_forgot:"¿Has olvidado la contraseña?",
@@ -283,7 +283,8 @@ WAYA.connect=function(op){const X={ws:null,st:'off',n:0,cb:{},k:0,ecart:0,compte
     ws.onopen=()=>raw({t:'bonjour',v:1,jeton:WAYA.jeton()||undefined});
     ws.onmessage=e=>{if(X.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(typeof d.heure==='number')X.ecart=d.heure-Date.now();
       if(d.ref!==undefined&&X.cb[d.ref]){const c=X.cb[d.ref];delete X.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t==='ok'||d.t==='erreur'&&d.quoi!=='bonjour')return;}
-      if(typeof WH!=='undefined'){if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);}   // the common header (common/entete.js)
+      if(typeof WH!=='undefined'){if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);
+        else if(d.t==='salle'&&!d.jeu&&Array.isArray(d.attente)){const me=WH.state.compte&&WH.state.compte.nom;WH.counts(d.attente.filter(x=>x.createur!==me).length,(d.enCours||[]).filter(x=>!me||!(x.joueurs||[]).includes(me)).length);}}   // the common header (common/entete.js)
       if(d.t==='bonjour'){X.st='on';X.k=0;X.compte=d.compte||null;if(d.compte)WAYA.set('waya-compte',{id:d.compte.id,nom:d.compte.nom});else WAYA.set('waya-compte',null);op.state&&op.state('on');op.hello&&op.hello(d);return;}
       if(d.t==='erreur'&&d.quoi==='bonjour'&&d.erreur==='non_connecte'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}
       if(d.t==='ferme'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}
