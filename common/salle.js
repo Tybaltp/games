@@ -224,11 +224,14 @@ Object.assign(SALLE_TXT.es,{mt_lede:"Crea, únete y revisa los encuentros del to
   jo_orgaAdd:"Nombrar organizador de Mochalunt",jo_orgaDel:"Quitar de los organizadores de Mochalunt",jo_orgaIs:"Organizador de Mochalunt."});
 // Textes de la reprise (30.11.2026) : les titres du menu, des états vides en une ligne, le code d'invitation.
 Object.assign(SALLE_TXT.fr,{sl_tJoin:"Rejoindre",sl_tWatch:"Observer",sl_waitNone3:"Aucune table en attente.",sl_liveNone3:"Aucune partie en cours.",
-  sl_codeL:"Code d'invitation",sl_codeGo:"Ouvrir",sl_codeBad:"Ce code n'est pas reconnu.",sl_seated:"{n} est assis",sl_whoT:"En ligne",sl_whoNone:"Personne d'autre en ligne."});
+  sl_codeL:"Code d'invitation",sl_codeGo:"Ouvrir",sl_codeBad:"Ce code n'est pas reconnu.",sl_seated:"{n} est assis",sl_whoT:"En ligne",sl_whoNone:"Personne d'autre en ligne.",
+  cr_title:"Créer",cr_jeu:"Jeu",cr_pick:"Choisir un jeu",cr_adv:"Adversaire",cr_link:"Un joueur en ligne",cr_ai:"L'ordinateur",cr_face:"Sur cet écran",cr_ana:"Aucun (analyse)"});
 Object.assign(SALLE_TXT.en,{sl_tJoin:"Join",sl_tWatch:"Watch",sl_waitNone3:"No table waiting.",sl_liveNone3:"No game in progress.",
-  sl_codeL:"Invitation code",sl_codeGo:"Open",sl_codeBad:"This code is not recognised.",sl_seated:"{n} is seated",sl_whoT:"Online",sl_whoNone:"Nobody else online."});
+  sl_codeL:"Invitation code",sl_codeGo:"Open",sl_codeBad:"This code is not recognised.",sl_seated:"{n} is seated",sl_whoT:"Online",sl_whoNone:"Nobody else online.",
+  cr_title:"Create",cr_jeu:"Game",cr_pick:"Choose a game",cr_adv:"Opponent",cr_link:"A player online",cr_ai:"The computer",cr_face:"On this screen",cr_ana:"None (analysis)"});
 Object.assign(SALLE_TXT.es,{sl_tJoin:"Unirse",sl_tWatch:"Observar",sl_waitNone3:"Ninguna mesa en espera.",sl_liveNone3:"Ninguna partida en curso.",
-  sl_codeL:"Código de invitación",sl_codeGo:"Abrir",sl_codeBad:"Este código no se reconoce.",sl_seated:"{n} está sentado",sl_whoT:"En línea",sl_whoNone:"Nadie más en línea."});
+  sl_codeL:"Código de invitación",sl_codeGo:"Abrir",sl_codeBad:"Este código no se reconoce.",sl_seated:"{n} está sentado",sl_whoT:"En línea",sl_whoNone:"Nadie más en línea.",
+  cr_title:"Crear",cr_jeu:"Juego",cr_pick:"Elegir un juego",cr_adv:"Adversario",cr_link:"Un jugador en línea",cr_ai:"El ordenador",cr_face:"En esta pantalla",cr_ana:"Ninguno (análisis)"});
 // the page's language (the one the site keeps, games-lang), or the one given
 let SLANG=(()=>{try{return JSON.parse(localStorage.getItem('games-lang'));}catch(e){return null;}})()||(l=>l.startsWith('fr')?'fr':l.startsWith('es')?'es':'en')(navigator.language||'fr');
 function slTx(k,v,l){const L=SALLE_TXT[l||SLANG]||SALLE_TXT.en;let s=L[k];if(s===undefined)s=SALLE_TXT.en[k];if(s===undefined)return k;

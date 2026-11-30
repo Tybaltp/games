@@ -308,7 +308,7 @@ function aiHelp(){const L=lvKeys(),n=L.length,nf=x=>typeof x==='number'?x.toLoca
     const x={};for(const j in g.x||{})x[j]=nf(g.x[j]);return t('lv_grp',{l,d:t(g.k,{n:r,...x})});});
   const more=I18N[lang].m_aiMore||I18N.en.m_aiMore;
   return [t('lv_cnt',{n,m:n-1})+(parts.length?' '+parts.join(t('lv_sep')).replace(/^./,c=>c.toUpperCase())+'.':''),more].filter(Boolean).join(' ');}
-function applyStatic(){document.documentElement.lang=lang;document.title=t('title');$('ttl').textContent=t('title');
+function applyStatic(){document.documentElement.lang=lang;document.title=t('title');if($('ttl'))$('ttl').textContent=t('title');if(typeof WH!=='undefined')WH.gameName(t('title'));
   document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=tS(e.dataset.i18n);});
   document.querySelectorAll('[data-i18n-t]').forEach(e=>{e.title=t(e.dataset.i18nT);e.setAttribute('aria-label',e.title);});
   document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang?'true':'false'));
@@ -1904,8 +1904,8 @@ let homeK='',homeFromPop=false,liveGame=()=>false,gameHref='',leaveOk=false;
 // Each step further in (a card, then Create / Load) is an entry in the browser's history ({hs: the step, m: the mode}):
 // Back comes back to the step before, Forward goes again (homeFrom, from popstate or from the page started again)
 const homeDepth=k=>!k?0:k==='free'||k==='load'?2:1;
-function homeHist(k){const st={hs:k,m:$('modeSel').value},cur=history.state&&history.state.hs||'';if(homeDepth(k)<=homeDepth(cur)&&k!==cur)return;
-  try{if(homeDepth(k)>homeDepth(cur))history.pushState(st,'',location.href);else history.replaceState(st,'',location.href);}catch(e){}}
+function homeHist(k){const st={hs:k,m:$('modeSel').value};
+  try{history.replaceState(st,'',location.href);}catch(e){}}   // (one panel, common/accueil.js: the opponent chosen is kept for a return from a game, not a step of the history)
 function homeFrom(st){const k=st&&typeof st.hs==='string'?st.hs:'',ms=$('modeSel');if(st&&st.m&&[...ms.options].some(o=>o.value===st.m))ms.value=st.m;homeFromPop=true;try{homeStep(k);}finally{homeFromPop=false;}}
 function homeBack(){if(history.state&&history.state.hs){history.back();return;}homeStep(homeK==='free'||homeK==='load'?'ana':'');}
 function homeStep(k){if(!homeFromPop)homeHist(k);homeK=k;const mode=$('modeSel').value,play=k==='play';
@@ -2141,13 +2141,13 @@ function saveRender(){const box=$('resumeCard');if(!box)return;SV.on=true;saveCa
       del.classList.add('rsSure');del.textContent=t('rs_delOk');setTimeout(()=>{del.classList.remove('rsSure');del.textContent=t('rs_del');},4000);};
     for(const b of ax.children)b.type='button';li.hidden=i>0&&!SV.all;});}
 function init(){GAME.home();saveMigrate();saveRender();
-  status('');acctBtn();
+  status('');
   if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-|rejouer|decouvrir)/.test(location.hash))salleStart();   // the salle of this game, on its home
   // Refonte: the direct addresses of the site's home page (PROPOSITION.md § 3): #creer (the form « En ligne »), #ordi (the
   // form « Ordinateur »), #rejouer (a new game against the computer, with the settings kept), #decouvrir (the same at the
   // lowest level, with « Comment jouer »)
-  {const h=location.hash.slice(1),md={creer:'link',ordi:'ai'}[h],ms=$('modeSel');
-    if(md){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}if([...ms.options].some(o=>o.value===md)){ms.value=md;LS.set(K('mode'),md);homeStep('play');}return;}
+  {const h=location.hash.slice(1),md={creer:'link',ordi:'ai','creer-link':'link','creer-ai':'ai','creer-face':'face','creer-ana':'ana'}[h],ms=$('modeSel');
+    if(md){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}if(md==='ana')homeStep('ana');else if([...ms.options].some(o=>o.value===md)){ms.value=md;LS.set(K('mode'),md);homeStep('play');}return;}
     if((h==='rejouer'||h==='decouvrir')&&GAME.levels&&$('aiForm')){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
       if(h==='decouvrir'){level=lvKeys()[0];for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;HT.want=true;startAI(0,GAME.form('a'));}
       else startAI(aiFirst(),GAME.form('a'));return;}}
@@ -2176,10 +2176,16 @@ function init(){GAME.home();saveMigrate();saveRender();
   clientStart(m[2],'',true);nameOv('watch');}
 
 // ---------- Refonte: the account in the header, the invitations at the end of a game ----------
-// The account button of the common header (common/entete.js), on the game's home only (in a game, the header stays as it
-// is: the charte), with a game server, not in a match's coquille.
-function acctBtn(){if(typeof WH==='undefined'||!SRV.url||COQKIND==='match'||$('whAcct'))return;const h=document.querySelector('header');if(!h)return;
-  const e=document.createElement('span');e.id='whAcct';(($('fsBtn')&&$('fsBtn').parentNode===h)?$('fsBtn'):$('optBtn')).before(e);WH.mount(e);}
+// The site's header (common/entete.js; its look: common/site.css), the same on every page of the site: « waya / <game> »,
+// the menu, who is online, theme, language, the account. It replaces the header written in the page; the page's own
+// buttons (full screen, the chat, « ⋯ ») stay, after it. Leaving a game in progress by the logo, the game's name or the
+// menu asks first. In a match's coquille the links open in the match's page (its parent).
+function siteHeader(){if(typeof WH==='undefined')return;const h=document.querySelector('.wrap>header');if(!h||h.classList.contains('wh'))return;
+  const keep=[...h.children].filter(e=>e.tagName!=='H1'&&!e.classList.contains('seg')),stay=()=>liveGame()&&!confirm(t('leaveQ'));
+  WH.build(h,{game:{name:t('title'),href:location.pathname.split('/').pop(),on:e=>{e.preventDefault();if(stay())return;$('homeBtn').click();}},
+    go:()=>!stay(),target:COQKIND==='match'?'_parent':''});
+  for(const e of keep)h.appendChild(e);
+  if(!SRV.url){const w=h.querySelector('.wa');if(w)w.hidden=true;}}
 // An invitation received during a game does not interrupt it: it is shown at the end (question 6), in the end card
 function endInvRender(){const ec=$('endCard');if(!ec)return;let w=$('endInv');const L=(SRV.inv||[]).filter(x=>!x.vu);
   // a game that did not need the server (the computer, face to face), over, for a signed-in account: connect now, to hear of its invitations
@@ -2377,7 +2383,7 @@ function reportUi(){const box=$('myCard');if(!box||$('reportLink'))return;const 
 function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('notice'))new ResizeObserver(()=>fitBtns()).observe($('notice'));I18N={fr:{...I18C.fr,...GAME.i18n.fr},en:{...I18C.en,...GAME.i18n.en},es:{...I18C.es,...(GAME.i18n.es||{})}};sgfUi();
   if(!hintsAny())for(const l in I18N)I18N[l].a_freeTxt=I18N[l].a_freeTxtN;   // « Nouvelle analyse »: no « suggestions » in a game without hints
   if(GAME.levels){GAME.levelDefault=lvDefault();level=LS.get(lvKey(),null);if(!GAME.levels[level])level=GAME.levelDefault;}   // GAME.levelDefault: the page's, or the rule's
-  applyStatic();
+  siteHeader();applyStatic();
   document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;try{localStorage.setItem('games-lang',JSON.stringify(lang));localStorage.setItem('volo-lang',JSON.stringify(lang));}catch(e){}applyStatic();acctRender();if(view)renderGame();else status('');});
   MYID=pickTabId(GAME.id,LS.get(K('p2p-cid'),null));
   mUi();acctUi();
@@ -2497,9 +2503,7 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
   // a game in progress: a player's (a table, the computer, face to face), begun and not over
   liveGame=()=>{if(!view||mySeat<0||$('game').hidden||!$('endCard').hidden)return false;if(role==='ai'||role==='local')return view.moves.length>0&&!replay(view,view.moves,view.result).over;
     return (role==='host'||role==='guest')&&!!view.started&&!replay(view,view.moves,view.result).over;};
-  $('crumbHome').onclick=e=>{if(liveGame()&&!confirm(t('leaveQ')))e.preventDefault();};
-  $('crumbGame').onclick=e=>{e.preventDefault();if(liveGame()&&!confirm(t('leaveQ')))return;$('homeBtn').click();};
-  if(COQKIND==='match')$('crumbHome').target='_parent';   // in a match's coquille: the site's home in place of the match's page
+  // (the header's links — the logo, the game's name, the menu — ask before leaving such a game: siteHeader)
   if($('testForm'))$('testForm').addEventListener('submit',e=>{e.preventDefault();HT.want=true;startTest(GAME.form('t'));});
   if($('faceForm'))$('faceForm').addEventListener('submit',e=>{e.preventDefault();const tc=tcRead('fTc',K('local-tc'));HT.want=true;
     startLocal(GAME.form('f'),tc);});

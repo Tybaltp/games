@@ -14,6 +14,7 @@
 //   WH.inv(n)          le nombre d'invitations reçues
 //   WH.counts(w, l)    les tables qui attendent, les parties en cours (pastilles de Rejoindre et d'Observer)
 //   WH.presents(n)     le nombre de joueurs en ligne (« qui est là ») ; null : inconnu, rien n'est montré
+//   WH.gameName(n)     le nom du jeu, quand la langue change (pages de jeu)
 // Le menu des langues reste branché par chaque page ([data-lang]) ; le thème : common/theme.js.
 const WH = (function () {
   const TX = {
@@ -62,7 +63,8 @@ const WH = (function () {
 
   // l'en-tête entier dans h ; o = {page, game: {name, href, on} (dans un jeu : « waya / <jeu> »), langs (false : la
   // page a son propre menu des langues), go (une fonction : appelée avant de suivre un lien du menu ou du logo ;
-  // elle rend false pour retenir le lien, par exemple pendant une partie en cours)}
+  // elle rend false pour retenir le lien, par exemple pendant une partie en cours), target (la cible des liens : '_parent'
+  // dans la coquille d'un match)}
   function build(h, o) {
     o = o || {};
     S.h = h; S.page = o.page || h.dataset.page || ''; S.game = o.game || null; S.go = o.go || null; S.mounted = false;
@@ -79,7 +81,10 @@ const WH = (function () {
     }
     if (S.go) h.querySelectorAll('.wm, nav a').forEach((a) => a.addEventListener('click', (e) => { if (S.go(a.getAttribute('href'), e) === false) e.preventDefault(); }));
     h.querySelector('.who').onclick = () => { location.href = 'salle.html#presents'; };
+    if (o.target) h.querySelectorAll('.wm, nav a').forEach((a) => { a.target = o.target; });
+    S.target = o.target || '';
     S.wa = h.querySelector('.wa');
+    if (window.WAYA_THEME) window.WAYA_THEME.attach();   // le bouton du thème et le menu des langues (common/theme.js)
     draw();
   }
 
@@ -124,6 +129,7 @@ const WH = (function () {
       a.className = 'wab out';
       a.href = 'compte.html?retour=' + encodeURIComponent(location.pathname.split('/').pop() + location.hash);
       a.textContent = t('signin');
+      if (S.target) a.target = S.target;
       w.appendChild(a);
       return;
     }
@@ -201,6 +207,7 @@ const WH = (function () {
     inv(n) { S.inv = n | 0; draw(); },
     counts(w, l) { S.nb = { rejoindre: w | 0, observer: l | 0 }; draw(); },
     presents(n) { S.presents = typeof n === 'number' ? n : null; draw(); },
+    gameName(n) { if (S.game) { S.game.name = n; const g = S.h && S.h.querySelector('.wg'); if (g) g.textContent = n; } },
   };
   const h = document.getElementById('wh');
   if (h) build(h);
