@@ -171,7 +171,7 @@ html.ingame.band #playersTop .tally .mb{grid-column:1 / -1;justify-self:center}
         <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
         <p class="hint" id="aiInfo"></p>
       </div>
-      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <label class="toggle" for="needConfirm" id="needConfirmWrap"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
       <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
       <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
     </details>
@@ -448,6 +448,7 @@ function zzBoard({r,d,mine}){setBoard(ringsOf(view));if(ui.hover==null)ui.hover=
   if(mine){const cols=E.colors(r.st);if(!cols.includes(ui.color))ui.color=cols[0]??0;}
   drawBoard(d.st,legal,mine&&!ui.pending&&busy!=='hint'&&!hintOn(),live&&mine&&(prepared()||hintOn())?null:d.last,live?preview(r.st,legal,mine):null);
   shownSt=d.st;poolBar(d.st,r,mine,caps);
+  $('needConfirmWrap').hidden=!(mySeat>=0&&!r.over);   // a player of a game going on only (not a spectator, not after the end)
   return {caps};}
 // The shared pool (once empty, the marbles each player captured) and the colour to place: under the board, always in view,
 // centred; the label only shows once the pool is empty (each player then places their own captured marbles)
@@ -464,17 +465,20 @@ function poolBar(st,r,mine,caps){const pool=[st[POOL],st[POOL+1],st[POOL+2]],n=p
     b.setAttribute('aria-pressed',String(it.on));b.setAttribute('aria-label',CN(it.k)+', '+it.v);b.title=CN(it.k);
     b.disabled=!it.ok;b.onclick=it.pick;cb.appendChild(b);}}
 // Band layout (wide screens): the pool inside the board's frame, a column on the left of the rings: three
-// framed buttons, each a marble and its count under it; the colour picked has the accent frame
+// framed buttons, each a marble and its count under it; the colour picked has the accent frame. Reachable with the
+// keyboard (Tab, then Enter or Space), focus kept on the same colour after the board is redrawn
 const zBandOn=()=>typeof BAND!=='undefined'&&!!BAND&&isWide();
 function poolSvg(items,fromCap){const svg=$('svg'),vb=svg.getAttribute('viewBox').split(' ').map(Number),PW=120,x0=vb[0]-PW,h=vb[3];
   svg.setAttribute('viewBox',`${x0} ${vb[1]} ${vb[2]+PW} ${h}`);document.documentElement.style.setProperty('--board-ar',`${vb[2]+PW}/${h}`);
   const bh=Math.min(150,(h-60)/3),gap=14,top=vb[1]+(h-3*bh-2*gap)/2,bw=PW-24,bx=x0+12;
   if(fromCap){const tx=el('text',{x:bx+bw/2,y:top-14,'text-anchor':'middle','font-size':14,fill:'var(--ghost)'},svg);tx.textContent=t('poolLblE');}
-  items.forEach((it,j)=>{const y=top+j*(bh+gap),g=el('g',{role:'button','aria-label':CN(it.k)+', '+it.v,opacity:it.ok||it.on?1:.45,style:it.ok?'cursor:pointer':''},svg);
+  items.forEach((it,j)=>{const y=top+j*(bh+gap),g=el('g',{role:'button','data-col':it.k,'aria-label':CN(it.k)+', '+it.v,'aria-pressed':String(it.on),'aria-disabled':String(!it.ok),opacity:it.ok||it.on?1:.45,style:it.ok?'cursor:pointer':''},svg);
+    if(it.ok)g.setAttribute('tabindex','0');
     el('rect',{x:bx,y,width:bw,height:bh,rx:14,fill:'transparent',stroke:it.on?'var(--accent)':'var(--ghost)','stroke-width':it.on?3.5:1.5},g);
     marble(g,bx+bw/2,y+bh*.42,it.k);
     const tx=el('text',{x:bx+bw/2,y:y+bh*.42+48,'text-anchor':'middle','font-family':'IBM Plex Mono, monospace','font-size':22,fill:'var(--ring)'},g);tx.textContent=String(it.v);
-    el('title',{},g).textContent=CN(it.k);if(it.ok)g.addEventListener('click',it.pick);});}
+    el('title',{},g).textContent=CN(it.k);if(it.ok){g.addEventListener('click',it.pick);
+      g.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();it.pick();const n=$('svg').querySelector(`[data-col="${it.k}"]`);if(n)n.focus();});}});}
 window.addEventListener('resize',()=>{const hb=$('howto');if(hb&&!hb.hidden&&zzHtBand!==null&&zBandOn()!==zzHtBand)htGo(HT.k);});
 window.addEventListener('resize',()=>{if(zBandOn()===$('poolBar').hidden||!view||$('game').hidden)return;renderGame();});
 // Nothing engaged: Undo last move / Hint · something engaged (a marble placed, a capture started, a first tap): Reset
