@@ -1546,7 +1546,8 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   if(!editing){$('playersTop').textContent='';$('playersSide').textContent='';}const host=wide?$('playersSide'):$('playersTop');
   if(!editing)for(const p of [0,1]){const el=document.createElement('div');el.className='player c'+p+(!r.over&&!d.over&&(ns&&navAt===null?!(view.held&&view.held[p]):turn===p)?' active':'');el.id='pl'+p;
     const h=document.createElement('div');h.className='who';h.innerHTML=`<span class="dot c${p}"></span>`;const sn=srvT()&&!view.anOnly&&view.srv&&view.srv.sieges&&view.srv.sieges[p]&&view.srv.sieges[p].nom,nmx=document.createElement(sn?'a':'span');nmx.textContent=nm(p);h.appendChild(nmx);
-    if(sn){nmx.className='nmLink';nmx.href='joueur.html#'+encodeURIComponent(sn);nmx.title=sn;if(COQKIND==='match'||srvT()&&view.started&&!r.over){nmx.target='_blank';nmx.rel='noopener';}}   // an account: its player page (a game on: in a new tab)if(V.st==='on'&&p!==seatN()){const vi=document.createElement('span');vi.className='vmic';vi.textContent='🎙';vi.title=t('vOn',{n:nm(p)});h.appendChild(vi);}
+    if(sn){nmx.className='nmLink';nmx.href='joueur.html#'+encodeURIComponent(sn);nmx.title=sn;if(COQKIND==='match'||srvT()&&view.started&&!r.over){nmx.target='_blank';nmx.rel='noopener';}}   // an account: its player page (a game on: in a new tab)
+    if(V.st==='on'&&p!==seatN()){const vi=document.createElement('span');vi.className='vmic';vi.textContent='🎙';vi.title=t('vOn',{n:nm(p)});h.appendChild(vi);}
     if(role==='test'||role==='file')nameEdit(nmx,p);
     const ck=document.createElement('div');ck.className='clock';ck.id='clock'+p;if(!view.tc)ck.hidden=true;else if(view.tc.inc)ck.dataset.inc=t('tc_inc',{s:view.tc.inc/1e3});
     el.append(h,ck);if(GAME.playerCard)GAME.playerCard(el,p,d);host.appendChild(el);}
@@ -1556,7 +1557,8 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   // side panel: settings only (level of the computer and its opinion, against the computer only: hints use GAME.hintLevel)
   // SGF export: always against the computer, in Libre play and for a loaded game; in a competitive game (face to face,
   // by link) only once it is over
-  const sgfOk=role==='ai'||role==='test'||role==='file'||A||!!r.over||srvT()&&SRV.st!=='on'&&!!SRV.down&&Date.now()-SRV.down>30000;   // the server gone for long: the game can be keptif($('sgfExpBox'))$('sgfExpBox').hidden=!sgfOk;
+  const sgfOk=role==='ai'||role==='test'||role==='file'||A||!!r.over||srvT()&&SRV.st!=='on'&&!!SRV.down&&Date.now()-SRV.down>30000;   // the server gone for long: the game can be kept
+  if($('sgfExpBox'))$('sgfExpBox').hidden=!sgfOk;
   $('myCard').hidden=!($('myCard').querySelector('#cbOn')||role==='ai'||solo()||sgfOk||(!A&&mySeat>=0&&!r.over&&view.names[1-mySeat]&&view.started));
   if($('aiBox'))$('aiBox').hidden=role!=='ai';
   $('resignBox').hidden=A||!!r.over||mySeat<0||!$('resignAsk').hidden;
