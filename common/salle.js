@@ -36,7 +36,7 @@ const SALLE_TXT={
   jo_live:"En cours",jo_games:"Parties",jo_gamesNone:"Aucune partie gardée pour l'instant.",jo_more:"Parties plus anciennes",jo_privNote:"Une partie privée n'est visible que de ses deux joueurs.",
   jo_mine:"C'est votre page.",jo_admin:"Administrer ce compte ›",
   // la page du compte
-  mt_title:"Mochalunt",mt_wip:"En construction.",co_title:"Mon compte",co_lede:"Votre compte de joueur en ligne : nom, e-mail, mot de passe, invitations, effacement.",
+  mt_title:"Mochalunt",co_title:"Mon compte",co_lede:"Votre compte de joueur en ligne : nom, e-mail, mot de passe, invitations, effacement.",
   co_signin:"Se connecter",co_create:"Créer un compte",co_nom:"Nom",co_mdp:"Mot de passe",co_mail:"E-mail (facultatif)",
   co_mailTxt:"L'e-mail sert seulement à retrouver le compte : sans lui, un mot de passe oublié fait perdre le compte.",co_nomTxt:"3 à 24 caractères : lettres, chiffres, tiret. C'est le nom que les autres voient.",
   co_goLogin:"Se connecter",co_goCreate:"Créer le compte",co_toCreate:"Pas encore de compte ? En créer un",co_toLogin:"Déjà un compte ? Se connecter",co_forgot:"Mot de passe oublié ?",
@@ -78,7 +78,7 @@ const SALLE_TXT={
   jo_title:"Player",jo_find:"See the page of",jo_go:"See",jo_none:"No account has this name.",jo_since:"Account created on {d}.",jo_public:"{n} public games.",jo_public1:"1 public game.",jo_public0:"No public game.",
   jo_live:"In progress",jo_games:"Games",jo_gamesNone:"No game kept yet.",jo_more:"Older games",jo_privNote:"A private game is visible only to its two players.",
   jo_mine:"This is your page.",jo_admin:"Administer this account ›",
-  mt_title:"Mochalunt",mt_wip:"Under construction.",co_title:"My account",co_lede:"Your account for playing online: name, email, password, invitations, deletion.",
+  mt_title:"Mochalunt",co_title:"My account",co_lede:"Your account for playing online: name, email, password, invitations, deletion.",
   co_signin:"Sign in",co_create:"Create an account",co_nom:"Name",co_mdp:"Password",co_mail:"Email (optional)",
   co_mailTxt:"The email is only used to recover the account: without it, a forgotten password loses the account.",co_nomTxt:"3 to 24 characters: letters, digits, hyphen. The name the others see.",
   co_goLogin:"Sign in",co_goCreate:"Create the account",co_toCreate:"No account yet? Create one",co_toLogin:"Already have an account? Sign in",co_forgot:"Forgot your password?",
@@ -119,7 +119,7 @@ const SALLE_TXT={
   jo_title:"Jugador",jo_find:"Ver la página de",jo_go:"Ver",jo_none:"Ninguna cuenta tiene este nombre.",jo_since:"Cuenta creada el {d}.",jo_public:"{n} partidas públicas.",jo_public1:"1 partida pública.",jo_public0:"Ninguna partida pública.",
   jo_live:"En curso",jo_games:"Partidas",jo_gamesNone:"Todavía no hay partidas guardadas.",jo_more:"Partidas más antiguas",jo_privNote:"Una partida privada solo la ven sus dos jugadores.",
   jo_mine:"Es tu página.",jo_admin:"Administrar esta cuenta ›",
-  mt_title:"Mochalunt",mt_wip:"En construcción.",co_title:"Mi cuenta",co_lede:"Tu cuenta para jugar en línea: nombre, correo, contraseña, invitaciones, borrado.",
+  mt_title:"Mochalunt",co_title:"Mi cuenta",co_lede:"Tu cuenta para jugar en línea: nombre, correo, contraseña, invitaciones, borrado.",
   co_signin:"Iniciar sesión",co_create:"Crear una cuenta",co_nom:"Nombre",co_mdp:"Contraseña",co_mail:"Correo (opcional)",
   co_mailTxt:"El correo solo sirve para recuperar la cuenta: sin él, olvidar la contraseña hace perder la cuenta.",co_nomTxt:"De 3 a 24 caracteres: letras, cifras, guion. Es el nombre que ven los demás.",
   co_goLogin:"Iniciar sesión",co_goCreate:"Crear la cuenta",co_toCreate:"¿Todavía no tienes cuenta? Crear una",co_toLogin:"¿Ya tienes cuenta? Iniciar sesión",co_forgot:"¿Has olvidado la contraseña?",
@@ -139,6 +139,89 @@ const SALLE_TXT={
   iv_label:"Invitar a una cuenta",iv_go:"Invitar",iv_sent:"Invitación enviada a {n}.",iv_txt:"Le espera en sus invitaciones, en el sitio.",
   ive_compte_inconnu:"Ninguna cuenta tiene este nombre.",ive_soi_meme:"Es tu propia cuenta.",ive_trop_d_invitations:"20 invitaciones al día como máximo: vuelve a intentarlo mañana.",ive_muet:"No puedes invitar por ahora.",
   pa_load:"Abriendo la partida…",pa_gone:"Esta partida no existe, o es privada."}};
+// Mochalunt (MOCHALUNT.md § 5 ; étape M4) : la page du tournoi (match.html), la coquille (mochalunt.html), les lignes des
+// listes. fr : vouvoiement ; es : tutoiement. Les noms d'équipes et de joueurs restent tels que saisis.
+Object.assign(SALLE_TXT.fr,{mt_lede:"Créez, rejoignez et revoyez les matchs du tournoi Mochalunt.",mt_new:"Créer un match",mt_test:"Match de test",mt_testTag:"test",
+  mt_ongoing:"Mes matchs en cours",mt_waiting:"Matchs qui attendent un adversaire",mt_done:"Mes matchs finis",mt_rounds:"Les rondes",mt_roundsTxt:"Le programme, les rencontres et les matchs de chaque ronde, ouverts à tous.",
+  mt_round:"Ronde {r}",mt_roundL:"Ronde",mt_comp:"Compétition",mt_team:"Par équipe",mt_indiv:"Individuel — {c}",mt_pairing:"Rencontre",mt_board:"Table n°",mt_boardN:"Table {k}",
+  mt_players:"Joueurs",mt_iam:"Vous êtes",mt_excl:"Jeu retiré",mt_free:"Options laissées libres",mt_sheet:"Fiche du match",mt_ok:"Valider",mt_change:"Proposer des changements",
+  mt_sheetWait:"En attente de l'accord de {n} sur la fiche.",mt_fifth:"Jouer le 5e jeu quand même ?",mt_delete:"Supprimer le match",mt_taken:"déjà créé",mt_takenB:"Table {k} : déjà créé",
+  mt_asIs:"terminé en l'état",mt_forfeit:"forfait",mt_extra:"({g} : {x}–{y})",mt_named:"vainqueur désigné : {n}",mt_tooMany:"Vous avez déjà le nombre de matchs permis dans cette ronde.",
+  mt_join:"Rejoindre",mt_watch:"Observer",mt_review:"Revoir",mt_resume:"Reprendre",mt_more:"Plus anciens",mt_none:"Aucun pour l'instant.",
+  mt_signin:"Connectez-vous pour créer ou rejoindre un match.",mt_signinB:"Se connecter",mt_noRound:"Aucune ronde n'est ouverte pour l'instant.",mt_noPublic:"Aucune ronde n'est publiée pour l'instant.",
+  mt_prog:"Le programme",mt_j1:"Joueur 1 du match : {n}.",mt_j1Hint:"Le joueur 1 choisit sa place aux tables {a} ; l'autre aux tables {b}.",mt_and:" et ",mt_create:"Créer le match",mt_choose:"— choisir —",
+  mt_yes:"oui",mt_no:"non",mt_proposed:"proposé",mt_fixedT:"Règles fixées",mt_def:"règles par défaut",mt_st_attente:"attend un adversaire",mt_st_fiche:"fiche à valider",mt_st_ajournee:"ajourné",
+  mt_st_jeu:"jeu {k} / {n}",mt_st_fini:"fini {s}",mt_pending:"en attente",mt_sheetSt:"fiche",mt_by:"créé par {n}",mt_vs:"contre {n}",mt_tbd:"à jouer",mt_drawn:"nulle",mt_won:"{n} gagne",
+  mt_wins:"{n} gagne {s}",mt_tie:"Égalité {s}",mt_sofar:"Score : {a} {s} {b}",mt_resT:"Résultat du match",mt_why_forfait:"forfait",mt_why_ecarte:"jeu écarté",mt_why_factice:"",mt_why_arret:"partie arrêtée",
+  mt_facticeT:"Match factice",mt_factice:"Match factice : ce jeu n'existe pas sur le site.",mt_close:"Fermer",mt_gone:"Ce match n'existe plus.",mt_toPage:"Aller à la page Mochalunt",
+  mt_testTxt:"Un match de test vérifie une ronde, ouverte ou non : il ne compte pas, il est privé, et se rejoint par son lien, avec un second compte.",
+  mt_quit:"Quitter ma place",mt_quitQ:"Quitter votre place dans ce match ? Il attendra un autre adversaire.",mt_deleteQ:"Supprimer ce match ? Ses liens ne marcheront plus ; vous pourrez le recréer.",
+  mt_sheetTxt:"Validez la fiche, ou proposez des changements : le match commence quand vous êtes d'accord tous les deux.",mt_sheetBy:"Version proposée par {n}.",mt_changed:"changé",
+  mt_send:"Envoyer la proposition",mt_cancel:"Annuler",mt_fifthTxt:"Le vainqueur est connu après quatre jeux : le 5e jeu ({g}) ne comptera pas.",mt_fifthWait:"En attente de la réponse de {n}.",
+  mt_yesPlay:"Oui, le jouer",mt_noPlay:"Non, finir le match",mt_waitTxt:"Le match paraît sur la page Mochalunt, où votre adversaire peut le rejoindre. Vous pouvez aussi lui envoyer le lien d'invitation, ou inviter son compte.",
+  mt_waitTest:"Match de test : il n'est sur aucune liste. Envoyez le lien d'invitation au second compte, ou invitez-le.",mt_needAcct:"Pour rejoindre ce match, connectez-vous ou créez un compte.",mt_notYet:"Le match n'a pas encore commencé : il attend {s}.",mt_wAdv:"un adversaire",mt_wSheet:"l'accord des deux joueurs sur la fiche",
+  mt_invLink:"Lien d'invitation, à envoyer à votre adversaire",mt_watchLink:"Lien pour les observateurs",mt_copy:"Copier",mt_copied:"Copié",mt_copyHand:"Copiez le lien à la main",
+  mt_conn:"Connexion au serveur de parties…",mt_down:"Serveur de parties indisponible. Nouvel essai en cours…",mt_err:"Refusé par le serveur ({e}).",mt_prive:"Ce match est privé : on ne le suit qu'avec son lien.",
+  mt_closed:"match clos ({w})",mt_tableN:"table {k} / {n}",mt_table:"Table {k}",mt_loading:"Chargement de la table…",mt_back:"← Mochalunt",mt_testOnly:"Match de test : il ne compte pas.",mt_noCount:"ne compte pas",
+  mt_eq:"égalité",mt_desig:"à désigner par les organisateurs",mt_noMatch:"pas de match",mt_page:"page {p}",mt_publicL:"Voir les rondes",mt_orgaL:"Administration du tournoi",
+  mte_ronde_fermee:"La création de matchs est fermée dans cette ronde.",mte_deja_cree:"Ce match existe déjà.",mte_nom_inconnu:"Ce nom n'est pas dans la rencontre.",mte_regles:"Ces règles ne sont pas permises dans cette ronde.",
+  mte_orga_seul:"Réservé aux organisateurs.",mte_trop_de_matchs:"Vous avez déjà le nombre de matchs permis dans cette ronde.",mte_compte_requis:"Connectez-vous d'abord.",mte_introuvable:"Introuvable : la page n'est plus à jour, rechargez-la.",
+  mte_fige:"La fiche est déjà figée.",mte_version:"La fiche vient de changer : relisez-la.",mte_deja_commencee:"Le match a déjà commencé.",mte_match_inconnu:"Ce match n'existe plus.",mte_jeu_inconnu:"Un jeu de cette ronde n'est pas sur le serveur.",
+  jo_orgaAdd:"Nommer organisateur Mochalunt",jo_orgaDel:"Retirer des organisateurs Mochalunt",jo_orgaIs:"Organisateur Mochalunt."});
+Object.assign(SALLE_TXT.en,{mt_lede:"Create, join and review the Mochalunt tournament matches.",mt_new:"Create a match",mt_test:"Test match",mt_testTag:"test",
+  mt_ongoing:"My matches in progress",mt_waiting:"Matches waiting for an opponent",mt_done:"My finished matches",mt_rounds:"The rounds",mt_roundsTxt:"Each round's programme, pairings and matches, open to all.",
+  mt_round:"Round {r}",mt_roundL:"Round",mt_comp:"Competition",mt_team:"Team",mt_indiv:"Individual — {c}",mt_pairing:"Pairing",mt_board:"Board no.",mt_boardN:"Board {k}",
+  mt_players:"Players",mt_iam:"You are",mt_excl:"Game left out",mt_free:"Open options",mt_sheet:"Match sheet",mt_ok:"Accept",mt_change:"Suggest changes",
+  mt_sheetWait:"Waiting for {n} to accept the sheet.",mt_fifth:"Play the 5th game anyway?",mt_delete:"Delete the match",mt_taken:"already created",mt_takenB:"Board {k}: already created",
+  mt_asIs:"ended as it stood",mt_forfeit:"forfeit",mt_extra:"({g}: {x}–{y})",mt_named:"winner decided: {n}",mt_tooMany:"You already have the number of matches allowed in this round.",
+  mt_join:"Join",mt_watch:"Watch",mt_review:"Review",mt_resume:"Resume",mt_more:"Older",mt_none:"None yet.",
+  mt_signin:"Sign in to create or join a match.",mt_signinB:"Sign in",mt_noRound:"No round is open at the moment.",mt_noPublic:"No round is published yet.",
+  mt_prog:"The programme",mt_j1:"Player 1 of the match: {n}.",mt_j1Hint:"Player 1 chooses their seat at boards {a}; the other at boards {b}.",mt_and:" and ",mt_create:"Create the match",mt_choose:"— choose —",
+  mt_yes:"yes",mt_no:"no",mt_proposed:"suggested",mt_fixedT:"Fixed rules",mt_def:"default rules",mt_st_attente:"waiting for an opponent",mt_st_fiche:"sheet to accept",mt_st_ajournee:"adjourned",
+  mt_st_jeu:"game {k} / {n}",mt_st_fini:"finished {s}",mt_pending:"waiting",mt_sheetSt:"sheet",mt_by:"created by {n}",mt_vs:"against {n}",mt_tbd:"to play",mt_drawn:"draw",mt_won:"{n} wins",
+  mt_wins:"{n} wins {s}",mt_tie:"Tie {s}",mt_sofar:"Score: {a} {s} {b}",mt_resT:"Match result",mt_why_forfait:"forfeit",mt_why_ecarte:"game left out",mt_why_factice:"",mt_why_arret:"game stopped",
+  mt_facticeT:"Simulated match",mt_factice:"Simulated match: this game does not exist on the site.",mt_close:"Close",mt_gone:"This match no longer exists.",mt_toPage:"Go to the Mochalunt page",
+  mt_testTxt:"A test match checks a round, open or not: it does not count, it is private, and is joined by its link, with a second account.",
+  mt_quit:"Leave my seat",mt_quitQ:"Leave your seat in this match? It will wait for another opponent.",mt_deleteQ:"Delete this match? Its links will stop working; you can create it again.",
+  mt_sheetTxt:"Accept the sheet, or suggest changes: the match begins when you both agree.",mt_sheetBy:"Version suggested by {n}.",mt_changed:"changed",
+  mt_send:"Send the suggestion",mt_cancel:"Cancel",mt_fifthTxt:"The winner is known after four games: the 5th game ({g}) will not count.",mt_fifthWait:"Waiting for {n}'s answer.",
+  mt_yesPlay:"Yes, play it",mt_noPlay:"No, end the match",mt_waitTxt:"The match appears on the Mochalunt page, where your opponent can join it. You can also send them the invitation link, or invite their account.",
+  mt_waitTest:"Test match: it is on no list. Send the invitation link to the second account, or invite it.",mt_needAcct:"To join this match, sign in or create an account.",mt_notYet:"The match has not begun yet: it is waiting for {s}.",mt_wAdv:"an opponent",mt_wSheet:"both players to agree on the sheet",
+  mt_invLink:"Invitation link, to send to your opponent",mt_watchLink:"Link for spectators",mt_copy:"Copy",mt_copied:"Copied",mt_copyHand:"Copy the link by hand",
+  mt_conn:"Connecting to the game server…",mt_down:"Game server unavailable. Trying again…",mt_err:"Refused by the server ({e}).",mt_prive:"This match is private: it can only be followed with its link.",
+  mt_closed:"match closed ({w})",mt_tableN:"board {k} / {n}",mt_table:"Board {k}",mt_loading:"Loading the board…",mt_back:"← Mochalunt",mt_testOnly:"Test match: it does not count.",mt_noCount:"does not count",
+  mt_eq:"tie",mt_desig:"to be decided by the organisers",mt_noMatch:"no match",mt_page:"page {p}",mt_publicL:"See the rounds",mt_orgaL:"Tournament administration",
+  mte_ronde_fermee:"Match creation is closed in this round.",mte_deja_cree:"This match already exists.",mte_nom_inconnu:"This name is not in the pairing.",mte_regles:"These rules are not allowed in this round.",
+  mte_orga_seul:"Organisers only.",mte_trop_de_matchs:"You already have the number of matches allowed in this round.",mte_compte_requis:"Sign in first.",mte_introuvable:"Not found: the page is out of date, reload it.",
+  mte_fige:"The sheet is already settled.",mte_version:"The sheet has just changed: read it again.",mte_deja_commencee:"The match has already begun.",mte_match_inconnu:"This match no longer exists.",mte_jeu_inconnu:"A game of this round is not on the server.",
+  jo_orgaAdd:"Make Mochalunt organiser",jo_orgaDel:"Remove from the Mochalunt organisers",jo_orgaIs:"Mochalunt organiser."});
+Object.assign(SALLE_TXT.es,{mt_lede:"Crea, únete y revisa los encuentros del torneo Mochalunt.",mt_new:"Crear un encuentro",mt_test:"Encuentro de prueba",mt_testTag:"prueba",
+  mt_ongoing:"Mis encuentros en curso",mt_waiting:"Encuentros que esperan un adversario",mt_done:"Mis encuentros terminados",mt_rounds:"Las rondas",mt_roundsTxt:"El programa, los emparejamientos y los encuentros de cada ronda, abiertos a todos.",
+  mt_round:"Ronda {r}",mt_roundL:"Ronda",mt_comp:"Competición",mt_team:"Por equipos",mt_indiv:"Individual — {c}",mt_pairing:"Emparejamiento",mt_board:"Mesa n.º",mt_boardN:"Mesa {k}",
+  mt_players:"Jugadores",mt_iam:"Eres",mt_excl:"Juego excluido",mt_free:"Opciones libres",mt_sheet:"Ficha del encuentro",mt_ok:"Aceptar",mt_change:"Proponer cambios",
+  mt_sheetWait:"Esperando a que {n} acepte la ficha.",mt_fifth:"¿Jugar el 5.º juego de todos modos?",mt_delete:"Eliminar el encuentro",mt_taken:"ya creado",mt_takenB:"Mesa {k}: ya creado",
+  mt_asIs:"terminado tal cual",mt_forfeit:"incomparecencia",mt_extra:"({g}: {x}–{y})",mt_named:"ganador designado: {n}",mt_tooMany:"Ya tienes el número de encuentros permitido en esta ronda.",
+  mt_join:"Unirse",mt_watch:"Observar",mt_review:"Revisar",mt_resume:"Reanudar",mt_more:"Más antiguos",mt_none:"Ninguno por ahora.",
+  mt_signin:"Inicia sesión para crear o unirte a un encuentro.",mt_signinB:"Iniciar sesión",mt_noRound:"Ninguna ronda está abierta por ahora.",mt_noPublic:"Ninguna ronda está publicada por ahora.",
+  mt_prog:"El programa",mt_j1:"Jugador 1 del encuentro: {n}.",mt_j1Hint:"El jugador 1 elige su sitio en las mesas {a}; el otro en las mesas {b}.",mt_and:" y ",mt_create:"Crear el encuentro",mt_choose:"— elegir —",
+  mt_yes:"sí",mt_no:"no",mt_proposed:"propuesto",mt_fixedT:"Reglas fijadas",mt_def:"reglas por defecto",mt_st_attente:"espera un adversario",mt_st_fiche:"ficha por aceptar",mt_st_ajournee:"aplazado",
+  mt_st_jeu:"juego {k} / {n}",mt_st_fini:"terminado {s}",mt_pending:"en espera",mt_sheetSt:"ficha",mt_by:"creado por {n}",mt_vs:"contra {n}",mt_tbd:"por jugar",mt_drawn:"tablas",mt_won:"{n} gana",
+  mt_wins:"{n} gana {s}",mt_tie:"Empate {s}",mt_sofar:"Marcador: {a} {s} {b}",mt_resT:"Resultado del encuentro",mt_why_forfait:"incomparecencia",mt_why_ecarte:"juego descartado",mt_why_factice:"",mt_why_arret:"partida detenida",
+  mt_facticeT:"Encuentro simulado",mt_factice:"Encuentro simulado: este juego no existe en el sitio.",mt_close:"Cerrar",mt_gone:"Este encuentro ya no existe.",mt_toPage:"Ir a la página Mochalunt",
+  mt_testTxt:"Un encuentro de prueba comprueba una ronda, abierta o no: no cuenta, es privado y se une por su enlace, con una segunda cuenta.",
+  mt_quit:"Dejar mi sitio",mt_quitQ:"¿Dejar tu sitio en este encuentro? Esperará a otro adversario.",mt_deleteQ:"¿Eliminar este encuentro? Sus enlaces dejarán de funcionar; podrás crearlo de nuevo.",
+  mt_sheetTxt:"Acepta la ficha, o propón cambios: el encuentro empieza cuando los dos estéis de acuerdo.",mt_sheetBy:"Versión propuesta por {n}.",mt_changed:"cambiado",
+  mt_send:"Enviar la propuesta",mt_cancel:"Cancelar",mt_fifthTxt:"El ganador se conoce tras cuatro juegos: el 5.º juego ({g}) no contará.",mt_fifthWait:"Esperando la respuesta de {n}.",
+  mt_yesPlay:"Sí, jugarlo",mt_noPlay:"No, terminar el encuentro",mt_waitTxt:"El encuentro aparece en la página Mochalunt, donde tu adversario puede unirse. También puedes enviarle el enlace de invitación, o invitar a su cuenta.",
+  mt_waitTest:"Encuentro de prueba: no está en ninguna lista. Envía el enlace de invitación a la segunda cuenta, o invítala.",mt_needAcct:"Para unirte a este encuentro, inicia sesión o crea una cuenta.",mt_notYet:"El encuentro aún no ha empezado: espera {s}.",mt_wAdv:"a un adversario",mt_wSheet:"el acuerdo de los dos jugadores sobre la ficha",
+  mt_invLink:"Enlace de invitación, para enviar a tu adversario",mt_watchLink:"Enlace para los espectadores",mt_copy:"Copiar",mt_copied:"Copiado",mt_copyHand:"Copia el enlace a mano",
+  mt_conn:"Conectando con el servidor de partidas…",mt_down:"Servidor de partidas no disponible. Reintentando…",mt_err:"Rechazado por el servidor ({e}).",mt_prive:"Este encuentro es privado: solo se sigue con su enlace.",
+  mt_closed:"encuentro cerrado ({w})",mt_tableN:"mesa {k} / {n}",mt_table:"Mesa {k}",mt_loading:"Cargando la mesa…",mt_back:"← Mochalunt",mt_testOnly:"Encuentro de prueba: no cuenta.",mt_noCount:"no cuenta",
+  mt_eq:"empate",mt_desig:"lo designan los organizadores",mt_noMatch:"sin encuentro",mt_page:"página {p}",mt_publicL:"Ver las rondas",mt_orgaL:"Administración del torneo",
+  mte_ronde_fermee:"La creación de encuentros está cerrada en esta ronda.",mte_deja_cree:"Este encuentro ya existe.",mte_nom_inconnu:"Este nombre no está en el emparejamiento.",mte_regles:"Estas reglas no están permitidas en esta ronda.",
+  mte_orga_seul:"Solo para los organizadores.",mte_trop_de_matchs:"Ya tienes el número de encuentros permitido en esta ronda.",mte_compte_requis:"Inicia sesión primero.",mte_introuvable:"No encontrado: la página no está al día, recárgala.",
+  mte_fige:"La ficha ya está fijada.",mte_version:"La ficha acaba de cambiar: vuelve a leerla.",mte_deja_commencee:"El encuentro ya ha empezado.",mte_match_inconnu:"Este encuentro ya no existe.",mte_jeu_inconnu:"Un juego de esta ronda no está en el servidor.",
+  jo_orgaAdd:"Nombrar organizador de Mochalunt",jo_orgaDel:"Quitar de los organizadores de Mochalunt",jo_orgaIs:"Organizador de Mochalunt."});
 // the page's language (the one the site keeps, games-lang), or the one given
 let SLANG=(()=>{try{return JSON.parse(localStorage.getItem('games-lang'));}catch(e){return null;}})()||(l=>l.startsWith('fr')?'fr':l.startsWith('es')?'es':'en')(navigator.language||'fr');
 function slTx(k,v,l){const L=SALLE_TXT[l||SLANG]||SALLE_TXT.en;let s=L[k];if(s===undefined)s=SALLE_TXT.en[k];if(s===undefined)return k;
@@ -158,6 +241,30 @@ function slHref(quoi,x){const p=slGame(x.jeu).page+'.html';
   if(quoi==='inv')return p+'#'+(x.quoi==='jouer'&&String(x.cle).length===7?'join-':'watch-')+slCode(x.cle);
   return p+'#watch-'+slCode(x.wcode);}
 const slPlayer=n=>'joueur.html#'+encodeURIComponent(n);
+// ---------- Mochalunt: a match in a list (MOCHALUNT.md § 2; step M4) ----------
+// its identity in the tournament (« Ronde 3 · Par équipe · France – Angleterre · Table 2 »), the two names of the
+// tournament (side a of the pairing first), its score with a 5th game played without counting apart (« 2,5–1,5 (Tintas :
+// 0–1) », side a first, or the role first), its state
+const SL_CAT={open:'Open',women:'Women',senior:'Senior',junior:'Junior'};
+const slMcomp=(c,l)=>c==='equipes'?slTx('mt_team',null,l):slTx('mt_indiv',{c:SL_CAT[c]||c},l);
+function slMid(id,l,o){if(!id)return '';o=o||{};return [o.noRound?'':slTx('mt_round',{r:id.ronde},l),o.noComp?'':slMcomp(id.competition,l),o.noPair?'':id.a+' – '+id.b,id.tab&&!o.noTab?slTx('mt_boardN',{k:id.tab},l):''].filter(Boolean).join(' · ');}
+const slMo=r=>r==='c'?'i':'c';
+const slMa=m=>{const id=m.id||{};if(!id.a)return 'c';return (id.equipes?id.equipes.c===id.a:(id.noms||{}).c===id.a)?'c':'i';};   // the role on side a
+function slMnames(m){const a=slMa(m),N=(m.id&&m.id.noms)||{},J=m.joueurs||{};return [N[a]||J[a]||'',N[slMo(a)]||J[slMo(a)]||''];}
+const slNum=(x,l)=>String(x).replace('.',(l||SLANG)==='en'?'.':',');
+const slMjeu=j=>/^x-/.test(j||'')?j.slice(2).split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '):slGame(j).n;   // a game's name (x-…: a simulated game)
+function slMscore(m,l,nm,first){const a=first||slMa(m),b=slMo(a),s=m.score||{c:0,i:0};let t=slNum(s[a]||0,l)+'–'+slNum(s[b]||0,l);
+  const n=m.n||(m.jeux||[]).length,r=m.res&&m.res[n-1];
+  if(m.depart&&m.depart.compte===false&&r&&r.w){const p={c:0,i:0};if(r.w==='d')p.c=p.i=.5;else p[r.w]=1;const j=(m.jeux||[])[n-1]||'';
+    t+=' '+slTx('mt_extra',{g:nm?nm(j,n-1):slMjeu(j),x:slNum(p[a],l),y:slNum(p[b],l)},l);}
+  return t;}
+function slMstate(m,l){const ph=m.phase,id=m.id||{},N=id.noms||m.joueurs||{};
+  if(ph==='attente')return slTx('mt_st_attente',null,l);if(ph==='fiche')return slTx('mt_st_fiche',null,l);
+  if(ph==='finie'){const f=m.fin||{},w=f.why==='etat'?slTx('mt_asIs',null,l):f.why==='forfait'?slTx('mt_forfeit',null,l):'',v=m.issue&&m.issue.vainqueur;
+    return slTx('mt_st_fini',{s:slMscore(m,l)},l)+(w?' ('+w+')':'')+(v?' · '+slTx('mt_named',{n:N[v]||''},l):'');}
+  const k=slTx('mt_st_jeu',{k:(m.k||0)+1,n:m.n},l);return m.ajournee||ph==='ajournee'?slTx('mt_st_ajournee',null,l)+' · '+k:k;}
+// where a match opens: the coquille (to play or watch), its result once over
+const slMhref=m=>'mochalunt.html#'+(m.phase==='finie'?'res-'+(m.code||m.wcode):m.code?'join-'+m.code:'watch-'+m.wcode);
 // « Une couleur = un jeu » (refonte, 29.11.2026) : each line that speaks of a game carries its colour (the bar on its
 // left) and a piece of its card (img/cartes/, light and dark), as the cards of the home page do (common/cards.css).
 // SL_JEUX: GAME.id → the class of its card (c-<k>) and its sentence (the one of its page), in fr, en and es.
@@ -235,17 +342,17 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
     // my tables (an account), private ones too; those whose opponent is online first
     const M=(s.miennes||[]).filter(x=>!one||x.jeu===o.jeu).sort((a,b)=>(b.enLigne?1:0)-(a.enLigne?1:0)||(b.maj||0)-(a.maj||0));
     sec('sl_mine',M,(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);b.append(x.adversaire?slTx('sl_vs',{n:x.adversaire},l):slTx('sl_alone',null,l));},
-      sub:[x.enLigne?mk('span','on',slTx('sl_online',null,l)):null,x.phase==='attente'?slTx('sl_waiting',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.prive?slTx('sl_private',null,l):''],
+      sub:[x.enLigne?mk('span','on',slTx('sl_online',null,l)):null,mo(x)&&x.id?slMid(x.id,l):null,x.phase==='attente'?slTx('sl_waiting',null,l):x.phase==='fiche'?slTx('mt_st_fiche',null,l):x.ajournee?slTx('sl_adj',null,l):mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),mo(x)?'':slTc(x.tc,l),x.test?slTx('mt_testTag',null,l):x.prive?slTx('sl_private',null,l):''],
       btns:[{label:slTx('sl_resume',null,l),primary:true,on:()=>go('mienne',x)}]}));
     // the waiting tables, without my own (already in « Mes parties », with « Reprendre »)
     const mine=new Set((s.miennes||[]).map(x=>x.code).filter(Boolean)),me=typeof WH!=='undefined'&&WH.state.compte?WH.state.compte.nom:'';
     sec('sl_wait',(s.attente||[]).filter(x=>!mine.has(x.code)&&!(me&&x.createur===me)),(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
-      sub:[mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
+      sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
       btns:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'?'sl_waitNone2':null);}
   if(!s)return N;
   if(P!=='jouer'){
-    sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b);},
-      sub:[mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
+    sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);if(mo(x)&&x.id)b.append(slMnames(x).join(' – '));else names(x.joueurs,b);},   // a match: the names of the tournament
+      sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l)+(x.score&&x.id?' · '+slMscore(x,l):''):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
       btns:[{label:slTx(mo(x)?'jo_follow':'sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]}),'',P==='observer'?'sl_liveNone2':null);
     if(!o.noDone)sec('sl_done',s.finies||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b);},
       sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),ago(x.finA)],

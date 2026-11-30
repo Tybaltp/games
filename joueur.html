@@ -48,13 +48,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 <div class="sl" id="corps"></div>
 </main>
 <script src="common/codes.js?v=10"></script>
-<script src="common/salle.js?v=9"></script>
+<script src="common/salle.js?v=10"></script>
 <script>
 // La page d'un joueur (joueur.html#<nom>, étape 6 du serveur de parties ; refonte : en-tête commun, lignes en couleur,
 // « Administrer ce compte » pour l'administrateur) : ses parties publiques, et ses parties
 // privées pour lui et ses adversaires ; ses parties publiques en cours, à observer. Une partie s'ouvre dans la page du
 // jeu, en mode analyse (#partie-<id>).
-const $=id=>document.getElementById(id);let X=null,st='conn',P=null,err='';
+const $=id=>document.getElementById(id);let X=null,st='conn',P=null,err='',ORGA=null;   // ORGA: the organisers of Mochalunt (the administrator only)
 const nomH=()=>{try{return decodeURIComponent(location.hash.slice(1)).trim();}catch(e){return '';}};
 function charger(plus){const n=nomH();err='';if(!n){P=null;dessin();return;}if(!plus)P=null;dessin();
   X.ask({t:'joueur',nom:n,avant:plus&&P?P.parties[P.parties.length-1].id:undefined}).then(r=>{if(nomH()!==n)return;
@@ -71,12 +71,13 @@ function dessin(){const n=nomH(),c=X&&X.compte,b=$('corps');$('nom').value=$('no
   const row=(ul,x,parts,btn)=>slLine(ul,{jeu:x.jeu,title:t=>{slGameTitle(t,x.jeu);t.append(' · ');who(x.joueurs[0],t);t.append(' – ');who(x.joueurs[1],t);},sub:parts,btns:[{label:btn.l,primary:true,href:btn.h}]});
   if(P.enCours&&P.enCours.length){const s=mk('section','','',b);mk('h3','',slTx('jo_live'),s);const ul=mk('ul','tks','',s);
     for(const x of P.enCours)row(ul,x,[slMoves(x.coups),slTc(x.tc),x.prive?slTx('sl_private'):''],x.code?{l:slTx('sl_resume'),h:slHref('mienne',x)}:{l:slTx('sl_watch'),h:slHref('regarder',x)});}
-  // ses matchs Mochalunt (étape 8) : le score, la table en cours ; on y revient (un joueur), on le suit ou on le revoit
-  if(P.matchs&&P.matchs.length){const s=mk('section','','',b);mk('h3','',slTx('jo_matchs'),s);const ul=mk('ul','tks','',s),num=x=>String(x).replace('.',SLANG==='en'?'.':',');
+  // ses matchs Mochalunt (étape M4) : l'identité dans le tournoi, les deux noms du tournoi, l'état ; on y revient (un
+  // joueur), on le suit ou on le revoit (la coquille, mochalunt.html)
+  if(P.matchs&&P.matchs.length){const s=mk('section','','',b);mk('h3','',slTx('jo_matchs'),s);const ul=mk('ul','tks','',s);
     for(const m of P.matchs){const over=m.phase==='finie',c=m.code||m.wcode;
-      slLine(ul,{jeu:'mochalunt',title:t=>{t.append('Mochalunt · ');who(m.joueurs.c,t);t.append(' – ');who(m.joueurs.i,t);},
-        sub:[slTx('jo_mscore',{x:num(m.score.c),y:num(m.score.i)}),over?slTx(m.fin&&m.fin.why!=='fini'?'jo_mclosed':'jo_mdone'):m.ajournee?slTx('sl_adj'):slTx('sl_mtable',{k:m.k+1,n:m.n}),dt(m.maj),m.prive?slTx('sl_private'):''],
-        btns:c?[{label:over?slTx('jo_review'):m.code?slTx('sl_resume'):slTx('jo_follow'),primary:true,href:'mochalunt.html#'+(over?'res-':m.code?'join-':'watch-')+c}]:[]});}}
+      slLine(ul,{jeu:'mochalunt',title:t=>{t.append('Mochalunt · '+slMnames(m).join(' – '));},
+        sub:[slMid(m.id),slMstate(m),dt(m.maj),m.test?slTx('mt_testTag'):m.prive?slTx('sl_private'):''],
+        btns:c?[{label:over?slTx('jo_review'):m.code?slTx('sl_resume'):slTx('jo_follow'),primary:true,href:slMhref(m)}]:[]});}}
   const s=mk('section','','',b);mk('h3','',slTx('jo_games'),s);
   if(!P.parties.length)mk('p','slNone',slTx('jo_gamesNone'),s);
   else{const ul=mk('ul','tks','',s);for(const x of P.parties)row(ul,x,[slFin(x.fin,x.joueurs),slMoves(x.coups),slTc(x.tc),dt(x.finA),x.prive?slTx('sl_private'):''],{l:slTx('sl_review'),h:slHref('partie',x)});}
@@ -84,7 +85,14 @@ function dessin(){const n=nomH(),c=X&&X.compte,b=$('corps');$('nom').value=$('no
   mk('p','hint',slTx('jo_privNote'),b);
   // « Administrer ce compte » (le compte administrateur seulement) : la page du serveur, le nom déjà dans sa recherche ;
   // elle demande sa propre connexion (refonte, étape 7)
-  if(c&&c.admin&&WAYA.url&&c.nom!==P.nom){const a=mk('a','b',slTx('jo_admin'),mk('p','',null,b));a.href=WAYA.url+'/admin#'+encodeURIComponent(P.nom);a.target='_blank';a.rel='noopener';a.style.textDecoration='none';a.style.display='inline-block';}
+  let ap=null;if(c&&c.admin&&WAYA.url&&c.nom!==P.nom){ap=mk('p','',null,b);ap.style.cssText='display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap';const a=mk('a','b',slTx('jo_admin'),ap);a.href=WAYA.url+'/admin#'+encodeURIComponent(P.nom);a.target='_blank';a.rel='noopener';a.style.textDecoration='none';a.style.display='inline-block';}
+  // « Organisateur Mochalunt » (décision 26) : l'administrateur nomme ou retire un organisateur, ici à côté de
+  // « Administrer ce compte » (POST /admin/orga, PROTOCOLE.md § 1)
+  if(ap){const p=ap,bt=mk('button','b','…',p),tx=mk('span','hint','',p);bt.type='button';bt.disabled=true;
+    const show=()=>{const on=ORGA&&ORGA.some(o=>o.nom===P.nom);bt.disabled=!ORGA;bt.textContent=slTx(on?'jo_orgaDel':'jo_orgaAdd');tx.textContent=on?slTx('jo_orgaIs'):'';};
+    bt.onclick=()=>{const on=ORGA&&ORGA.some(o=>o.nom===P.nom);bt.disabled=true;WAYA.post('/admin/orga',{op:on?'retirer':'nommer',nom:P.nom}).then(r=>{if(r.ok&&r.orgas)ORGA=r.orgas;else tx.textContent=slTx('sl_err',{e:r.erreur||'?'});show();});};
+    if(ORGA)show();else WAYA.post('/admin/orga',{op:'liste'}).then(r=>{if(r.ok){ORGA=r.orgas||[];show();}else tx.textContent=slTx('sl_err',{e:r.erreur||'?'});});}
+
   void now;}
 $('cherche').onsubmit=e=>{e.preventDefault();const v=$('nom').value.trim();if(v)location.hash=encodeURIComponent(v);};
 window.addEventListener('hashchange',()=>{$('nom').value=nomH();charger();});

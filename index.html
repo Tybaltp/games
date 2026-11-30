@@ -151,7 +151,7 @@ details.how .warn{margin:.8em 0 .3em;padding:8px 12px;border:1px solid var(--war
 <h4 data-i18n="shPick"></h4><div class="pick" id="shCreer2"></div>
 </div></div>
 <script src="common/codes.js?v=10"></script>
-<script src="common/salle.js?v=9"></script>
+<script src="common/salle.js?v=10"></script>
 <script>
 // L'accueil du site (refonte, 29.11.2026 : maquettes/refonte/PROPOSITION.md § 4). De haut en bas : l'en-tête commun
 // (common/entete.js) ; pour un visiteur, une phrase ; « Pour vous » (ce qui vous attend : invitations, vos tables, les
@@ -245,8 +245,9 @@ function deviceGames(){let L=[];try{L=JSON.parse(localStorage.getItem('waya-part
 const low=s=>s?s.charAt(0).toLowerCase()+s.slice(1):'';   // « niveau 4 » in a sentence
 function lastAi(){let x=null;try{x=JSON.parse(localStorage.getItem('waya-dernier'));}catch(e){}return x&&x.page&&x.jeu?x:null;}
 // a line of a table (the salle's lists): waiting (Sit down) or in progress (Watch)
-function tableLine(ul,x,live){slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');if(live){b.append(x.joueurs.map(n=>n||slTx('sl_noName',null,lang)).join(' – '));}else b.append(x.createur||'');},
-  sub:live?[x.jeu==='mochalunt'?slTx('sl_mtable',{k:x.table,n:x.n},lang):slMoves(x.coups,lang),slTc(x.tc,lang),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,lang):slTx('sl_spect',{n:x.spectateurs},lang)):'']
+function tableLine(ul,x,live){const mo=x.jeu==='mochalunt'&&!!x.id;   // a Mochalunt match: the names of the tournament and its identity (step M4)
+  slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');if(live){b.append((mo?slMnames(x):x.joueurs.map(n=>n||slTx('sl_noName',null,lang))).join(' – '));}else b.append(x.createur||'');},
+  sub:live?[mo?slMid(x.id,lang):'',x.jeu==='mochalunt'?slTx('sl_mtable',{k:x.table,n:x.n},lang)+(mo&&x.score?' · '+slMscore(x,lang):''):slMoves(x.coups,lang),slTc(x.tc,lang),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,lang):slTx('sl_spect',{n:x.spectateurs},lang)):'']
     :[x.jeu==='mochalunt'?slTx('sl_mgames',{n:x.n},lang):'',x.jeu==='mochalunt'?'':slTc(x.tc,lang),ago(x.depuis)],
   btns:[{label:slTx(live?(x.jeu==='mochalunt'?'jo_follow':'sl_watch'):'sl_sit',null,lang),primary:true,href:slHref(live?'regarder':'assis',x)}]});}
 function draw(){if(!$e('pv'))return;const c=D.compte,s=D.salle,me=c&&c.nom,noM=x=>x.jeu!=='mochalunt',att=((s&&s.attente)||[]).filter(x=>x.createur!==me&&noM(x)),live=((s&&s.enCours)||[]).filter(x=>!me||!x.joueurs.includes(me));   // (mine: in « Pour vous »)
