@@ -284,7 +284,7 @@ WAYA.connect=function(op){const X={ws:null,st:'off',n:0,cb:{},k:0,ecart:0,compte
     ws.onmessage=e=>{if(X.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(typeof d.heure==='number')X.ecart=d.heure-Date.now();
       if(d.ref!==undefined&&X.cb[d.ref]){const c=X.cb[d.ref];delete X.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t==='ok'||d.t==='erreur'&&d.quoi!=='bonjour')return;}
       if(typeof WH!=='undefined'){if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);
-        else if(d.t==='salle'&&!d.jeu&&Array.isArray(d.attente)){const me=WH.state.compte&&WH.state.compte.nom;WH.counts(d.attente.filter(x=>x.createur!==me).length,(d.enCours||[]).filter(x=>!me||!(x.joueurs||[]).includes(me)).length);}}   // the common header (common/entete.js)
+        else if(d.t==='salle'&&!d.jeu&&Array.isArray(d.attente)){const me=WH.state.compte&&WH.state.compte.nom;WH.counts(d.attente.filter(x=>x.createur!==me&&x.jeu!=='mochalunt').length,(d.enCours||[]).filter(x=>!me||!(x.joueurs||[]).includes(me)).length);}}   // the common header (common/entete.js)
       if(d.t==='bonjour'){X.st='on';X.k=0;X.compte=d.compte||null;if(d.compte)WAYA.set('waya-compte',{id:d.compte.id,nom:d.compte.nom});else WAYA.set('waya-compte',null);op.state&&op.state('on');op.hello&&op.hello(d);return;}
       if(d.t==='erreur'&&d.quoi==='bonjour'&&d.erreur==='non_connecte'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}
       if(d.t==='ferme'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);}
