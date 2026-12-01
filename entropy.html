@@ -355,7 +355,9 @@ const glyph=c=>{const k=HUE[c];return `<svg viewBox="-10 -10 20 20" aria-hidden=
 // ---------- strings ----------
 // TEXTES of the engine, made the page's texts: the colour names are Tintas's hues; the end of a game names the winner's
 // score first (the engine's {a}, {b} are seats 0 and 1)
-const PAL=EN.PALIER[5];   // the threshold (40 on both boards, 01.12.2026)
+// the threshold of each board, as the engine sets it (EN.PALIER): « 40 points » when they are all the same, else one per size
+const PALS=Object.keys(EN.PALIER).map(Number).sort((a,b)=>a-b),PALONE=PALS.every(k=>EN.PALIER[k]===EN.PALIER[PALS[0]]);
+const palTxt=(pts,on,and)=>PALONE?EN.PALIER[PALS[0]]+' '+pts:PALS.map((k,j)=>EN.PALIER[k]+(j?'':' '+pts)+' '+on+' '+k+' × '+k).join(', ').replace(/, ([^,]*)$/,' '+and+' $1');
 const EN_I18N={fr:{
  title:"Entropy",lede:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",by:"Un jeu d’Eric Solomon.",
  cols:["rouge","vert","bleu","jaune","violet","orange","bleu ciel"],chaos:"Chaos",ordre:"Ordre",
@@ -371,7 +373,7 @@ const EN_I18N={fr:{
  <li><b>Matériel</b> : un plateau de 5 × 5, 6 × 6 ou 7 × 7 cases, vide au départ, et un sac de jetons : autant de couleurs que le plateau a de côté, autant de jetons de chaque couleur ; le sac remplit le plateau.</li>
  <li><b>Tour</b> : un joueur est le Chaos, l’autre l’Ordre. À chaque tour, un jeton est tiré du sac au hasard ; le Chaos le pose sur une case vide. L’Ordre peut ensuite faire glisser un jeton, n’importe lequel, en ligne droite sur des cases vides, ou passer.</li>
  <li><b>Compte</b> : quand le plateau est plein, l’Ordre marque. Dans chaque rangée et chaque colonne, toute suite d’au moins deux jetons voisins qui se lit pareil dans les deux sens vaut sa longueur, les suites contenues dans une autre aussi : trois jetons pareils valent 2 + 2 + 3 = 7.</li>
- <li><b>Fin</b> : en deux manches, les rôles s’échangent et le meilleur score d’Ordre gagne. En une manche, l’Ordre gagne s’il atteint le palier (${PAL} points), sinon le Chaos gagne.</li></ul>`
+ <li><b>Fin</b> : en deux manches, les rôles s’échangent et le meilleur score d’Ordre gagne. En une manche, l’Ordre gagne s’il atteint le palier (${palTxt('points','au','et')}), sinon le Chaos gagne.</li></ul>`
 },en:{
  title:"Entropy",lede:"Order lines up colour palindromes, Chaos gets in the way.",by:"A game by Eric Solomon.",
  cols:["red","green","blue","yellow","purple","orange","sky blue"],chaos:"Chaos",ordre:"Order",
@@ -387,7 +389,7 @@ const EN_I18N={fr:{
  <li><b>Material</b>: a 5 × 5, 6 × 6 or 7 × 7 board, empty at the start, and a bag of counters: as many colours as the board has cells on a side, as many counters of each colour; the bag fills the board.</li>
  <li><b>Turn</b>: one player is Chaos, the other Order. Each turn, a counter is drawn at random from the bag; Chaos places it on an empty cell. Order may then slide any one counter in a straight line over empty cells, or pass.</li>
  <li><b>Scoring</b>: when the board is full, Order scores. In every row and column, each run of at least two adjacent counters that reads the same both ways is worth its length, runs inside a longer one included: three alike are worth 2 + 2 + 3 = 7.</li>
- <li><b>End</b>: over two rounds, roles are swapped and the higher Order score wins. In a single round, Order wins by reaching the threshold (${PAL} points); otherwise Chaos wins.</li></ul>`
+ <li><b>End</b>: over two rounds, roles are swapped and the higher Order score wins. In a single round, Order wins by reaching the threshold (${palTxt('points','on the','and')}); otherwise Chaos wins.</li></ul>`
 },es:{
  title:"Entropy",lede:"El Orden alinea palíndromos de colores, el Caos se lo impide.",by:"Un juego de Eric Solomon.",
  cols:["rojo","verde","azul","amarillo","violeta","naranja","azul celeste"],chaos:"Caos",ordre:"Orden",
@@ -403,7 +405,7 @@ const EN_I18N={fr:{
  <li><b>Material</b>: un tablero de 5 × 5, 6 × 6 o 7 × 7 casillas, vacío al principio, y una bolsa de fichas: tantos colores como casillas tiene un lado del tablero, tantas fichas de cada color; la bolsa llena el tablero.</li>
  <li><b>Turno</b>: un jugador es el Caos, el otro el Orden. En cada turno se saca al azar una ficha de la bolsa; el Caos la coloca en una casilla vacía. El Orden puede entonces deslizar una ficha cualquiera en línea recta por casillas vacías, o pasar.</li>
  <li><b>Recuento</b>: cuando el tablero está lleno, el Orden puntúa. En cada fila y cada columna, toda serie de al menos dos fichas vecinas que se lee igual en ambos sentidos vale su longitud, incluidas las series contenidas en otra: tres fichas iguales valen 2 + 2 + 3 = 7.</li>
- <li><b>Fin</b>: a dos rondas, los papeles se intercambian y gana la mejor puntuación de Orden. A una ronda, el Orden gana si alcanza el umbral (${PAL} puntos); si no, gana el Caos.</li></ul>`
+ <li><b>Fin</b>: a dos rondas, los papeles se intercambian y gana la mejor puntuación de Orden. A una ronda, el Orden gana si alcanza el umbral (${palTxt('puntos','en el','y')}); si no, gana el Caos.</li></ul>`
 }};
 // the text of an end, with its values: the winner's score first (whyText: the log of a server table, later)
 function finText(why,v){if(why==='w_score')return t(why,{a:Math.max(v.a,v.b),b:Math.min(v.a,v.b)});return t(why,v);}
@@ -630,8 +632,9 @@ let pageAI=null;
 
 // ---------- the home form: board and game, kept from one game to the next ----------
 function formSelects(){document.querySelectorAll('select.ensize').forEach(s=>{const v=s.value;s.innerHTML=[5,6,7].map(k=>`<option value="${k}">${k} × ${k}</option>`).join('');if(v)s.value=v;});
-  document.querySelectorAll('select.enmode').forEach(s=>{const v=s.value;s.innerHTML=`<option value="deux">${t('m_deux')}</option><option value="palier">${t('m_palier',{p:PAL})}</option>`;if(v)s.value=v;});}
+  document.querySelectorAll('select.enmode').forEach(s=>{const v=s.value;s.innerHTML=`<option value="deux">${t('m_deux')}</option><option value="palier">${t('m_palier',{p:EN.PALIER[+(($(s.id[0]+'Size')||{}).value)||5]})}</option>`;if(v)s.value=v;});}
 formSelects();
+document.querySelectorAll('select.ensize').forEach(e=>e.addEventListener('change',formSelects));   // the threshold shown follows the board
 $('needConfirm').checked=LS.get('entropy-confirm',true)!==false;
 $('needConfirm').onchange=e=>{LS.set('entropy-confirm',e.target.checked);if(view)renderGame();};
 $('cbOn').checked=cbOn;$('cbOn').onchange=e=>{cbOn=e.target.checked;LS.set('entropy-cb',cbOn);if(view)renderGame();};
@@ -647,7 +650,7 @@ const GAME={id:'entropy',size:5,codeTag:'ENTROPY1',i18n:EN_I18N,
   board:enBoard,turnStatus:enTurnStatus,playerCard:enCard,
   logNode,logText:e=>logText(e),logDesc,
   hintable:o=>!!o&&(o.st.ph==='c'||o.st.ph==='o'),
-  rulesTxt:r=>r.size+' × '+r.size+', '+(r.mode==='palier'?t('m_palier',{p:PAL}):t('m_deux')).toLowerCase(),
+  rulesTxt:r=>r.size+' × '+r.size+', '+(r.mode==='palier'?t('m_palier',{p:EN.PALIER[r.size]}):t('m_deux')).toLowerCase(),
   levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
   aiSrc:()=>EntropyAI.toString()+'\nconst EA=EntropyAI();function aiSearch(pos,opt){return EA.search(pos,opt);}',
   aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||EntropyAI()).search(aiPos(st),opt),
