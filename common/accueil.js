@@ -57,7 +57,7 @@
   sel.onchange = () => { location.href = sel.value + '.html#creer-' + courant(); };
 
   // ---- Adversaire, et pour l'analyse : position de départ ou fichier
-  const modes = [...ms.options].map((o) => o.value).concat('ana');
+  const modes = [...ms.querySelectorAll('option')].map((o) => o.value).concat('ana');
   let ana = 'free';
   const courant = () => (typeof homeK !== 'undefined' && (homeK === 'free' || homeK === 'load' || homeK === 'ana') ? 'ana' : ms.value);
   const adv = choix('accAdv', modes, 'acc_adv', (k) => {
