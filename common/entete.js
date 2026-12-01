@@ -15,21 +15,28 @@
 //   WH.counts(w, l)    les tables qui attendent, les parties en cours (pastilles de Rejoindre et d'Observer)
 //   WH.presents(n)     le nombre de joueurs en ligne (« qui est là ») ; null : inconnu, rien n'est montré
 //   WH.gameName(n)     le nom du jeu, quand la langue change (pages de jeu)
+//   WH.avis(d)         un avis du serveur ({quoi: 'assis' | 'trait', code, jeu, nom}) : quelqu'un s'est assis à ma
+//                      table, c'est mon tour. Une bande sous l'en-tête avec le lien de la table, un son, et une
+//                      notification du navigateur si le joueur l'a permise (WH.notifAsk, WH.notifState). Avec
+//                      d.ici (la page est déjà cette table) : pas de bande, et le reste seulement si l'onglet est caché.
 // Le menu des langues reste branché par chaque page ([data-lang]) ; le thème : common/theme.js.
 const WH = (function () {
   const TX = {
     fr: { rejoindre: 'Rejoindre', creer: 'Créer', observer: 'Observer', mocha: 'Mochalunt', signin: 'Se connecter',
       mine: 'Mes parties', acct: 'Mon compte', admin: 'Administration', out: 'Se déconnecter',
       home: 'waya, accueil', site: 'Site', menu: 'Menu du compte', inv: '{n} invitation(s)',
-      nW: '{n} table(s) en attente', nL: '{n} partie(s) en cours', who1: '1 joueur en ligne', who: '{n} joueurs en ligne' },
+      nW: '{n} table(s) en attente', nL: '{n} partie(s) en cours', who1: '1 joueur en ligne', who: '{n} joueurs en ligne',
+      aSit: '{n} s’est assis à votre table de {g}.', aTurn: 'C’est votre tour contre {n} ({g}).', aOpen: 'Ouvrir', aClose: 'Fermer' },
     en: { rejoindre: 'Join', creer: 'Create', observer: 'Watch', mocha: 'Mochalunt', signin: 'Sign in',
       mine: 'My games', acct: 'My account', admin: 'Administration', out: 'Sign out',
       home: 'waya, home', site: 'Site', menu: 'Account menu', inv: '{n} invitation(s)',
-      nW: '{n} table(s) waiting', nL: '{n} game(s) in progress', who1: '1 player online', who: '{n} players online' },
+      nW: '{n} table(s) waiting', nL: '{n} game(s) in progress', who1: '1 player online', who: '{n} players online',
+      aSit: '{n} sat down at your {g} table.', aTurn: 'It is your turn against {n} ({g}).', aOpen: 'Open', aClose: 'Close' },
     es: { rejoindre: 'Unirse', creer: 'Crear', observer: 'Observar', mocha: 'Mochalunt', signin: 'Iniciar sesión',
       mine: 'Mis partidas', acct: 'Mi cuenta', admin: 'Administración', out: 'Cerrar sesión',
       home: 'waya, inicio', site: 'Sitio', menu: 'Menú de la cuenta', inv: '{n} invitación(es)',
-      nW: '{n} mesa(s) en espera', nL: '{n} partida(s) en curso', who1: '1 jugador en línea', who: '{n} jugadores en línea' },
+      nW: '{n} mesa(s) en espera', nL: '{n} partida(s) en curso', who1: '1 jugador en línea', who: '{n} jugadores en línea',
+      aSit: '{n} se ha sentado a tu mesa de {g}.', aTurn: 'Te toca contra {n} ({g}).', aOpen: 'Abrir', aClose: 'Cerrar' },
   };
   // le menu : la clé du texte, l'adresse
   const MENU = [
@@ -194,6 +201,52 @@ const WH = (function () {
     fetch(u + '/compte/deconnexion', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + j }, body: '{}' }).then(done, done);
   }
 
+  // ---- les avis : quelqu'un s'est assis à ma table, c'est mon tour ----
+  const jeuDe = (id) => Object.values(typeof CODE_GAMES !== 'undefined' ? CODE_GAMES : {}).find((g) => g.id === id) || { n: id, page: id };
+  function bip() {
+    try {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      const ac = bip.ac || (bip.ac = new A()), o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = 660;
+      g.gain.setValueAtTime(0.0001, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + 0.4);
+    } catch (e) { /* pas de son : tant pis */ }
+  }
+  const notifState = () => (typeof Notification === 'undefined' ? 'none' : Notification.permission);
+  function notifAsk() {
+    if (notifState() !== 'default') return Promise.resolve(notifState());
+    try { return Promise.resolve(Notification.requestPermission()).catch(() => 'denied'); } catch (e) { return Promise.resolve('denied'); }
+  }
+  function notifier(texte, href) {
+    if (notifState() !== 'granted') return;
+    try {
+      const n = new Notification('waya', { body: texte, tag: 'waya-' + href });
+      n.onclick = () => { try { window.focus(); } catch (e) { /* rien */ } if (href && !location.href.endsWith(href)) location.href = href; n.close(); };
+    } catch (e) { /* rien */ }
+  }
+  function avis(d) {
+    if (!d || (d.quoi !== 'assis' && d.quoi !== 'trait')) return;
+    const g = jeuDe(d.jeu), texte = t(d.quoi === 'assis' ? 'aSit' : 'aTurn', { n: d.nom || '…', g: g.n });
+    const href = g.page + '.html#join-' + (typeof codeShow === 'function' ? codeShow(d.code) : d.code);
+    if (d.ici) { if (document.hidden) { bip(); notifier(texte, href); } return; }
+    bip(); notifier(texte, href);
+    let b = document.getElementById('wavis');
+    if (!b) { b = document.createElement('div'); b.id = 'wavis'; b.className = 'wavis'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    const l = document.createElement('p');
+    const tx = document.createElement('span'); tx.textContent = texte;
+    const a = document.createElement('a'); a.href = href; a.textContent = t('aOpen'); a.className = 'go';
+    if (S.target) a.target = S.target;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', t('aClose'));
+    x.onclick = () => { l.remove(); if (!b.children.length) b.remove(); };
+    l.dataset.k = d.quoi + d.code;
+    b.querySelectorAll('p').forEach((p) => { if (p.dataset.k === l.dataset.k) p.remove(); });   // un seul avis par table et par sorte
+    l.append(tx, a, x); b.appendChild(l);
+  }
+
   // la langue de la page change : les textes suivent ; un autre onglet se connecte ou se déconnecte : le bouton suit
   if (typeof MutationObserver !== 'undefined') new MutationObserver(draw).observe(R, { attributes: true, attributeFilter: ['lang'] });
   if (typeof addEventListener === 'function') addEventListener('storage', (e) => {
@@ -207,6 +260,7 @@ const WH = (function () {
     inv(n) { S.inv = n | 0; draw(); },
     counts(w, l) { S.nb = { rejoindre: w | 0, observer: l | 0 }; draw(); },
     presents(n) { S.presents = typeof n === 'number' ? n : null; draw(); },
+    avis, notifAsk, notifState,
     gameName(n) { if (S.game) { S.game.name = n; const g = S.h && S.h.querySelector('.wg'); if (g) g.textContent = n; } },
   };
   const h = document.getElementById('wh');

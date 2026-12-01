@@ -338,8 +338,8 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
     // the waiting tables, without my own (already in « Mes parties », with « Reprendre »)
     const mine=new Set((s.miennes||[]).map(x=>x.code).filter(Boolean)),me=typeof WH!=='undefined'&&WH.state.compte?WH.state.compte.nom:'';
     sec(P==='rejoindre'?'':'sl_wait',(s.attente||[]).filter(x=>!mine.has(x.code)&&!(me&&x.createur===me)),(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);who(x.createur,b);},
-      sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
-      btns:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'||P==='rejoindre'?'sl_waitNone3':null);}
+      sub:[x.assis?slTx('sl_seated',{n:x.assis},l):null,mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mgames',{n:x.n},l):o.rules?o.rules(x):'',mo(x)?'':slTc(x.tc,l),slAge(now-x.depuis,l)?slTx('sl_since',{t:slAge(now-x.depuis,l)},l):slTx('sl_now',null,l)],
+      btns:x.assis?[]:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'||P==='rejoindre'?'sl_waitNone3':null);}
   if(!s)return N;
   if(P!=='jouer'){
     sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);if(mo(x)&&x.id)b.append(slMnames(x).join(' – '));else names(x.joueurs,b);},   // a match: the names of the tournament
@@ -381,7 +381,7 @@ WAYA.connect=function(op){const X={ws:null,st:'off',n:0,cb:{},k:0,ecart:0,compte
     ws.onopen=()=>raw({t:'bonjour',v:1,jeton:WAYA.jeton()||undefined});
     ws.onmessage=e=>{if(X.ws!==ws)return;let d;try{d=JSON.parse(e.data);}catch(x){return;}if(typeof d.heure==='number')X.ecart=d.heure-Date.now();
       if(d.ref!==undefined&&X.cb[d.ref]){const c=X.cb[d.ref];delete X.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t==='ok'||d.t==='erreur'&&d.quoi!=='bonjour')return;}
-      if(typeof WH!=='undefined'){if(d.t==='presents')WH.presents(d.n);else if(d.t==='bonjour'&&typeof d.presents==='number')WH.presents(d.presents);
+      if(typeof WH!=='undefined'){if(d.t==='avis')WH.avis(d);else if(d.t==='presents')WH.presents(d.n);else if(d.t==='bonjour'&&typeof d.presents==='number')WH.presents(d.presents);
         if(d.t==='bonjour'||d.t==='compte')WH.compte(d.compte||null);else if(d.t==='invitations')WH.inv((d.liste||[]).length);else if(d.t==='ferme')WH.compte(null);
         else if(d.t==='salle'&&!d.jeu&&Array.isArray(d.attente)){const me=WH.state.compte&&WH.state.compte.nom;WH.counts(d.attente.filter(x=>x.createur!==me&&x.jeu!=='mochalunt').length,(d.enCours||[]).filter(x=>!me||!(x.joueurs||[]).includes(me)).length);}}   // the common header (common/entete.js)
       if(d.t==='bonjour'){X.st='on';X.k=0;X.compte=d.compte||null;if(d.compte)WAYA.set('waya-compte',{id:d.compte.id,nom:d.compte.nom});else WAYA.set('waya-compte',null);op.state&&op.state('on');op.hello&&op.hello(d);return;}

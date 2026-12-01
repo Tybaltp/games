@@ -924,6 +924,16 @@ function refusedBar(){const code=C.code;status(t(C.refused),'',[C.refused==='t_d
 // the page says the server is unavailable, tries again by itself, and offers the computer meanwhile).
 // The page's view of a server table is the one of a link game (showState, renderGame): role 'guest' at a seat, 'watch'
 // otherwise; C is {stop:true, code, srv:1} (the peer-to-peer client stays still); C.pending, C.hold, C.nackAt as there.
+// Reprise (30.11.2026) : l'attente à une table du serveur — le créateur lance, la personne assise valide dans la minute
+Object.assign(I18C.fr,{sv_launch:"Lancer la partie",sv_validate:"Valider",sv_seated:"{n} est assis.",sv_seatedAway:"{n} est assis, mais sa page ne répond pas.",sv_waitVal:"En attente de la validation de {n} ({s} s).",
+  sv_youSit:"Vous êtes assis. {n} n'a pas encore lancé la partie.",sv_launched:"{n} lance la partie. Validez pour commencer ({s} s).",sv_stand:"Se lever",sv_sit:"S'asseoir",
+  sv_notif:"Être prévenu par une notification",srv_leve:"Vous n'avez pas validé à temps : votre place est libérée.",srv_refuse:"Faire lever",srv_refused:"Le créateur de la table vous a fait lever."});
+Object.assign(I18C.en,{sv_launch:"Start the game",sv_validate:"Confirm",sv_seated:"{n} is seated.",sv_seatedAway:"{n} is seated, but their page is not answering.",sv_waitVal:"Waiting for {n} to confirm ({s} s).",
+  sv_youSit:"You are seated. {n} has not started the game yet.",sv_launched:"{n} is starting the game. Confirm to begin ({s} s).",sv_stand:"Stand up",sv_sit:"Sit down",
+  sv_notif:"Notify me on this device",srv_leve:"You did not confirm in time: your seat has been freed.",srv_refuse:"Ask to leave",srv_refused:"The table's creator asked you to leave the seat."});
+Object.assign(I18C.es,{sv_launch:"Empezar la partida",sv_validate:"Confirmar",sv_seated:"{n} está sentado.",sv_seatedAway:"{n} está sentado, pero su página no responde.",sv_waitVal:"Esperando la confirmación de {n} ({s} s).",
+  sv_youSit:"Estás sentado. {n} aún no ha empezado la partida.",sv_launched:"{n} empieza la partida. Confirma para comenzar ({s} s).",sv_stand:"Levantarse",sv_sit:"Sentarse",
+  sv_notif:"Avisarme en este dispositivo",srv_leve:"No has confirmado a tiempo: tu sitio queda libre.",srv_refuse:"Hacer levantar",srv_refused:"El creador de la mesa te ha hecho levantar."});
 const SRV_PROTO=1,SRV_JK='waya-jeton',SRV_CK='waya-compte';
 const SRV=(()=>{const o={url:'',block:false,st:'off',ws:null,compte:null,n:0,cb:{},ecart:0,moteurs:null,wait:[],k:0,t:null,cle:'',vue:null,msgs:[],plus:false,down:0,keep:null,note:'',sat:false,salleOn:false,salle:null,inv:[]};
   try{if(typeof WebSocket==='undefined'||typeof fetch==='undefined'||!/^https?:$/.test(location.protocol))return o;
@@ -969,7 +979,9 @@ const srvRetry=()=>{SRV.k=0;clearTimeout(SRV.t);SRV.t=null;srvConnect();srvUi();
 function srvOn(d){
   if(d.ref!==undefined&&SRV.cb[d.ref]&&(d.t==='ok'||d.t==='erreur'||d.t==='mesParties'||d.t==='partie'||d.t==='pong'||d.t==='joueur'||d.t==='invitations')){const c=SRV.cb[d.ref];delete SRV.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t!=='erreur'||d.quoi!=='bonjour')return;}
   if(typeof d.heure==='number')SRV.ecart=d.heure-Date.now();
-  if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};SRV.vocal=!!d.vocal;srvCompte(d.compte);
+  if(d.t==='avis'){if(typeof WH!=='undefined')WH.avis(d);return;}   // somebody sat down at my table, my turn elsewhere (common/entete.js)
+  if(d.t==='presents'){if(typeof WH!=='undefined')WH.presents(d.n);return;}
+  if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};SRV.vocal=!!d.vocal;srvCompte(d.compte);if(typeof WH!=='undefined'&&typeof d.presents==='number')WH.presents(d.presents);
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
     if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});
@@ -986,11 +998,15 @@ function srvOn(d){
     if(C.pending&&v.coups.length===C.pending.n)srvMove(C.pending.n,C.pending.code);   // a move kept during the cut
     if(C.hold&&!v.monCoup&&!v.coups.length)srvMove(0,C.hold.code);
     srvSit();return;}
-  if(d.t==='maj'){const V=SRV.vue;if(!V)return;const {t:_,table,heure,ajout,...m}=d;Object.assign(V,m);
+  if(d.t==='maj'){const V=SRV.vue;if(!V)return;const {t:_,table,heure,ajout,...m}=d,was=(V.sieges||[]).map(x=>x&&x.nom);Object.assign(V,m);
+    if(typeof WH!=='undefined'&&V.moi>=0&&!V.fin){const o=1-V.moi,nm=V.sieges&&V.sieges[o]&&V.sieges[o].nom;
+      if(m.sieges&&!V.demarree&&nm&&nm!==was[o]&&SRV.compte&&V.proprio===SRV.compte.nom)WH.avis({quoi:'assis',code:SRV.cle,jeu:GAME.id,nom:nm,ici:true});
+      else if(ajout&&ajout.coups&&V.demarree)setTimeout(()=>{try{if(view&&mySeat>=0&&replay(view,view.moves,view.result).st.turn===mySeat&&!view.result)WH.avis({quoi:'trait',code:SRV.cle,jeu:GAME.id,nom:nm,ici:true});}catch(e){}},0);}
     if(ajout)for(const k of Object.keys(ajout)){const a=ajout[k];V[k]=(Array.isArray(V[k])?V[k]:[]).slice(0,a.de).concat(a.l);}
     srvShow();if(m.demarree===false||m.sieges)srvSit();return;}
   if(d.t==='msgs'){const L=SRV.msgs,ids=new Set(L.map(x=>x.id));for(const x of d.msgs||[])if(!ids.has(x.id))L.push(x);L.sort((a,b)=>a.id-b.id);if(d.avant)SRV.plus=!!d.msgsPlus;if(SRV.vue)srvShow();return;}
   if(d.t==='ailleurs'){SRV.note='srv_ailleurs';srvShow();return;}
+  if(d.t==='leve'){SRV.sat=true;srvFlash('srv_leve',10000);srvShow();return;}   // not confirmed within the minute: the seat is free again
   if(d.t==='refuse'){SRV.sat=true;if(SRV.vue&&SRV.vue.prive)SRV.note='srv_refused';else srvFlash('srv_refused',8000);srvShow();return;}
   if(d.t==='fermee'){SRV.note='srv_fermee';const c=SRV.cle;SRV.cle='';srvSaveDel(c);srvShow();return;}}
 // the account: shown on the home page and at the table; null signed out
@@ -1047,7 +1063,7 @@ function srvView(){const v=SRV.vue,now=Date.now(),sn=now+SRV.ecart,on=SRV.st==='
   const clock=h?h.reste.slice():[0,0];if(h&&h.marche>=0&&!run)clock[h.marche]=Math.max(0,clock[h.marche]-(sn-h.depuis));   // frozen where the connection fell
   const g={size:GAME.size,...GAME.rules(v.regles||{}),tc:v.tc||null,first:'host',names:S.map(s=>s?s.nom||t('srv_noName'):''),moves:(v.coups||[]).slice(),ct:Array.isArray(v.ct)?v.ct.slice():null,
     clock,running:run,runSeat:run?h.marche:undefined,elapsed:run?Math.max(0,sn-h.depuis):0,result:v.fin?{winner:v.fin.w,reason:v.fin.why}:null,
-    started:!!v.demarree,goIn:v.depart&&!v.demarree?Math.max(0,v.depart-sn):null,ready:(v.pret||[false,false]).slice(),held:(v.tient||[false,false]).slice(),myHold:v.monCoup||null,
+    started:!!v.demarree,goIn:v.depart&&!v.demarree?Math.max(0,v.depart-sn):null,ready:(v.pret||[false,false]).slice(),lance:v.lance||null,held:(v.tient||[false,false]).slice(),myHold:v.monCoup||null,
     rematch:v.revanche||null,draw:v.nulle||null,guestOn:on&&pres(0)&&pres(1),watchers:v.spectateurs?v.spectateurs.n:0,wnames:v.spectateurs?[...v.spectateurs.noms,...Array(Math.max(0,v.spectateurs.n-v.spectateurs.noms.length)).fill('')]:[],   // '' : without an account (« Anonyme »)
     
     wcode:v.wcode||null,code:v.code||null,anOnly:!!v.anOnly,prive:!!v.prive,proprio:v.proprio||null,
@@ -1115,9 +1131,23 @@ function srvBar(r){const v=SRV.vue;if(!v)return;const S=barLast,sn=Date.now()+SR
   if(!v.match){const at=a.depuis+SRV_D.reclamer;if(sn>=at)B.push({label:t('ab_reclamer'),on:()=>srvDo({t:'reclamer'})});else if(at-sn<12*3600e3||sn-a.depuis>3600e3)tx.push(t('ab_reclamerAt',{d:srvDate(at)}));}
   status(tx.join(''),'',B);}
 // the creator, before the start: decline the person seated in front, or close the table (frame over the board)
-function srvOwnBtns(){const v=SRV.vue;if(!srvT()||!v||v.demarree||v.anOnly||v.moi<0||!SRV.compte||v.proprio!==SRV.compte.nom)return [];const o=1-v.moi,B=[];
-  if(v.match)return B;   // a match of the tournament: no refusing the opponent (the creator deletes the match and creates it again, MOCHALUNT.md § 2.3)
-  if(v.sieges[o])B.push({label:t('srv_refuse'),on:()=>srvDo({t:'refuser'})});B.push({label:t('srv_close'),on:()=>{if(confirm(t('srv_closeQ')))srvDo({t:'fermer'});}});return B;}
+function srvOwnBtns(){const v=SRV.vue;if(!srvT()||!v||v.demarree||v.anOnly||!SRV.compte)return [];const B=[],own=v.proprio===SRV.compte.nom;
+  if(v.match)return B;   // a match of the tournament: its players are seated by the server (the creator deletes the match and creates it again, MOCHALUNT.md § 2.3)
+  if(v.moi<0){if(C.play&&v.code&&SRV.sat&&v.sieges.some(x=>!x))B.push({label:t('sv_sit'),on:()=>{SRV.sat=false;srvSit();}});return B;}   // stood up (or made to): sit down again
+  if(!own){B.push({label:t('sv_stand'),on:()=>{SRV.sat=true;srvDo({t:'lever'});}});return B;}
+  if(v.sieges[1-v.moi])B.push({label:t('srv_refuse'),on:()=>srvDo({t:'refuser'})});
+  B.push({label:t('srv_close'),on:()=>{if(confirm(t('srv_closeQ')))srvDo({t:'fermer'});}});
+  if(typeof WH!=='undefined'&&WH.notifState()==='default')B.push({label:t('sv_notif'),on:()=>WH.notifAsk().then(()=>{if(view)renderGame();})});
+  return B;}
+// A server table before its start (not a match's): the creator sets the conditions and launches; the one seated confirms
+// within a minute, or is made to stand (the server). What this page says and offers: {msg, start (the main button's label, '')}
+function srvPre(){const v=SRV.vue;if(!srvT()||!v||v.demarree||v.anOnly||v.match||v.fin||!v.sieges)return null;
+  const me=v.moi,sp=v.sieges.findIndex(x=>x&&x.nom===v.proprio),own=me>=0&&me===sp,S=sp<0?null:v.sieges[1-sp],lance=!!(v.pret&&sp>=0&&v.pret[sp]),
+    left=v.lance?Math.max(0,Math.ceil((v.lance.fin-(Date.now()+SRV.ecart))/1000)):0,nO=S?S.nom||t('srv_noName'):'',nP=v.proprio||'';
+  let msg='',start='';
+  if(own){if(S){if(lance)msg=t('sv_waitVal',{n:nO,s:left});else if(S.present){msg=t('sv_seated',{n:nO});start=t('sv_launch');}else msg=t('sv_seatedAway',{n:nO});}}
+  else if(me>=0){if(lance){msg=t('sv_launched',{n:nP,s:left});start=t('sv_validate');}else msg=t('sv_youSit',{n:nP});}
+  return {msg,start,lance};}
 // « Parties en cours »: a server table where this player sits, kept on this device (K('srv-<code>')) to come back to it
 function srvSave(){const v=SRV.vue;if(!v||v.moi<0||v.anOnly||!view||!SRV.cle)return;const k=K('srv-'+SRV.cle),g=view.g0||view;
   LS.set(k,{code:SRV.cle,seat:v.moi,view:{size:g.size,...GAME.rules(g),names:g.names.slice(),tc:g.tc,moves:g.moves.slice(),result:g.result||null},...saveStamp(k,g.moves.length)});}
@@ -1522,6 +1552,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   else if(view.paused&&view.started)status(role==='host'?t('st_pausedHost',{n:nm(1-mySeat)}):mySeat>=0?t('st_pausedGuest'):t('st_pausedWatch'));
   else if(!view.started&&typeof view.goIn==='number')status(t('sf_go'));   // as the frame over the board
   else if(!view.started&&view.match&&!view.match.chosen&&MATCH&&view.names[0]&&view.names[1]){const ch=mChooser(view.match,MTK),cs=view.match.seats.indexOf(ch);status(MATCH.me===ch&&mySeat>=0?t('m_chooseYou'):t('m_choosing',{n:view.names[cs]||'…'}));}
+  else if(!view.started&&srvPre()&&srvPre().msg)status(srvPre().msg);   // a server table: as the frame over the board
   else if(!view.started)status(mySeat<0?t('st_waitBoth'):(view.ready&&view.ready[mySeat]?t('st_waitClick',{n:nm(1-mySeat)}):t('st_bothHere')));
   else if(mine&&hintOn())status(t('hint_move',{m:GAME.describe(hintMv,ms)}),'turn',[{label:t('hintPlay'),short:t('hintPlayS'),primary:true,on:hintPlay},{label:t('dismiss'),on:hintOff}]);
   else if(mine&&ui.pending){let [msg,ok]=GAME.pendText?GAME.pendText(ui.pending,ms):[t('pend_mv',{m:GAME.describe(ui.pending,ms)}),t('confirmMv')];
@@ -1755,7 +1786,9 @@ function sfRender(r){const sc=$('startCard');if(!sc||!view)return;const net=role
   else if(stage==='start'){if(!pl)msg=t('sf_waitPl');   // a spectator is not told who has clicked
     else if(rd)msg=t('st_waitClick',{n:nm(1-mySeat)});else if(view.ready&&view.ready[1-mySeat])msg=t('sf_clicked',{n:nm(1-mySeat)});}
   else if(goLeft>3000)msg=t('sf_go');else big=String(Math.max(1,Math.ceil(goLeft/1000)));
-  clearTimeout(sfRender.t);if(stage==='go'&&goLeft>0)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},goLeft%1000+15);   // on the second, not on the next tick
+  const P=stage==='go'||stage==='choose'?null:srvPre();if(P&&P.msg)msg=P.msg;   // a server table: the creator launches, the one seated confirms
+  clearTimeout(sfRender.t);if(P&&P.lance)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},1000);   // (the seconds left to confirm)
+  if(stage==='go'&&goLeft>0)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},goLeft%1000+15);   // on the second, not on the next tick
   const set=(id,x)=>{const e=$(id);if(!e)return;if(e.textContent!==x)e.textContent=x;e.hidden=!x;};
   set('sfT','');set('sfMsg',msg);   // no title: the line says the step
   set('sfBig',big);
@@ -1766,9 +1799,9 @@ function sfRender(r){const sc=$('startCard');if(!sc||!view)return;const net=role
   if($('mAsk')){$('mAsk').hidden=!me;if(me){const sw=!!(GAME.swapRule&&GAME.swapRule(view));set('mQ',t('mq_q'));set('mC1',t('mq_1'));set('mC2',t('mq_2'));
     set('mC1s',sw?t('mq_1s'):'');set('mC2s',sw?t('mq_2s'):'');}}
   set('startTxt','');
-  const sb=$('startBtn');if(sb.parentElement)sb.parentElement.hidden=!(stage==='start'&&pl&&!rd);
+  const sb=$('startBtn'),sbL=P&&P.start?P.start:t('startBtn');if(sb.parentElement)sb.parentElement.hidden=!(P?!!P.start:stage==='start'&&pl&&!rd);
   {let x=$('sfSrv');if(!x&&sb.parentElement){x=document.createElement('div');x.id='sfSrv';x.className='confirm';sb.parentElement.after(x);}   // the creator of a server table: decline, close
-    if(x){const B=stage==='go'?[]:srvOwnBtns(),k=B.map(b=>b.label).join('|')+lang;if(x.dataset.k!==k){x.dataset.k=k;x.textContent='';for(const b of B){const e=document.createElement('button');e.type='button';e.textContent=b.label;e.onclick=b.on;x.appendChild(e);}}x.hidden=!B.length;}}sb.disabled=false;if(sb.textContent!==t('startBtn'))sb.textContent=t('startBtn');}
+    if(x){const B=stage==='go'?[]:srvOwnBtns(),k=B.map(b=>b.label).join('|')+lang;if(x.dataset.k!==k){x.dataset.k=k;x.textContent='';for(const b of B){const e=document.createElement('button');e.type='button';e.textContent=b.label;e.onclick=b.on;x.appendChild(e);}}x.hidden=!B.length;}}sb.disabled=false;if(sb.textContent!==sbL)sb.textContent=sbL;}
 
 // ---------- second click (charte B10, C14) ----------
 // A one-step move awaiting confirmation (GAME.again) is played by a second click on it: the page calls pendAgain(). A click
