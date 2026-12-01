@@ -934,6 +934,10 @@ Object.assign(I18C.en,{sv_launch:"Start the game",sv_validate:"Confirm",sv_seate
 Object.assign(I18C.es,{sv_launch:"Empezar la partida",sv_validate:"Confirmar",sv_seated:"{n} está sentado.",sv_seatedAway:"{n} está sentado, pero su página no responde.",sv_waitVal:"Esperando la confirmación de {n} ({s} s).",
   sv_youSit:"Estás sentado. {n} aún no ha empezado la partida.",sv_launched:"{n} empieza la partida. Confirma para comenzar ({s} s).",sv_stand:"Levantarse",sv_sit:"Sentarse",
   sv_notif:"Avisarme en este dispositivo",srv_leve:"No has confirmado a tiempo: tu sitio queda libre.",srv_refuse:"Rechazar"});
+// Reprise (01.12.2026) : le maître du contrôle d'une table d'analyse du serveur
+Object.assign(I18C.fr,{an_fige:"Table figée : {n} l'a quittée.",an_noneM:"Personne n'a le contrôle.",an_noneW:"Aucun des deux joueurs n'a encore pris le contrôle."});
+Object.assign(I18C.en,{an_fige:"Table frozen: {n} has left it.",an_noneM:"Nobody has control.",an_noneW:"Neither player has taken control yet."});
+Object.assign(I18C.es,{an_fige:"Mesa congelada: {n} la ha dejado.",an_noneM:"Nadie tiene el control.",an_noneW:"Ninguno de los dos jugadores ha tomado aún el control."});
 const SRV_PROTO=1,SRV_JK='waya-jeton',SRV_CK='waya-compte';
 const SRV=(()=>{const o={url:'',block:false,st:'off',ws:null,compte:null,n:0,cb:{},ecart:0,moteurs:null,wait:[],k:0,t:null,cle:'',vue:null,msgs:[],plus:false,down:0,keep:null,note:'',sat:false,salleOn:false,salle:null,inv:[]};
   try{if(typeof WebSocket==='undefined'||typeof fetch==='undefined'||!/^https?:$/.test(location.protocol))return o;
@@ -1069,7 +1073,7 @@ function srvView(){const v=SRV.vue,now=Date.now(),sn=now+SRV.ecart,on=SRV.st==='
     wcode:v.wcode||null,code:v.code||null,anOnly:!!v.anOnly,prive:!!v.prive,proprio:v.proprio||null,
     match:v.match?{code:v.match.code||v.match.wcode,k:v.match.k,j1:v.match.j1,seats:(v.match.roles||[null,null]).slice(),chosen:!!v.match.choisi,res:MATCH&&MATCH.srv?MATCH.res:{}}:null,th:[null,null],ver:v.coups?v.coups.length:0,
     srv:{sieges:S,ajournee:v.ajournee||null,relance:v.relance,moi:v.moi},chat:srvChat(S),an:null};
-  if(v.an){const a=v.an;g.an={tree:a.arbre,path:(a.chemin||[]).slice(),ctl:a.mainId==null?null:a.mainId,req:(a.demandes||[]).map(x=>x.id),ev:a.ev||null,own:a.proprio,
+  if(v.an){const a=v.an;g.an={tree:a.arbre,path:(a.chemin||[]).slice(),ctl:a.mainId==null?null:a.mainId,req:(a.demandes||[]).map(x=>x.id),ev:a.ev||null,own:a.proprio,ownN:a.proprioNom||'',fige:!!a.fige,
     who:(a.qui||[]).map(x=>({id:x.id,n:x.nom||'',s:x.siege})),busy:[]};}
   // the clocks stopped: the game adjourned, the connection down, or the absent player's turn (unless their clock was restarted)
   const r=replay(g,g.moves,g.result),turn=r.st.turn;
@@ -1387,7 +1391,14 @@ const anOwn=()=>{if(!srvT())return role==='host';const a=anA();return !!a&&a.own
 // may ask for control: at a server table, an account, and at the analysis of a public game the players only
 const anMay=()=>!srvT()||!!SRV.compte&&!!view&&(!!view.anOnly||!!view.prive||seatN()>=0);
 const anA=()=>view&&view.g0&&view.g0.an||null;
-const anCan=()=>{const a=anA();return !!a&&(!a.ctl||a.ctl===anMe());};   // I may act on the board: I have control, or nobody has
+// A server table (decision of Thibault, 01.12.2026): one master of the analysis (a.own, the server names him): he alone
+// takes control, gives it to whom he likes and takes it back. An analysis table opened as such: its creator. A game
+// over: the first of its two players who takes control, and he stays so; the other player may take his place only once
+// he has left the table. The master away, the table is frozen (a.fige).
+const anFige=()=>{const a=anA();return srvT()&&!!a&&!!a.fige;};
+const anClaim=()=>{const a=anA();return srvT()&&!!a&&!!SRV.compte&&!view.anOnly&&seatN()>=0&&a.own!==anMe()&&(a.own==null||!!a.fige);};   // I may become the master
+const anAct=()=>{const a=anA();if(!a)return false;const me=anMe();if(!srvT())return (!a.ctl||a.ctl===me)&&anMay();return anOwn()||anClaim()||a.ctl===me&&!a.fige;};   // what I do on the board is the table's
+const anCan=()=>{const a=anA();return !!a&&(srvT()?anAct():!a.ctl||a.ctl===anMe());};   // I may act on the board
 const anName=(a,id)=>{const w=a&&(a.who||[]).find(x=>x.id===id);return w&&w.n?w.n:t('anon');};
 function anTreeHas(tree,p){let n=tree;for(const m of p){n=n&&n.c.find(x=>x.m===m);if(!n)return false;}return true;}
 // the view of a shared analysis from the state g: the position followed (the live one, or my own walk)
@@ -1396,7 +1407,7 @@ function anaNetView(g){const a=g.an;if(a.ctl&&a.ctl===anMe())AN.free=false;const
   view.result=anaMain(p)?view.gameResult:null;}
 // a path set on this page (anaSet): sent to the host and shown at once when I may act, my own walk otherwise
 function anaNetSet(p){const a=anA();if(!a)return;const me=anMe();if(busy==='hint')stopAI();hintMv=null;
-  if(a.ctl&&a.ctl!==me||!anMay()){if(!anTreeHas(a.tree,p))anGraft(p);AN.free=true;AN.fp=p.slice();anaNetView(view.g0);resetUi();renderGame();return;}
+  if(!anAct()){if(!anTreeHas(a.tree,p))anGraft(p);AN.free=true;AN.fp=p.slice();anaNetView(view.g0);resetUi();renderGame();return;}
   AN.free=false;if(role==='host'&&!srvT()){anOp(me,{op:'set',p});return;}
   if(srvT()){if(SRV.st!=='on')return;srvDo({t:'an',op:'set',p});}else{if(!(C.conn&&C.conn.open))return;C.conn.send({t:'an',op:'set',p});}
   anaNetView({...view.g0,an:{...a,ctl:me,path:p.slice()}});resetUi();renderGame();}   // a new move: grafted on this copy of the tree (renderGame)
@@ -1475,7 +1486,7 @@ function anUi(){if($('anCard')||!$('endCard'))return;
   const ib=$('inviteBox');if(ib){const o=mk('div','anOpenBox','',ib);o.hidden=true;mk('p','anOpenTxt','hint',o);mk('button','anOpenB','primary',mk('div','','confirm',o)).onclick=anHostOpen;}}
 function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anPre()){$('anOpenTxt').textContent=t(SRV.url?'an_openTxtS':'an_openTxt');$('anOpenB').textContent=t('an_open');}const a=anaNet()?anA():null;box.hidden=!a;if(!a)return;
   const me=anMe(),own=anOwn(),isC=!!a.ctl&&a.ctl===me,asked=a.req.includes(me);
-  $('anSum').textContent=t('an_title');$('anCtlTxt').textContent=!a.ctl?t('an_none'):isC?t('an_you'):t('an_by',{n:anName(a,a.ctl)});
+  $('anSum').textContent=t('an_title');{const sv=srvT(),fz=anFige()&&!anClaim();$('anCtlTxt').textContent=sv&&fz?t('an_fige',{n:a.ownN||t('anon')}):!a.ctl?(sv?t(a.own==null&&!anClaim()?'an_noneW':'an_noneM'):t('an_none')):isC?t('an_you'):t('an_by',{n:anName(a,a.ctl)});}
   // The card stays short whatever the number of people at the table (a remark of Thibault, 01.12.2026): who has control is
   // said in one line; « Donner le contrôle » is one button — « Donner le contrôle à <nom> » when there is only one other
   // person, else a menu to choose from (those who ask for it are marked). The list of names only shows while choosing
@@ -1487,7 +1498,7 @@ function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anP
       const nm=document.createElement('span');nm.className='nm';nm.textContent=anName(a,w.id);li.appendChild(nm);
       const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=t('an_vCall');b.title=t('an_vCallTo',{n:anName(a,w.id)});b.setAttribute('aria-label',b.title);b.onclick=()=>voiceInvite(w.id);li.appendChild(b);
       ul.appendChild(li);}}
-  {const cand=(isC||own)?(a.who||[]).filter(w=>w.id!==me&&w.id!==a.ctl):[],gb=$('anGiveB'),gs=$('anGiveS');
+  {const cand=(srvT()?own:isC||own)?(a.who||[]).filter(w=>w.id!==me&&w.id!==a.ctl):[],gb=$('anGiveB'),gs=$('anGiveS');
     if(gb&&gs){gb.hidden=cand.length!==1;gs.hidden=cand.length<2;
       if(cand.length===1){const to=cand[0].id;gb.textContent=t('an_giveTo',{n:anName(a,to)});gb.onclick=()=>anSend({op:'give',to});}
       if(cand.length>1){const gk=JSON.stringify([cand.map(w=>w.id),a.req,lang]);
@@ -1496,8 +1507,11 @@ function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anP
           cand.forEach((w,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=anName(a,w.id)+(a.req.includes(w.id)?' · '+t('an_reqTag'):'');gs.appendChild(o);});
           gs.value='';gs.onchange=()=>{const w=cand[Number(gs.value)];gs.value='';if(w)anSend({op:'give',to:w.id});};}}}}
   // one command: take it (nobody has it), give it back (I have it), take it back (the owner), ask for it / cancel the request
-  const B=$('anMainB'),[k,op]=!a.ctl?['an_takeFree','ask']:isC?['an_drop','drop']:own?['an_take','take']:asked?['an_unask','unask']:['an_ask','ask'];
-  B.hidden=!isC&&!own&&!anMay();B.textContent=t(k);B.className=!a.ctl||op==='take'||op==='ask'&&!asked&&a.ctl?'primary':'';B.onclick=()=>anSend({op});
+  // (a server table: the master takes or takes back, never « gives back »; a player who may become the master takes; the
+  // one he lent control to gives it back; the others ask him — nothing while the table is frozen or has no master yet)
+  const B=$('anMainB'),sv=srvT(),cl=anClaim(),[k,op]=sv?(own?(isC?['','']:[a.ctl?'an_take':'an_takeFree','take']):cl?['an_takeFree','take']:isC?['an_drop','drop']:anFige()||a.own==null?['','']:asked?['an_unask','unask']:['an_ask','ask'])
+    :!a.ctl?['an_takeFree','ask']:isC?['an_drop','drop']:own?['an_take','take']:asked?['an_unask','unask']:['an_ask','ask'];
+  B.hidden=sv?!k:!isC&&!own&&!anMay();B.textContent=k?t(k):'';B.className=!a.ctl||op==='take'||op==='ask'&&!asked&&a.ctl?'primary':'';B.onclick=()=>anSend({op});
   // « Inviter au vocal »: the lines offer « Inviter » (a call at a time: not while I am in one; the busy ones marked)
   const nOth=(a.who||[]).filter(w=>w.id!==me).length,others=nOth>0,vb=$('anVoiceB');vb.hidden=!voiceOk()||V.st!=='off'||!others||nOth<2&&seatN()>=0;   // (a player with the opponent alone: « Proposer le vocal », under the chat, already does it)
   if(!others||V.st!=='off')AN.pick=false;
@@ -1507,8 +1521,8 @@ function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anP
 // own message, with « Vous avez le contrôle » before it for a few seconds
 function anBar(r){const a=anA();if(!a)return;const me=anMe(),own=anOwn(),isC=!!a.ctl&&a.ctl===me,S=barLast,asked=a.req.includes(me);
   const req=a.req.filter(x=>x!==me&&(a.who||[]).some(w=>w.id===x));
-  const askB=own?{label:t('an_take'),primary:true,on:()=>anSend({op:'take'})}:!anMay()?null:asked?{label:t('an_unask'),on:()=>anSend({op:'unask'})}:{label:t('an_ask'),primary:true,on:()=>anSend({op:'ask'})};
-  if((isC||own)&&req.length){const q=req[0];status(t('an_reqAsk',{n:anName(a,q)}),'turn',[{label:t('decline'),on:()=>anSend({op:'no',to:q})},{label:t('an_give'),primary:true,on:()=>anSend({op:'give',to:q})}]);return;}
+  const askB=own||anClaim()?{label:t(a.ctl?'an_take':'an_takeFree'),primary:true,on:()=>anSend({op:'take'})}:!anMay()||srvT()&&(anFige()||a.own==null)?null:asked?{label:t('an_unask'),on:()=>anSend({op:'unask'})}:{label:t('an_ask'),primary:true,on:()=>anSend({op:'ask'})};
+  if((srvT()?own:isC||own)&&req.length){const q=req[0];status(t('an_reqAsk',{n:anName(a,q)}),'turn',[{label:t('decline'),on:()=>anSend({op:'no',to:q})},{label:t('an_give'),primary:true,on:()=>anSend({op:'give',to:q})}]);return;}
   if(AN.free){status(t((anPriv(view.moves)?'an_priv':'an_free')+(a.ctl?'':'N'),{n:anName(a,a.ctl)}),'',[{label:t('an_live'),primary:true,on:anLive},askB?{...askB,primary:false}:null]);return;}
   if(a.ctl&&!isC){const tk=AN.note&&AN.note.k==='an_taken'&&Date.now()-AN.note.at<4000;status((tk?t('an_taken',{n:AN.note.n}):t(asked?'an_asked':'an_by',{n:anName(a,a.ctl)}))+(r.over&&S.txt?' '+S.txt:''),r.over?S.cls:'',askB?[askB]:null);return;}
   if(AN.note&&Date.now()-AN.note.at<4000)status(t(AN.note.k,{n:AN.note.n||''})+(S.txt?' '+S.txt:''),S.cls||'turn',S.btns);}
