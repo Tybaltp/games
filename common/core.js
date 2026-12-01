@@ -1488,7 +1488,8 @@ function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anP
   const B=$('anMainB'),[k,op]=!a.ctl?['an_takeFree','ask']:isC?['an_drop','drop']:own?['an_take','take']:asked?['an_unask','unask']:['an_ask','ask'];
   B.hidden=!isC&&!own&&!anMay();B.textContent=t(k);B.className=!a.ctl||op==='take'||op==='ask'&&!asked&&a.ctl?'primary':'';B.onclick=()=>anSend({op});
   // « Inviter au vocal »: the lines offer « Inviter » (a call at a time: not while I am in one; the busy ones marked)
-  const others=(a.who||[]).some(w=>w.id!==me),vb=$('anVoiceB');vb.hidden=!voiceOk()||V.st!=='off'||!others;if(!others||V.st!=='off')AN.pick=false;
+  const nOth=(a.who||[]).filter(w=>w.id!==me).length,others=nOth>0,vb=$('anVoiceB');vb.hidden=!voiceOk()||V.st!=='off'||!others||nOth<2&&seatN()>=0;   // (a player with the opponent alone: « Proposer le vocal », under the chat, already does it)
+  if(!others||V.st!=='off')AN.pick=false;
   vb.textContent=t(AN.pick?'cancel':'an_vInv');vb.className=AN.pick?'':'';$('anPickTxt').hidden=!pick;$('anPickTxt').textContent=t('an_vPick');
   if($('anOpenTxt')){$('anOpenTxt').textContent=t(SRV.url?'an_openTxtS':'an_openTxt');$('anOpenB').textContent=t('an_open');}}
 // the bar: a request to answer (who has control, and the owner), my own walk, someone else's control; else the game's
