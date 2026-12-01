@@ -844,7 +844,7 @@ function chatRender(){const b=$('chatBox'),net=role==='host'||role==='guest'||ro
   if(CH.seen<0||chatShown())CH.seen=chatMsgs();
   const u=chatUnread();$('chatSum').textContent=u?t('chatN',{n:u}):t('chat');
   $('chatForm').hidden=anonW||!!C.refused;$('chatName').hidden=!anonW;$('chatName').textContent=t(srvT()?'ac_chat':'chatName');$('chatIn').placeholder=t('chatPh');
-  const op=r.over||anaNet()||(view.match&&!view.started),h=$('chatHint'),hk=op?'':role==='watch'?'chatHintW':'chatHintP';h.hidden=!hk;if(hk)h.textContent=t(hk);
+  const op=r.over||anaNet()||(view.match&&!view.started),h=$('chatHint'),hk=op?'':role==='watch'?'chatHintW':view.watchers>0?'chatHintP':'';h.hidden=!hk;if(hk)h.textContent=t(hk);
   chatBtnSync();const key=L.length+'|'+(L.length?JSON.stringify(L[L.length-1]):'')+'|'+lang;if(CH.key===key)return;CH.key=key;ul.textContent='';
   if(!L.length){const li=document.createElement('li');li.className='hint';li.textContent=t('chatEmpty');ul.appendChild(li);}
   for(const x of L){const li=document.createElement('li');
