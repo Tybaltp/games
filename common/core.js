@@ -22,6 +22,8 @@
 //                                (an illegal code ends it with {w:-1,why:'w_bad'}); the page's replay calls
 //                                replayKept(rules,moves,{init,play}), which keeps the positions already replayed
 //  legal(st,code,g)              the canonical code of a legal move in st, or null (host-side check)
+//  tirage?(st)                   chance during a game (Entropy): the outcomes [{code,poids}] of the draw due in st, or null;
+//                                on this device the page draws and writes the outcome in the moves (tirFill, « chance »)
 //  enc(mv)                       code of a move object (moves sent, AI and hint results)
 //  describe(mv,st)               text of a move played from st (hints, move awaiting confirmation)
 //  newUi(), preparing(), cancel()  fresh move-preparation state · a move is being prepared · drop it (Reset, Escape)
@@ -1354,6 +1356,30 @@ function anaAltGo(code){if(!ana()||!view.moves.length)return;anaSet(view.moves.s
 function anaPlay(code){const n=anaNode(view.moves);if(!n)return;if(anaNet()){anaNetSet(view.moves.concat(code));return;}if(!n.c.some(x=>x.m===code))n.c.push({m:code,c:[]});anaSet(view.moves.concat(code));}
 // The main line (the first child at each branching)
 function anaMainLine(){const p=[];let n=view.tree;while(n.c.length){n=n.c[0];p.push(n.m);}return p;}
+// ---------- chance during a game: a draw written in the moves (GAME.tirage; Entropy, 01.12.2026) ----------
+// A game whose engine declares tirage(st) has positions where chance moves, not a player (Entropy: a counter drawn from
+// the bag before each placement): tirage(st) gives the outcomes [{code, poids}], or null when no draw is due. At a server
+// table the server draws (not yet, 01.12.2026). On this device (against the computer, on this screen, analysis, a file),
+// renderGame calls tirFill: the outcome, drawn by weight, is written in the moves like a move of its own (« *R »), so that a
+// reload, the move list and the navigation give the same game. Draw k of a game takes a number fixed by the game's seed
+// (view.seed, kept with the game) and k: an undo, then the same or another move, draws the same outcome again (undoing
+// never draws anew); the computer is never shown the seed, so it never knows the next draw. In an analysis, a position
+// that awaits a draw and already has its continuation is left as it is (stepping back through the moves stops there).
+// Nothing here runs for a game without tirage.
+const tirDue=st=>{if(typeof GAME.tirage!=='function'||!st)return null;const T=GAME.tirage(st);return T&&T.length?T:null;};
+// move i of a list is a draw (the position before it awaits one)
+const tirAt=(moves,i)=>typeof GAME.tirage==='function'&&!!tirDue(GAME.replay(view,moves.slice(0,i)).st);
+// a number in [0, 1) for draw k of the game with this seed (a 32-bit mix), then the outcome it picks, by weight
+function tirU(seed,k){let h=(seed^Math.imul(k+1,0x9e3779b1))>>>0;for(let i=0;i<2;i++){h=Math.imul(h^h>>>16,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);h=(h^h>>>16)>>>0;}return h/4294967296;}
+function tirPick(T,u){const s=T.reduce((a,o)=>a+o.poids,0);let x=u*s;for(const o of T){x-=o.poids;if(x<0)return o.code;}return T[T.length-1].code;}
+// the draw due at the end of the moves of a game on this device: written, then the board drawn again (true); else false
+function tirFill(){if(typeof GAME.tirage!=='function'||!view||!['ai','local','test','file'].includes(role)||anaNet()||srvT()||navAt!==null||view.result)return false;
+  if(ana()){const n=anaNode(view.moves);if(!n||n.c.length)return false;}
+  const r=GAME.replay(view,view.moves);if(r.over)return false;const T=tirDue(r.st);if(!T)return false;
+  if(typeof view.seed!=='number'){const a=new Uint32Array(1);crypto.getRandomValues(a);view.seed=a[0];}
+  const code=tirPick(T,tirU(view.seed,view.moves.length));
+  if(ana()){anaPlay(code);return true;}   // (anaPlay draws the board again)
+  view.moves=view.moves.concat([code]);if(role==='local'){if(view.tc)ctRec(view);testTurn();}else renderGame();return true;}
 // ---------- the shared analysis: a game by link, once over ----------
 // The finished game becomes a table of analysis for everyone there (players and spectators). The host keeps it in
 // g.an = {tree (as view.tree), path (the position shown), ctl (the id of the one who has control: a page's PeerJS id,
@@ -1546,6 +1572,7 @@ function nameEdit(sp,p){sp.className='nmEdit';sp.contentEditable='plaintext-only
 function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{view,mySeat,level,...saveStamp(AK(),view.moves.length)});else if(role==='test')LS.set(TK(),view);else if(role==='local')localSave();
   if(!view.tree&&(role==='test'||role==='file'||((role==='local'||role==='ai')&&replay(view,view.moves,view.result).over)))anaInit();   // a game on one screen, once over: analysis
   if(ana()&&!anaNode(view.moves)){let n=view.tree;for(const m of view.moves){let x=n.c.find(y=>y.m===m);if(!x){x={m,c:[]};n.c.push(x);}n=x;}}   // a path set from outside: grafted on the tree
+  if(tirFill())return;   // a draw due (GAME.tirage): written in the moves, the board drawn by that call
   const r=replay(view,view.moves,view.result),A=ana();if(A){navAt=null;mySeat=r.st.turn;}
   if(!canNav(r)||navAt!==null&&navAt>=view.moves.length)navAt=null;
   const d=navAt===null?r:navPos(navAt),turn=d.st.turn;
@@ -2001,13 +2028,13 @@ function aiStep(again){if(role!=='ai'||busy||ana()||HT.hold)return;const r=repla
 // Against the computer, the game over (its analysis, shown at the game's last position): Undo still offered; it leaves the
 // analysis (its variations dropped) and takes back as during the game, or cancels a resignation alone; the game goes on.
 const aiEnd=()=>role==='ai'&&!!view.tree&&Array.isArray(view.aiGame)&&view.moves.length===view.aiGame.length&&view.moves.every((m,i)=>m===view.aiGame[i]);
-const undoOk=r=>role==='test'?view.moves.length>0:role==='ai'?(view.tree?!!view.gameResult||r.log.some(e=>e.p===meS()):r.log.some(e=>e.p===mySeat)):false;
+const undoOk=r=>role==='test'?view.moves.length>0:role==='ai'?(view.tree?!!view.gameResult||r.log.some((e,i)=>e.p===meS()&&!tirAt(view.moves,i)):r.log.some((e,i)=>e.p===mySeat&&!tirAt(view.moves,i))):false;   // (a draw is no move of mine)
 function doUndo(){if(!view||!canUndo()||GAME.preparing())return;replayForget();if(role==='test'){testUndo();return;}
   if(view.tree){if(!aiEnd())return;stopAI();mySeat=meS();const res=view.gameResult;delete view.tree;delete view.gameResult;delete view.aiGame;
     if(res&&!replay(view,view.moves,null).over){view.result=null;view.draw=null;aiLast=null;resetUi();aiInfo=null;hintMv=null;renderGame();aiStep();return;}}   // a resignation: cancelled alone
   stopAI();const m=view.moves.slice();
   const turnAt=k=>replay(view,m.slice(0,k),null).st.turn;let k=m.length;
-  while(k>0){k--;if(turnAt(k)===mySeat)break;}
+  while(k>0){k--;if(turnAt(k)===mySeat&&!tirAt(m,k))break;}   // (a position awaiting a draw is not my turn: GAME.tirage)
   if(turnAt(k)!==mySeat)k=0;
   view.moves=m.slice(0,k);view.result=null;view.draw=null;aiLast=null;resetUi();aiInfo=null;hintMv=null;renderGame();aiStep();}
 // Hint: looked for by the computer (GAME.hintLevel), then shown on the board like a move awaiting confirmation; Play
