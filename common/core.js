@@ -1467,6 +1467,7 @@ function anUi(){if($('anCard')||!$('endCard'))return;
   const mk=(tag,id,cls,par)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;if(tag==='button')e.type='button';par.appendChild(e);return e;};   // no innerHTML: the test pages' DOM has none
   const d=document.createElement('details');d.id='anCard';d.className='ancard';d.open=true;d.hidden=true;
   mk('summary','anSum','',d);mk('p','anCtlTxt','hint',d);mk('p','anPickTxt','hint',d).hidden=true;mk('ul','anWho','anwho',d);const bx=mk('div','anBtns','confirm',d);mk('button','anMainB','',bx);
+  mk('button','anGiveB','',bx).hidden=true;mk('select','anGiveS','',bx).hidden=true;   // « Donner le contrôle » : à la seule autre personne, ou à choisir dans un menu
   mk('button','anVoiceB','',bx).onclick=()=>{AN.pick=!AN.pick;renderGame();};
   $('endCard').after(d);
   // an analysis on one screen (a file, Libre play, a game over against the computer or face to face): the invitation
@@ -1475,15 +1476,25 @@ function anUi(){if($('anCard')||!$('endCard'))return;
 function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anPre()){$('anOpenTxt').textContent=t(SRV.url?'an_openTxtS':'an_openTxt');$('anOpenB').textContent=t('an_open');}const a=anaNet()?anA():null;box.hidden=!a;if(!a)return;
   const me=anMe(),own=anOwn(),isC=!!a.ctl&&a.ctl===me,asked=a.req.includes(me);
   $('anSum').textContent=t('an_title');$('anCtlTxt').textContent=!a.ctl?t('an_none'):isC?t('an_you'):t('an_by',{n:anName(a,a.ctl)});
-  const busy=a.busy||[],pick=!!AN.pick&&V.st==='off'&&voiceOk(),ul=$('anWho'),key=JSON.stringify([a.who,a.ctl,a.req,me,lang,busy,pick]);
+  // The card stays short whatever the number of people at the table (a remark of Thibault, 01.12.2026): who has control is
+  // said in one line; « Donner le contrôle » is one button — « Donner le contrôle à <nom> » when there is only one other
+  // person, else a menu to choose from (those who ask for it are marked). The list of names only shows while choosing
+  // whom to invite to a voice call.
+  const busy=a.busy||[],pick=!!AN.pick&&V.st==='off'&&voiceOk(),ul=$('anWho'),key=JSON.stringify([a.who,me,lang,busy,pick]);
+  ul.hidden=!pick;
   if(ul.dataset.k!==key){ul.dataset.k=key;ul.textContent='';
-    for(const w of a.who||[]){const li=document.createElement('li');if(w.id===a.ctl)li.className='ctl';
-      const nm=document.createElement('span');nm.className='nm';nm.textContent=anName(a,w.id)+(w.id===me?' ('+t('an_youTag')+')':'');li.appendChild(nm);
-      const tags=[w.id===a.own?t('an_owner'):'',w.id===a.ctl?t('an_ctlTag'):'',a.req.includes(w.id)?t('an_reqTag'):'',busy.includes(w.id)?t('an_busy'):''].filter(Boolean);
-      if(tags.length){const tg=document.createElement('span');tg.className='tag';tg.textContent=tags.join(' · ');li.appendChild(tg);}
-      if(pick&&w.id!==me&&!busy.includes(w.id)){const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=t('an_vCall');b.title=t('an_vCallTo',{n:anName(a,w.id)});b.setAttribute('aria-label',b.title);b.onclick=()=>voiceInvite(w.id);li.appendChild(b);}
-      else if(!pick&&(isC||own)&&w.id!==a.ctl&&w.id!==me){const b=document.createElement('button');b.type='button';b.textContent=t('an_giveS');b.title=t('an_giveTo',{n:anName(a,w.id)});b.setAttribute('aria-label',b.title);b.onclick=()=>anSend({op:'give',to:w.id});li.appendChild(b);}
+    if(pick)for(const w of a.who||[]){if(w.id===me||busy.includes(w.id))continue;const li=document.createElement('li');
+      const nm=document.createElement('span');nm.className='nm';nm.textContent=anName(a,w.id);li.appendChild(nm);
+      const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=t('an_vCall');b.title=t('an_vCallTo',{n:anName(a,w.id)});b.setAttribute('aria-label',b.title);b.onclick=()=>voiceInvite(w.id);li.appendChild(b);
       ul.appendChild(li);}}
+  {const cand=(isC||own)?(a.who||[]).filter(w=>w.id!==me&&w.id!==a.ctl):[],gb=$('anGiveB'),gs=$('anGiveS');
+    if(gb&&gs){gb.hidden=cand.length!==1;gs.hidden=cand.length<2;
+      if(cand.length===1){const to=cand[0].id;gb.textContent=t('an_giveTo',{n:anName(a,to)});gb.onclick=()=>anSend({op:'give',to});}
+      if(cand.length>1){const gk=JSON.stringify([cand.map(w=>w.id),a.req,lang]);
+        if(gs.dataset.k!==gk){gs.dataset.k=gk;gs.textContent='';gs.setAttribute('aria-label',t('an_give'));
+          const o0=document.createElement('option');o0.value='';o0.textContent=t('an_give')+'…';gs.appendChild(o0);
+          cand.forEach((w,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=anName(a,w.id)+(a.req.includes(w.id)?' · '+t('an_reqTag'):'');gs.appendChild(o);});
+          gs.value='';gs.onchange=()=>{const w=cand[Number(gs.value)];gs.value='';if(w)anSend({op:'give',to:w.id});};}}}}
   // one command: take it (nobody has it), give it back (I have it), take it back (the owner), ask for it / cancel the request
   const B=$('anMainB'),[k,op]=!a.ctl?['an_takeFree','ask']:isC?['an_drop','drop']:own?['an_take','take']:asked?['an_unask','unask']:['an_ask','ask'];
   B.hidden=!isC&&!own&&!anMay();B.textContent=t(k);B.className=!a.ctl||op==='take'||op==='ask'&&!asked&&a.ctl?'primary':'';B.onclick=()=>anSend({op});
