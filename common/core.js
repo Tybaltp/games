@@ -2234,7 +2234,7 @@ function init(){GAME.home();saveMigrate();saveRender();
   // lowest level, with « Comment jouer »)
   {const h=location.hash.slice(1),md={creer:'link',ordi:'ai','creer-link':'link','creer-ai':'ai','creer-face':'face','creer-ana':'ana'}[h],ms=$('modeSel');
     if(md){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}if(md==='ana')homeStep('ana');else if([...ms.options].some(o=>o.value===md)){ms.value=md;LS.set(K('mode'),md);homeStep('play');}return;}
-    if((h==='rejouer'||h==='decouvrir')&&GAME.levels&&$('aiForm')){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+    if((h==='rejouer'||h==='decouvrir')&&GAME.levels&&$('aiForm')&&!(codeMine().off||[]).includes('ai')){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
       if(h==='decouvrir'){level=lvKeys()[0];for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;HT.want=true;startAI(0,GAME.form('a'));}
       else startAI(aiFirst(),GAME.form('a'));return;}}
   {const mp=/^#partie-(\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(+mp[1]);return;}}
@@ -2266,9 +2266,11 @@ function init(){GAME.home();saveMigrate();saveRender();
 // the menu, who is online, theme, language, the account. It replaces the header written in the page; the page's own
 // buttons (full screen, the chat, « ⋯ ») stay, after it. Leaving a game in progress by the logo, the game's name or the
 // menu asks first. In a match's coquille the links open in the match's page (its parent).
+// This game's entry in common/codes.js (beta: shown with a « beta » label; off: the opponents not offered yet)
+const codeMine=()=>typeof CODE_GAMES!=='undefined'&&Object.values(CODE_GAMES).find(g=>g.id===GAME.id)||{};
 function siteHeader(){if(typeof WH==='undefined')return;const h=document.querySelector('.wrap>header');if(!h||h.classList.contains('wh'))return;
   const keep=[...h.children].filter(e=>e.tagName!=='H1'&&!e.classList.contains('seg')),stay=()=>liveGame()&&!confirm(t('leaveQ'));
-  WH.build(h,{game:{name:t('title'),href:location.pathname.split('/').pop(),on:e=>{e.preventDefault();if(stay())return;$('homeBtn').click();}},
+  WH.build(h,{game:{name:t('title'),beta:!!codeMine().beta,href:location.pathname.split('/').pop(),on:e=>{e.preventDefault();if(stay())return;$('homeBtn').click();}},
     go:()=>!stay(),target:COQKIND==='match'?'_parent':''});
   for(const e of keep)h.appendChild(e);
   if(!SRV.url){const w=h.querySelector('.wa');if(w)w.hidden=true;}}
@@ -2598,6 +2600,7 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>homeStep(b.dataset.pick));
   // the game mode: the modes this game has (no computer without its AI), the last one chosen
   {const ms=$('modeSel'),opts=()=>[...ms.children].map(o=>o.getAttribute('value'));if(!$('aiForm'))for(const o of [...ms.children])if(o.getAttribute('value')==='ai')ms.removeChild(o);
+    for(const o of [...ms.children])if((codeMine().off||[]).includes(o.getAttribute('value')))ms.removeChild(o);   // an opponent not offered yet for this game (common/codes.js, off)
     const lm=LS.get(K('mode'),'link');if(opts().includes(lm))ms.value=lm;
     ms.onchange=()=>{LS.set(K('mode'),ms.value);homeStep('play');};}
   $('loadForm').addEventListener('submit',e=>{e.preventDefault();const x=$('sgfFile').files&&$('sgfFile').files[0];if(!x){$('sgfErr').textContent=t('sgfNoFile');return;}

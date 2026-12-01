@@ -2,7 +2,7 @@
 
 Jeux de plateau à deux, joués de navigateur à navigateur : https://waya.games (vitrine d'essai : https://beta.waya.games)
 
-Treize jeux : Arimaa, Ayu, Diagonal Blocks, Gygès, Pente, Ponte del Diavolo, Pylos, Quarto, Siam, Slither, Tintas, Volo, Zèrtz. Chaque jeu tient dans une seule page HTML, posée sur un socle commun. Le site est statique, sans compilation ni dépendance à installer : on modifie les fichiers, on les pousse, GitHub Pages publie.
+Quinze jeux : Arimaa, Ayu, Diagonal Blocks, Entropy, Gygès, Pente, Ponte del Diavolo, Pylos, Quarto, Siam, Slither, Tintas, Tumbleweed, Volo, Zèrtz. Chaque jeu tient dans une seule page HTML, posée sur un socle commun. Le site est statique, sans compilation ni dépendance à installer : on modifie les fichiers, on les pousse, GitHub Pages publie.
 
 ## Branches
 
@@ -18,7 +18,7 @@ img/cartes/           images des cartes de l'accueil (un morceau de plateau par 
 common/core.js        tout ce qui n'est pas propre à un jeu (ci-dessous)
 common/games.css      styles communs : accueil, écran de jeu fixe, barre d'actions, tiroir « ⋯ », cartes des joueurs
 common/ai.js          recherche de l'ordinateur indépendante du jeu (AISearch : glouton, alpha-bêta en faisceau, MCTS),
-                      interface documentée en tête ; chargé par Ponte del Diavolo, Tintas, Diagonal Blocks, Volo, Pylos, Ayu, Slither et Siam
+                      interface documentée en tête ; chargé par Ponte del Diavolo, Tintas, Diagonal Blocks, Volo, Pylos, Ayu, Slither, Siam et Tumbleweed
 CHARTE-ERGONOMIE.md   principes d'ergonomie validés, que tout jeu applique
 common/wasm.js        chargement d'un moteur précompilé dans le worker de l'ordinateur (WasmMoteur), appelé par core.js
 wasm/<jeu>.wasm, .js  moteurs précompilés (WebAssembly) et leur colle : Quarto, Siam, Gygès, Zèrtz, Pente, Ponte del

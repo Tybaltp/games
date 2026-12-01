@@ -6,11 +6,15 @@
 // begun peer to peer go by their links only (mochalunt.html#join-<code>-…); a match of the game server (step 8) has a
 // code like a game's, mo + 5 (the players') or mo + 7 (the spectators'), opened on mochalunt.html.
 // n: the game's name (messages)
+// beta: a game shown with a « beta » label wherever its name is (codeNom in a list, .gbeta on a card or a header)
+// off: the opponents not offered yet for it ('link' a player online, 'ai' the computer): shown as unavailable (common/accueil.js)
 const CODE_GAMES={pe:{id:'pente',n:'Pente',page:'pente',old:'p'},pd:{id:'pdd',n:'Ponte del Diavolo',page:'pontedeldiavolo',old:'d'},ze:{id:'zertz',n:'Zèrtz',page:'zertz',old:'z'},gy:{id:'gyges',n:'Gygès',page:'gyges',old:'g'},
   ar:{id:'arimaa',n:'Arimaa',page:'arimaa',old:'a'},vo:{id:'volo',n:'Volo',page:'volo',old:'v'},ti:{id:'tintas',n:'Tintas',page:'tintas',old:'t'},db:{id:'dblk',n:'Diagonal Blocks',page:'diagonalblocks',old:'b'},qu:{id:'quarto',n:'Quarto',page:'quarto',old:'q'},py:{id:'pylos',n:'Pylos',page:'pylos',old:'l'},
-  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},en:{id:'entropy',n:'Entropy',page:'entropy'},
+  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},en:{id:'entropy',n:'Entropy',page:'entropy',beta:1,off:['link','ai']},tw:{id:'tumbleweed',n:'Tumbleweed',page:'tumbleweed',old:'w',beta:1,off:['link','ai']},
   mo:{id:'mochalunt',n:'Mochalunt',page:'mochalunt'}};
-// games still on their branch (letters kept for them): tw Tumbleweed (old w)
+// a game's name in a list of games (a select): with « (beta) » for a game in beta
+const codeNom=g=>g.n+(g.beta?' (beta)':'');
+const codeById=id=>Object.values(CODE_GAMES).find(g=>g.id===id)||null;
 // the game of a code without its dash (new: 7 or 9 characters, former: 6 or 8), null if none; a spectators' code
 const codeGame=c=>{c=String(c||'');if(c.length===7||c.length===9)return CODE_GAMES[c.slice(0,2)]||null;
   if(c.length===6||c.length===8)for(const k in CODE_GAMES)if(CODE_GAMES[k].old===c[0])return CODE_GAMES[k];return null;};

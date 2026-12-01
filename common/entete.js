@@ -75,6 +75,11 @@ const WH = (function () {
   // page a son propre menu des langues), go (une fonction : appelée avant de suivre un lien du menu ou du logo ;
   // elle rend false pour retenir le lien, par exemple pendant une partie en cours), target (la cible des liens : '_parent'
   // dans la coquille d'un match)}
+  // le nom du jeu de la page, suivi de « beta » si le jeu l'est (game.beta ; common/codes.js)
+  function nomJeu(g) {
+    g.textContent = S.game.name;
+    if (S.game.beta) { const b = document.createElement('small'); b.className = 'gbeta'; b.textContent = 'beta'; g.appendChild(b); }
+  }
   function build(h, o) {
     o = o || {};
     S.h = h; S.page = o.page || h.dataset.page || ''; S.game = o.game || null; S.go = o.go || null; S.mounted = false;
@@ -86,7 +91,7 @@ const WH = (function () {
       (o.langs === false ? '' : LANGS) + '<div class="wa"></div>';
     if (S.game) {
       const g = h.querySelector('.wg');
-      g.textContent = S.game.name; g.href = S.game.href || '#';
+      nomJeu(g); g.href = S.game.href || '#';
       if (S.game.on) g.onclick = S.game.on;
     }
     if (S.go) h.querySelectorAll('.wm, nav a').forEach((a) => a.addEventListener('click', (e) => { if (S.go(a.getAttribute('href'), e) === false) e.preventDefault(); }));
@@ -264,7 +269,7 @@ const WH = (function () {
     counts(w, l) { S.nb = { rejoindre: w | 0, observer: l | 0 }; draw(); },
     presents(n) { S.presents = typeof n === 'number' ? n : null; draw(); },
     avis, notifAsk, notifState,
-    gameName(n) { if (S.game) { S.game.name = n; const g = S.h && S.h.querySelector('.wg'); if (g) g.textContent = n; } },
+    gameName(n) { if (S.game) { S.game.name = n; const g = S.h && S.h.querySelector('.wg'); if (g) nomJeu(g); } },
   };
   // ---- l'avis de la bêta (décision de Thibault, 01.12.2026) : un cadre à la première visite, une fois par appareil
   // (waya-beta-vu). Pas dans la coquille elle-même : c'est la page de son cadre qui le montre.

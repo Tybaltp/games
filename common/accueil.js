@@ -13,11 +13,11 @@
   const tx = (k) => (typeof tS === 'function' ? tS : t)(k);
 
   Object.assign(I18N.fr, { acc_jeu: 'Jeu', acc_adv: 'Adversaire', acc_o_link: 'Un joueur en ligne', acc_o_ai: "L'ordinateur", acc_o_face: 'Sur cet écran', acc_o_ana: 'Aucun (analyse)',
-    acc_a_free: 'Position de départ', acc_a_load: 'Fichier SGF' });
+    acc_a_free: 'Position de départ', acc_a_load: 'Fichier SGF', acc_off: 'indisponible' });
   Object.assign(I18N.en, { acc_jeu: 'Game', acc_adv: 'Opponent', acc_o_link: 'A player online', acc_o_ai: 'The computer', acc_o_face: 'On this screen', acc_o_ana: 'None (analysis)',
-    acc_a_free: 'Starting position', acc_a_load: 'SGF file' });
+    acc_a_free: 'Starting position', acc_a_load: 'SGF file', acc_off: 'unavailable' });
   Object.assign(I18N.es, { acc_jeu: 'Juego', acc_adv: 'Adversario', acc_o_link: 'Un jugador en línea', acc_o_ai: 'El ordenador', acc_o_face: 'En esta pantalla', acc_o_ana: 'Ninguno (análisis)',
-    acc_a_free: 'Posición inicial', acc_a_load: 'Archivo SGF' });
+    acc_a_free: 'Posición inicial', acc_a_load: 'Archivo SGF', acc_off: 'no disponible' });
 
   // ---- le fond : le plateau du jeu, en fondu (common/accueil.css) ; l'angle et le facteur du fondu viennent de la
   // proportion de l'image (--accR), que la page déclare
@@ -41,8 +41,15 @@
     g.dataset.i18nLabel = label;
     for (const k of cles) {
       const b = mk('button', '', g);
-      b.type = 'button'; b.dataset.k = k; b.dataset.i18n = cls === 'accAdv' ? 'acc_o_' + k : 'acc_a_' + k;
+      b.type = 'button'; b.dataset.k = k;
       b.setAttribute('role', 'radio');
+      if (cls === 'accAdv' && off.includes(k)) {   // pas encore proposé pour ce jeu : montré, grisé, dit indisponible
+        b.disabled = true;
+        mk('span', '', b).dataset.i18n = 'acc_o_' + k;
+        mk('small', '', b).dataset.i18n = 'acc_off';
+        continue;
+      }
+      b.dataset.i18n = cls === 'accAdv' ? 'acc_o_' + k : 'acc_a_' + k;
       b.onclick = () => on(k);
     }
     return g;
@@ -53,11 +60,14 @@
   const jeux = typeof CODE_GAMES !== 'undefined' ? Object.values(CODE_GAMES).filter((g) => g.id !== 'mochalunt').sort((a, b) => a.n.localeCompare(b.n)) : [];
   const sel = document.createElement('select');
   sel.id = 'accJeu';
-  for (const g of jeux) { const o = mk('option', '', sel); o.value = g.page; o.textContent = g.n; if (g.id === GAME.id) o.selected = true; }
+  for (const g of jeux) { const o = mk('option', '', sel); o.value = g.page; o.textContent = typeof codeNom === 'function' ? codeNom(g) : g.n; if (g.id === GAME.id) o.selected = true; }
   sel.onchange = () => { location.href = sel.value + '.html#creer-' + courant(); };
 
   // ---- Adversaire, et pour l'analyse : position de départ ou fichier
-  const modes = [...ms.querySelectorAll('option')].map((o) => o.value).concat('ana');
+  // (un adversaire pas encore proposé pour ce jeu — common/codes.js, off — n'est plus dans #modeSel : le socle l'en a retiré)
+  const off = (typeof codeById === 'function' && (codeById(GAME.id) || {}).off) || [];
+  const dispo = [...ms.querySelectorAll('option')].map((o) => o.value);
+  const modes = ['link', 'ai', 'face'].filter((k) => dispo.includes(k) || off.includes(k)).concat('ana');
   let ana = 'free';
   const courant = () => (typeof homeK !== 'undefined' && (homeK === 'free' || homeK === 'load' || homeK === 'ana') ? 'ana' : ms.value);
   const adv = choix('accAdv', modes, 'acc_adv', (k) => {
