@@ -38,6 +38,11 @@
 <!-- connecté -->
 <div class="stack" id="dedans" hidden>
   <div class="box"><p id="moiTxt"></p><div class="row"><a class="btn" id="pageLink" data-st="co_page"></a><button class="b" type="button" id="sortir" data-st="co_out"></button></div></div>
+  <form class="box" id="fProf" novalidate><h2 data-st="co_profT"></h2><p class="hint" data-st="co_profTxt"></p>
+    <label class="f" for="pPays"><span data-st="co_pays"></span><select id="pPays"></select></label>
+    <label class="f" for="pNaiss"><span data-st="co_naiss"></span><input class="t" id="pNaiss" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <label class="f" for="pPron"><span data-st="co_pronom"></span><input class="t" id="pPron" maxlength="24" autocomplete="off" spellcheck="false"></label>
+    <p class="err" id="prErr"></p><p class="ok" id="prOk"></p><div class="row"><button class="b p" type="submit" data-st="co_profGo"></button></div></form>
   <form class="box" id="fNom" novalidate><h2 data-st="co_renameT"></h2><p class="hint" data-st="co_renameTxt"></p>
     <label class="f" for="nNom"><span data-st="co_newNom"></span><input class="t" id="nNom" maxlength="24" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
     <p class="err" id="nErr"></p><p class="ok" id="nOk"></p><div class="row"><button class="b p" type="submit" data-st="co_renameGo"></button></div></form>
@@ -75,6 +80,7 @@ function dessin(){document.title=slTx('co_title')+' — waya';$('dataLink').href
   $('enMailL').hidden=!cr;$('enTxt').hidden=!cr;$('enTxt').textContent=slTx('co_nomTxt')+' '+slTx('co_mailTxt');$('enForgot').parentNode.hidden=cr;$('enMdp').autocomplete=cr?'new-password':'current-password';
   if(!moi)return;
   $('moiTxt').textContent=slTx('co_as',{n:moi.nom});$('pageLink').href=slPlayer(moi.nom);
+  profil();
   // l'adresse confirmée (seule utilisée par « mot de passe oublié ») et celle qui attend sa confirmation
   $('mailNow').textContent=moi.email?slTx('co_mailNow',{m:moi.email}):slTx('co_mailNone');$('mailNow').hidden=!moi.email&&!!moi.emailAttente;
   $('mailWait').textContent=moi.emailAttente?slTx('co_mailWait',{m:moi.emailAttente}):'';$('mailWait').hidden=$('mResendR').hidden=!moi.emailAttente;
@@ -102,6 +108,17 @@ $('entree').onsubmit=e=>{e.preventDefault();const nom=$('enNom').value.trim(),md
 $('enForgot').onclick=e=>{e.preventDefault();const n=$('enNom').value.trim();if(!n){enMsg(slTx('co_forgotNom'),'');return;}
   WAYA.post('/compte/oubli',n.includes('@')?{email:n}:{nom:n}).then(r=>{enMsg(r.ok?'':errTxt(r),r.ok?slTx('co_forgotSent'):'');});};
 $('sortir').onclick=()=>{WAYA.post('/compte/deconnexion',{}).then(()=>{WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';mode='login';dessin();});};
+// Le profil (facultatif) : pays, année de naissance, pronom. La liste des pays porte leur nom dans la langue de la page ;
+// les champs ne sont remplis d'après le compte que quand celui-ci change (pas pendant une saisie).
+const PAYS='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+let profVu='';
+function profil(){const p=(moi&&moi.profil)||{},cle=SLANG+'|'+JSON.stringify(p);if(cle===profVu)return;profVu=cle;
+  const s=$('pPays');s.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent=slTx('co_paysNone');s.appendChild(o0);
+  let nom=c=>c;try{const dn=new Intl.DisplayNames([SLANG],{type:'region'});nom=c=>dn.of(c)||c;}catch(e){}
+  for(const [c,n] of PAYS.map(c=>[c,nom(c)]).sort((a,b)=>a[1].localeCompare(b[1],SLANG))){const o=document.createElement('option');o.value=c;o.textContent=n;s.appendChild(o);}
+  s.value=p.pays||'';$('pNaiss').value=p.naissance||'';$('pPron').value=p.pronom||'';}
+$('fProf').onsubmit=e=>{e.preventDefault();say('prErr','');say('prOk','');
+  WAYA.post('/compte/profil',{pays:$('pPays').value,naissance:$('pNaiss').value.trim(),pronom:$('pPron').value.trim()}).then(r=>{if(!r.ok){say('prErr',errTxt(r));return;}moi=r.compte;profVu='';dessin();say('prOk',slTx('co_profOk'));});};
 $('fNom').onsubmit=e=>{e.preventDefault();say('nErr','');say('nOk','');const nom=$('nNom').value.trim();if(!nom)return;
   WAYA.post('/compte/renommer',{nom}).then(r=>{if(!r.ok){say('nErr',errTxt(r));return;}moi=r.compte;WAYA.set('waya-compte',{id:moi.id,nom:moi.nom});$('nNom').value='';say('nOk',slTx('co_renamed',{n:moi.nom}));dessin();});};
 // l'e-mail : « Mettre à jour » (une adresse, jamais vide) ou « Retirer » (après confirmation), avec le mot de passe
