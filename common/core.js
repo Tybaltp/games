@@ -927,13 +927,13 @@ function refusedBar(){const code=C.code;status(t(C.refused),'',[C.refused==='t_d
 // Reprise (30.11.2026) : l'attente à une table du serveur — le créateur lance, la personne assise valide dans la minute
 Object.assign(I18C.fr,{sv_launch:"Lancer la partie",sv_validate:"Valider",sv_seated:"{n} est assis.",sv_seatedAway:"{n} est assis, mais sa page ne répond pas.",sv_waitVal:"En attente de la validation de {n} ({s} s).",
   sv_youSit:"Vous êtes assis. {n} n'a pas encore lancé la partie.",sv_launched:"{n} lance la partie. Validez pour commencer ({s} s).",sv_stand:"Se lever",sv_sit:"S'asseoir",
-  sv_notif:"Être prévenu par une notification",srv_leve:"Vous n'avez pas validé à temps : votre place est libérée.",srv_refuse:"Faire lever",srv_refused:"Le créateur de la table vous a fait lever."});
+  sv_notif:"Être prévenu par une notification",srv_leve:"Vous n'avez pas validé à temps : votre place est libérée.",srv_refuse:"Refuser"});
 Object.assign(I18C.en,{sv_launch:"Start the game",sv_validate:"Confirm",sv_seated:"{n} is seated.",sv_seatedAway:"{n} is seated, but their page is not answering.",sv_waitVal:"Waiting for {n} to confirm ({s} s).",
   sv_youSit:"You are seated. {n} has not started the game yet.",sv_launched:"{n} is starting the game. Confirm to begin ({s} s).",sv_stand:"Stand up",sv_sit:"Sit down",
-  sv_notif:"Notify me on this device",srv_leve:"You did not confirm in time: your seat has been freed.",srv_refuse:"Ask to leave",srv_refused:"The table's creator asked you to leave the seat."});
+  sv_notif:"Notify me on this device",srv_leve:"You did not confirm in time: your seat has been freed.",srv_refuse:"Decline"});
 Object.assign(I18C.es,{sv_launch:"Empezar la partida",sv_validate:"Confirmar",sv_seated:"{n} está sentado.",sv_seatedAway:"{n} está sentado, pero su página no responde.",sv_waitVal:"Esperando la confirmación de {n} ({s} s).",
   sv_youSit:"Estás sentado. {n} aún no ha empezado la partida.",sv_launched:"{n} empieza la partida. Confirma para comenzar ({s} s).",sv_stand:"Levantarse",sv_sit:"Sentarse",
-  sv_notif:"Avisarme en este dispositivo",srv_leve:"No has confirmado a tiempo: tu sitio queda libre.",srv_refuse:"Hacer levantar",srv_refused:"El creador de la mesa te ha hecho levantar."});
+  sv_notif:"Avisarme en este dispositivo",srv_leve:"No has confirmado a tiempo: tu sitio queda libre.",srv_refuse:"Rechazar"});
 const SRV_PROTO=1,SRV_JK='waya-jeton',SRV_CK='waya-compte';
 const SRV=(()=>{const o={url:'',block:false,st:'off',ws:null,compte:null,n:0,cb:{},ecart:0,moteurs:null,wait:[],k:0,t:null,cle:'',vue:null,msgs:[],plus:false,down:0,keep:null,note:'',sat:false,salleOn:false,salle:null,inv:[]};
   try{if(typeof WebSocket==='undefined'||typeof fetch==='undefined'||!/^https?:$/.test(location.protocol))return o;
@@ -1137,7 +1137,7 @@ function srvOwnBtns(){const v=SRV.vue;if(!srvT()||!v||v.demarree||v.anOnly||!SRV
   if(!own){B.push({label:t('sv_stand'),on:()=>{SRV.sat=true;srvDo({t:'lever'});}});return B;}
   if(v.sieges[1-v.moi])B.push({label:t('srv_refuse'),on:()=>srvDo({t:'refuser'})});
   B.push({label:t('srv_close'),on:()=>{if(confirm(t('srv_closeQ')))srvDo({t:'fermer'});}});
-  if(typeof WH!=='undefined'&&WH.notifState()==='default')B.push({label:t('sv_notif'),on:()=>WH.notifAsk().then(()=>{if(view)renderGame();})});
+  if(!v.sieges[1-v.moi]&&typeof WH!=='undefined'&&WH.notifState()==='default')B.push({label:t('sv_notif'),on:()=>WH.notifAsk().then(()=>{if(view)renderGame();})});
   return B;}
 // A server table before its start (not a match's): the creator sets the conditions and launches; the one seated confirms
 // within a minute, or is made to stand (the server). What this page says and offers: {msg, start (the main button's label, '')}
