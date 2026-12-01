@@ -719,6 +719,9 @@ let V={st:'off',note:''};   // st: off | out (offered) | in (offered to me) | co
 const vNm=()=>V.nom?V.nom:V.with?anName(anA(),V.with):(view&&view.names[1-seatN()])||t(seatN()===0?'p2':'p1');
 const vCaller=()=>!V.with?role==='guest':role==='host'?false:V.with===(anA()||{}).own||anMe()<V.with;
 const vPeer=()=>V.with||C.host;
+// (voiceAll: at a server table, calls beyond the two players — spectators, an analysis table — only where the server
+// allows them; waya.games ties calls between the two players of a game only: vocalQui « joueurs », 01.12.2026)
+const voiceAll=()=>!srvT()||SRV.vocalQui!=='joueurs';
 const voiceOk=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&typeof Peer!=='undefined'&&(!srvT()||!!SRV.vocal);   // a server table: if that server ties calls (step 7)
 const voiceNet=()=>(role==='host'&&!!H.guestConn&&H.guestConn.open)||(role==='guest'&&!!C.conn&&C.conn.open);
 function voiceSend(op){if(V.with){voiceTo(V.with,op);return;}try{if(role==='host'&&H.guestConn)H.guestConn.send({t:'voice',op});else if(role==='guest'&&C.conn)C.conn.send({t:'voice',op});}catch(e){}}
@@ -991,7 +994,7 @@ function srvOn(d){
   if(typeof d.heure==='number')SRV.ecart=d.heure-Date.now();
   if(d.t==='avis'){if(typeof WH!=='undefined')WH.avis(d);return;}   // somebody sat down at my table, my turn elsewhere (common/entete.js)
   if(d.t==='presents'){if(typeof WH!=='undefined')WH.presents(d.n);return;}
-  if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};SRV.vocal=!!d.vocal;srvCompte(d.compte);if(typeof WH!=='undefined'&&typeof d.presents==='number')WH.presents(d.presents);
+  if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};SRV.vocal=!!d.vocal;SRV.vocalQui=d.vocalQui||'tous';srvCompte(d.compte);if(typeof WH!=='undefined'&&typeof d.presents==='number')WH.presents(d.presents);
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
     if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});
@@ -1521,7 +1524,7 @@ function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anP
   // said in one line; « Donner le contrôle » is one button — « Donner le contrôle à <nom> » when there is only one other
   // person, else a menu to choose from (those who ask for it are marked). The list of names only shows while choosing
   // whom to invite to a voice call.
-  const busy=a.busy||[],pick=!!AN.pick&&V.st==='off'&&voiceOk(),ul=$('anWho'),key=JSON.stringify([a.who,me,lang,busy,pick]);
+  const busy=a.busy||[],pick=!!AN.pick&&V.st==='off'&&voiceOk()&&voiceAll(),ul=$('anWho'),key=JSON.stringify([a.who,me,lang,busy,pick]);
   ul.hidden=!pick;
   if(ul.dataset.k!==key){ul.dataset.k=key;ul.textContent='';
     if(pick)for(const w of a.who||[]){if(w.id===me||busy.includes(w.id))continue;const li=document.createElement('li');
@@ -1543,7 +1546,7 @@ function anRender(r){const box=$('anCard');if(!box)return;if($('anOpenTxt')&&anP
     :!a.ctl?['an_takeFree','ask']:isC?['an_drop','drop']:own?['an_take','take']:asked?['an_unask','unask']:['an_ask','ask'];
   B.hidden=sv?!k:!isC&&!own&&!anMay();B.textContent=k?t(k):'';B.className=!a.ctl||op==='take'||op==='ask'&&!asked&&a.ctl?'primary':'';B.onclick=()=>anSend({op});
   // « Inviter au vocal »: the lines offer « Inviter » (a call at a time: not while I am in one; the busy ones marked)
-  const nOth=(a.who||[]).filter(w=>w.id!==me).length,others=nOth>0,vb=$('anVoiceB');vb.hidden=!voiceOk()||V.st!=='off'||!others||nOth<2&&seatN()>=0;   // (a player with the opponent alone: « Proposer le vocal », under the chat, already does it)
+  const nOth=(a.who||[]).filter(w=>w.id!==me).length,others=nOth>0,vb=$('anVoiceB');vb.hidden=!voiceOk()||!voiceAll()||V.st!=='off'||!others||nOth<2&&seatN()>=0;   // (a player with the opponent alone: « Proposer le vocal », under the chat, already does it)
   if(!others||V.st!=='off')AN.pick=false;
   vb.textContent=t(AN.pick?'cancel':'an_vInv');vb.className=AN.pick?'':'';$('anPickTxt').hidden=!pick;$('anPickTxt').textContent=t('an_vPick');
   if($('anOpenTxt')){$('anOpenTxt').textContent=t(SRV.url?'an_openTxtS':'an_openTxt');$('anOpenB').textContent=t('an_open');}}
