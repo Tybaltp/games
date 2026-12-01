@@ -62,7 +62,7 @@ const WH = (function () {
   };
   const get = (k) => { try { const v = localStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch (e) { return null; } };
   const srvUrl = () => (typeof WAYA !== 'undefined' && WAYA.url ? WAYA.url : typeof SRV !== 'undefined' && SRV.url ? SRV.url : '');
-  const beta = /^beta\./.test(location.hostname);
+  const beta = true;   // la mention « beta » à côté du logo, sur waya.games aussi (décision de Thibault, 01.12.2026) ; false le jour où la bêta finit
 
   // l'état : le compte (ce que l'appareil garde, tant que le serveur n'a rien dit), les compteurs
   const S = { compte: get('waya-jeton') ? get('waya-compte') : null, inv: 0, nb: { rejoindre: 0, observer: 0 }, presents: null,
