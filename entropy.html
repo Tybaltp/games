@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entropy</title>
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=64">
+<link rel="stylesheet" href="common/site.css?v=2">
+<style>
+/* Entropy: the Tintas palette (light, dark) and its seven hues for the counters (decision of Thibault, 01.12.2026); the
+   shared layout is in common/games.css */
+:root{
+  --bg:#dbd4e6;--panel:#ede9f2;--ink:#1d2629;--muted:#5e6b70;--line:#c1baca;
+  --board:#c6bed1;--board-edge:#bab1c6;--hex:#f5f3ef;--hex-edge:#9aa6ab;--hl:#5a2d82;
+  --k0:#d6323c;--k0s:#8e1b22;--k0i:#ffffff;
+  --k1:#e06f0e;--k1s:#7a3f04;--k1i:#1b1b1b;
+  --k2:#ebbb17;--k2s:#806500;--k2i:#1b1b1b;
+  --k3:#23884a;--k3s:#145a2c;--k3i:#ffffff;
+  --k4:#2f9bd6;--k4s:#1f6a90;--k4i:#1b1b1b;
+  --k5:#2f58b8;--k5s:#172c66;--k5i:#ffffff;
+  --k6:#9b5bb8;--k6s:#4e2563;--k6i:#ffffff;
+  --accent:#e3a12f;--accent-ink:#5a3a00;--danger:#d9583f;
+  --lab:var(--muted);
+  --board-ar:1/1.2;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#161419;--panel:#201c24;--ink:#e2e9eb;--muted:#8d9fa5;--line:#2a383d;
+  --board:#393440;--board-edge:#2f2a36;--hex:#1f1d23;--hex-edge:#3d4c53;--hl:#f4f7f8;
+  --k0s:#f08a90;--k1s:#f7c08a;--k2s:#fbe89a;--k3s:#8fd6a6;--k4s:#b4e2f6;--k5s:#a6bdf0;--k6s:#d9b6ea;--k5:#4a78e0;
+  --accent:#efb04a;--accent-ink:#3d2700;--danger:#e26a52;color-scheme:dark;--k1:#f08a24;--k2:#f4d03f;--k3:#2f9e55;--k4:#5bbbe8;}}
+:root[data-theme="dark"]{
+  --bg:#161419;--panel:#201c24;--ink:#e2e9eb;--muted:#8d9fa5;--line:#2a383d;
+  --board:#393440;--board-edge:#2f2a36;--hex:#1f1d23;--hex-edge:#3d4c53;--hl:#f4f7f8;
+  --k0s:#f08a90;--k1s:#f7c08a;--k2s:#fbe89a;--k3s:#8fd6a6;--k4s:#b4e2f6;--k5s:#a6bdf0;--k6s:#d9b6ea;--k5:#4a78e0;
+  --accent:#efb04a;--accent-ink:#3d2700;--danger:#e26a52;color-scheme:dark;--k1:#f08a24;--k2:#f4d03f;--k3:#2f9e55;--k4:#5bbbe8;}
+/* the board: the soft gradient of Tintas behind the cells, on every layout */
+.board{background:radial-gradient(120% 90% at 50% 30%,var(--board),var(--board-edge));border-color:transparent}
+html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 30%,var(--board),var(--board-edge));border-radius:14px}
+/* the seats have no colour of their own: each card says its role (Chaos, Ordre) and the Ordre's score */
+.player .dot{display:none}
+.enr{display:flex;align-items:baseline;gap:8px;margin-top:3px;font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+.enr .ro{font-weight:600;color:var(--ink)}
+.enr .pts{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-weight:600;font-size:1rem;color:var(--ink)}
+.enr .tgt{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.enr .m1{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+#svg .lsc{font-family:var(--f-mono);fill:var(--muted)}
+#svg .bagn{font-family:var(--f-mono);fill:var(--ink)}
+ol.log .enl{display:inline-flex;align-items:center;gap:5px}
+ol.log .enl svg{width:14px;height:14px;display:block;flex:none}
+</style>
+<style>
+/* accueil : ce qui est propre à Entropy ; le reste dans common/accueil.css. Le fond : le plateau de 7 × 7 d'une partie, sans
+   son cadre (img/accueil/entropy[-dark].svg), posé sur le fond de la page. Proposition du 01.12.2026, à valider. */
+:root{--accImgL:url(../img/accueil/entropy.svg);--accImgD:url(../img/accueil/entropy-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2f58b8;--accTintD:#7d9ef0}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=5">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="entropy.html"><b id="ttl" style="font-weight:inherit">Entropy</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="en-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <!-- no « link » mode: the game server does not know Entropy yet, and no link game can draw from the bag (01.12.2026) -->
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize" class="ensize"></select></label>
+        <label for="cMode"><span data-i18n="gameOpt">Game</span><select id="cMode" class="enmode"></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize" class="ensize"></select></label>
+        <label for="aMode"><span data-i18n="gameOpt">Game</span><select id="aMode" class="enmode"></select></label>
+        <label for="aFirst"><span data-i18n="roleOpt">Your role</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="chaos">Chaos</option><option value="ai" data-i18n="ordre">Order</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize" class="ensize"></select></label>
+        <label for="fMode"><span data-i18n="gameOpt">Game</span><select id="fMode" class="enmode"></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize" class="ensize"></select></label>
+        <label for="tMode"><span data-i18n="gameOpt">Game</span><select id="tMode" class="enmode"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 316 380" role="img" aria-label="Entropy board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm" id="needConfirmWrap"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+      <label class="toggle" for="cbOn"><input type="checkbox" id="cbOn"> <span data-i18n="cb">Colorblind</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=5"></script>
+<script src="common/core.js?v=132"></script>
+<script src="common/codes.js?v=10"></script>
+<script src="common/salle.js?v=12"></script>
+<script>
+// ===== Entropy (Eric Solomon, 1977) =====
+// The rules engine was written in chat after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/entropy-moteur.js,
+// 01.12.2026); its section below is taken as it is, line for line. The board, the input and the computer are written
+// around it. Chance: before each placement a counter is drawn from the bag; the engine does not draw (REGLES.tirage
+// gives the bag), the page does through the shared code (common/core.js, « chance during a game »), which writes the
+// draw in the moves (« *R »).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir : la page, les langues, le hasard, l'ordinateur (voir le
+// gabarit). Tous les noms de premier niveau commencent par les deux lettres du jeu : EN, enReplay.
+const EN=(()=>{
+
+ // le palier du mode « palier », par taille de plateau (provisoire : 40 partout, à calculer plus tard)
+ const PALIER={5:40,6:40,7:40};
+ // les lettres des couleurs ; le plateau de côté n utilise les n premières
+ const COUL='RGBYPOW';
+
+ // ---- rules(src) : les règles d'une partie, normalisées. rules({}) donne les valeurs par défaut.
+ function rules(src){
+  const s=+(src&&src.size),m=src&&src.mode;
+  return{size:[5,6,7].includes(s)?s:5,mode:m==='palier'?'palier':'deux'};
+ }
+
+ // ---- Géométrie : cases (ligne 1 en bas), noms, et les 2n lignes à compter (n rangées puis n colonnes).
+ const geoCache={};
+ function geo(n){
+  if(geoCache[n])return geoCache[n];
+  const cells=[],byName={},lines=[];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const name=String.fromCharCode(97+x)+(n-y);byName[name]=cells.length;cells.push({x,y,name});}
+  for(let y=0;y<n;y++){const l=[];for(let x=0;x<n;x++)l.push(y*n+x);lines.push(l);}
+  for(let x=0;x<n;x++){const l=[];for(let y=0;y<n;y++)l.push(y*n+x);lines.push(l);}
+  return geoCache[n]={n,cells,byName,lines};
+ }
+
+ // ---- Le compte. scoreLigne(a) : a = les couleurs d'une ligne (-1 : case vide). Chaque suite d'au moins deux
+ //      cases voisines, toutes occupées, qui se lit pareil dans les deux sens, vaut sa longueur.
+ function scoreLigne(a){
+  let s=0;
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+   let ok=true;
+   for(let k=i,l=j;k<=l;k++,l--)if(a[k]<0||a[l]<0||a[k]!==a[l]){ok=false;break;}
+   if(ok)s+=j-i+1;
+  }
+  return s;
+ }
+ // score(b, n) : {s: total, lignes: [n rangées de haut en bas, puis n colonnes de gauche à droite]} ; vaut aussi en
+ // cours de manche (les suites qui touchent une case vide ne comptent pas).
+ function score(b,n){
+  const lignes=geo(n).lines.map(l=>scoreLigne(l.map(i=>b[i])));
+  return{s:lignes.reduce((x,y)=>x+y,0),lignes};
+ }
+
+ // ---- init(r) : la position avant le premier coup.
+ //   b       le plateau, -1 = vide, sinon l'indice de la couleur (0 à size-1) ;
+ //   sac     combien il reste de jetons de chaque couleur dans le sac ;
+ //   ph      la phase : 't' un tirage est attendu, 'c' le Chaos pose, 'o' l'Ordre glisse ou passe, 'f' fini ;
+ //   jeton   la couleur tirée que le Chaos doit poser (-1 hors de la phase 'c') ;
+ //   turn    le SIÈGE qui doit jouer ; pendant un tirage, le siège du Chaos (il jouera ensuite) ;
+ //   manche  0 ou 1 ; le siège du Chaos est le numéro de la manche, l'autre siège est l'Ordre ;
+ //   pts     le score d'Ordre de chaque siège, null tant que sa manche d'Ordre n'est pas finie ;
+ //   b1      en deux manches, le plateau final de la première manche (null avant).
+ function init(r){
+  const n=r.size;
+  return{size:n,mode:r.mode,b:new Int8Array(n*n).fill(-1),sac:new Array(n).fill(n),ph:'t',jeton:-1,turn:0,manche:0,pts:[null,null],b1:null};
+ }
+
+ // ---- legalMoves(st) : les coups légaux du joueur au trait. Vide pendant un tirage (l'arbitre tire) et après la fin.
+ function legalMoves(st){
+  const g=geo(st.size),n=st.size,out=[];
+  if(st.ph==='c'){
+   for(let i=0;i<g.cells.length;i++)if(st.b[i]===-1)out.push({code:g.cells[i].name,i});
+  }else if(st.ph==='o'){
+   for(let i=0;i<g.cells.length;i++){
+    if(st.b[i]===-1)continue;
+    const c=g.cells[i];
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+     let x=c.x+dx,y=c.y+dy;
+     while(x>=0&&x<n&&y>=0&&y<n&&st.b[y*n+x]===-1){out.push({code:c.name+'-'+g.cells[y*n+x].name,from:i,to:y*n+x});x+=dx;y+=dy;}
+    }
+   }
+   out.push({code:'pass'});
+  }
+  return out;
+ }
+
+ // ---- tirage(st) : null si rien n'est à tirer, sinon le contenu du sac, une issue par couleur restante.
+ function tirage(st){
+  if(st.ph!=='t')return null;
+  const out=[];
+  for(let k=0;k<st.sac.length;k++)if(st.sac[k]>0)out.push({code:'*'+COUL[k],poids:st.sac[k]});
+  return out;
+ }
+
+ // ---- legal(st, code) : le code CANONIQUE d'un coup légal en st, ou null. Un tirage (« *R ») n'est accepté que
+ //      quand un tirage est attendu et que le sac contient encore cette couleur.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  code=code.trim();
+  if(code[0]==='*'){
+   code=code.toUpperCase();
+   const k=code.length===2?COUL.indexOf(code[1]):-1;
+   return st.ph==='t'&&k>=0&&k<st.size&&st.sac[k]>0?code:null;
+  }
+  code=code.toLowerCase();
+  return legalMoves(st).some(m=>m.code===code)?code:null;
+ }
+
+ // ---- play(st, code) : joue un code canonique et légal. Renvoie {st, e, last, over}.
+ //      Entrées du journal : tirage {p: siège du Chaos, code, h: 1, c: couleur} ; pose {p, code, c, i} et, si elle
+ //      finit une manche, fin: {manche, s: score de l'Ordre} ; glissement {p, code, c, from, to} ; passe {p, code}.
+ //      Fins : w_score / w_tie (deux manches, v: {a, b} = scores d'Ordre des sièges 0 et 1) ;
+ //             w_palier / w_sous (mode palier, v: {s: score de l'Ordre, p: palier}).
+ function play(st,code){
+  const g=geo(st.size),chaos=st.manche,ordre=1-chaos;
+  const n={size:st.size,mode:st.mode,b:st.b.slice(),sac:st.sac.slice(),ph:st.ph,jeton:st.jeton,turn:st.turn,manche:st.manche,pts:st.pts.slice(),b1:st.b1};
+  if(code[0]==='*'){
+   const c=COUL.indexOf(code[1]);
+   n.sac[c]--;n.jeton=c;n.ph='c';n.turn=chaos;
+   return{st:n,e:{p:chaos,code,h:1,c},last:{cells:[]},over:null};
+  }
+  if(st.ph==='c'){
+   const i=g.byName[code],c=st.jeton,e={p:chaos,code,c,i},last={cells:[i]};
+   n.b[i]=c;n.jeton=-1;
+   if(n.b.includes(-1)){n.ph='o';n.turn=ordre;return{st:n,e,last,over:null};}
+   // le plateau est plein : la manche finit, l'Ordre marque
+   const s=score(n.b,st.size).s;
+   n.pts[ordre]=s;e.fin={manche:st.manche,s};
+   if(st.mode==='palier'){
+    const p=PALIER[st.size];
+    n.ph='f';
+    return{st:n,e,last,over:{w:s>=p?ordre:chaos,why:s>=p?'w_palier':'w_sous',v:{s,p}}};
+   }
+   if(st.manche===0){
+    // seconde manche : plateau vide, sac plein, rôles échangés
+    n.b1=n.b;n.b=new Int8Array(st.b.length).fill(-1);n.sac=new Array(st.size).fill(st.size);
+    n.manche=1;n.ph='t';n.turn=1;
+    return{st:n,e,last,over:null};
+   }
+   n.ph='f';
+   const a=n.pts[0],b=n.pts[1];
+   return{st:n,e,last,over:{w:a>b?0:b>a?1:-1,why:a===b?'w_tie':'w_score',v:{a,b}}};
+  }
+  // l'Ordre : glisse un jeton ou passe ; puis un tirage est attendu
+  n.ph='t';n.turn=chaos;
+  if(code==='pass')return{st:n,e:{p:ordre,code},last:{cells:[]},over:null};
+  const k=code.indexOf('-'),from=g.byName[code.slice(0,k)],to=g.byName[code.slice(k+1)];
+  n.b[to]=n.b[from];n.b[from]=-1;
+  return{st:n,e:{p:ordre,code,c:n.b[to],from,to},last:{cells:[from,to]},over:null};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,tirage,score,scoreLigne,PALIER,COUL};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées
+function enReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>EN.init(EN.rules(r)),play:(st,code)=>{const c=EN.legal(st,code);return c===null?null:EN.play(st,c);}});
+}
+// Ce que le serveur prend : id = l'identifiant du jeu ; v = la version du moteur, montée à chaque changement d'une
+// règle (le palier compris). tirage : le hasard en cours de partie.
+const REGLES={id:'entropy',v:1,rules:EN.rules,replay:enReplay,legal:(st,code)=>EN.legal(st,code),tirage:EN.tirage};
+/*REGLES-FIN*/
+
+// ---------- colours: the seven hues of Tintas ----------
+// The engine's colours are code letters (R G B Y P O W); on screen they take Tintas's hues (--k0…--k6, the same light
+// and dark values): red, green, blue, yellow, purple on the 5 × 5; orange too on the 6 × 6; sky blue as well
+// (Tintas has no white) on the 7 × 7.
+const HUE=[0,3,5,2,6,1,4];   // engine colour → Tintas hue
+// Colorblind mode: Tintas's symbol of each hue on the counters (off by default, remembered per browser)
+const PLUS='M-1.5-4.8h3v3.3h3.3v3h-3.3v3.3h-3v-3.3h-3.3v-3h3.3z';
+const SYM=['<path d="M0-4.9L4.4 3H-4.4Z"/>','<rect x="-3.5" y="-3.5" width="7" height="7"/>','<circle r="3.7"/>',`<path d="${PLUS}"/>`,
+  '<path d="M0-5.2L4.4 0L0 5.2L-4.4 0Z"/>',`<path transform="rotate(45)" d="${PLUS}"/>`,'<rect x="-4.4" y="-3.6" width="8.8" height="2.5"/><rect x="-4.4" y="1.1" width="8.8" height="2.5"/>'];
+let cbOn=LS.get('entropy-cb',false)===true;
+const colName=c=>t('cols')[c];
+const glyph=c=>{const k=HUE[c];return `<svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="9" fill="var(--k${k})" stroke="var(--k${k}s)" stroke-width="1.4"/>${cbOn?`<g fill="var(--k${k}i)">${SYM[k]}</g>`:''}</svg>`;};
+
+// ---------- strings ----------
+// TEXTES of the engine, made the page's texts: the colour names are Tintas's hues; the end of a game names the winner's
+// score first (the engine's {a}, {b} are seats 0 and 1)
+const PAL=EN.PALIER[5];   // the threshold (40 on both boards, 01.12.2026)
+const EN_I18N={fr:{
+ title:"Entropy",lede:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",by:"Un jeu d’Eric Solomon.",
+ cols:["rouge","vert","bleu","jaune","violet","orange","bleu ciel"],chaos:"Chaos",ordre:"Ordre",
+ sizeOpt:"Plateau",gameOpt:"Partie",m_deux:"Deux manches, rôles échangés",m_palier:"Une manche, palier de {p} points",roleOpt:"Votre rôle",
+ needConfirm:"Confirmer chaque coup",cb:"Daltonien",
+ st_c:"posez le jeton {c}.",st_o:"faites glisser un jeton, ou passez.",st_oSel:"choisissez où le faire glisser.",st_t:"le prochain jeton va être tiré.",
+ st_m2:"Manche 2, rôles échangés : ",passBtn:"Passer",
+ d_place:"{c} en {i}",d_slide:"{a} → {b}",d_pass:"passe",d_draw:"tirage",
+ fin:"fin de la manche {m} : {s} points pour l’Ordre",m1:"manche 1 : {s}",bagT:"{c} : {n} dans le sac",
+ w_score:"{a} points contre {b}",w_tie:"égalité, {a} points chacun",w_palier:"l’Ordre atteint le palier, {s} points pour {p}",w_sous:"l’Ordre reste sous le palier, {s} points pour {p}",
+ lvd_now:"le meilleur score du moment",lvd_exp1:"le meilleur score final espéré, sans lire plus loin",lvd_exp:"{n} coups d’avance, en moyenne sur les tirages",m_aiMore:"L’ordinateur ne connaît jamais le prochain jeton.",
+ rules:`<summary>Règles en bref</summary><ul>
+ <li><b>Matériel</b> : un plateau de 5 × 5, 6 × 6 ou 7 × 7 cases, vide au départ, et un sac de jetons : autant de couleurs que le plateau a de côté, autant de jetons de chaque couleur ; le sac remplit le plateau.</li>
+ <li><b>Tour</b> : un joueur est le Chaos, l’autre l’Ordre. À chaque tour, un jeton est tiré du sac au hasard ; le Chaos le pose sur une case vide. L’Ordre peut ensuite faire glisser un jeton, n’importe lequel, en ligne droite sur des cases vides, ou passer.</li>
+ <li><b>Compte</b> : quand le plateau est plein, l’Ordre marque. Dans chaque rangée et chaque colonne, toute suite d’au moins deux jetons voisins qui se lit pareil dans les deux sens vaut sa longueur, les suites contenues dans une autre aussi : trois jetons pareils valent 2 + 2 + 3 = 7.</li>
+ <li><b>Fin</b> : en deux manches, les rôles s’échangent et le meilleur score d’Ordre gagne. En une manche, l’Ordre gagne s’il atteint le palier (${PAL} points), sinon le Chaos gagne.</li></ul>`
+},en:{
+ title:"Entropy",lede:"Order lines up colour palindromes, Chaos gets in the way.",by:"A game by Eric Solomon.",
+ cols:["red","green","blue","yellow","purple","orange","sky blue"],chaos:"Chaos",ordre:"Order",
+ sizeOpt:"Board",gameOpt:"Game",m_deux:"Two rounds, roles swapped",m_palier:"One round, {p}-point threshold",roleOpt:"Your role",
+ needConfirm:"Confirm each move",cb:"Colorblind",
+ st_c:"place the {c} counter.",st_o:"slide a counter, or pass.",st_oSel:"choose where to slide it.",st_t:"the next counter is about to be drawn.",
+ st_m2:"Round 2, roles swapped: ",passBtn:"Pass",
+ d_place:"{c} on {i}",d_slide:"{a} → {b}",d_pass:"pass",d_draw:"draw",
+ fin:"end of round {m}: {s} points for Order",m1:"round 1: {s}",bagT:"{c}: {n} in the bag",
+ w_score:"{a} points to {b}",w_tie:"tie, {a} points each",w_palier:"Order reaches the threshold, {s} points for {p}",w_sous:"Order stays below the threshold, {s} points for {p}",
+ lvd_now:"the best score right now",lvd_exp1:"the best expected final score, looking no further",lvd_exp:"{n} moves ahead, averaged over the draws",m_aiMore:"The computer never knows the next counter.",
+ rules:`<summary>Rules in brief</summary><ul>
+ <li><b>Material</b>: a 5 × 5, 6 × 6 or 7 × 7 board, empty at the start, and a bag of counters: as many colours as the board has cells on a side, as many counters of each colour; the bag fills the board.</li>
+ <li><b>Turn</b>: one player is Chaos, the other Order. Each turn, a counter is drawn at random from the bag; Chaos places it on an empty cell. Order may then slide any one counter in a straight line over empty cells, or pass.</li>
+ <li><b>Scoring</b>: when the board is full, Order scores. In every row and column, each run of at least two adjacent counters that reads the same both ways is worth its length, runs inside a longer one included: three alike are worth 2 + 2 + 3 = 7.</li>
+ <li><b>End</b>: over two rounds, roles are swapped and the higher Order score wins. In a single round, Order wins by reaching the threshold (${PAL} points); otherwise Chaos wins.</li></ul>`
+},es:{
+ title:"Entropy",lede:"El Orden alinea palíndromos de colores, el Caos se lo impide.",by:"Un juego de Eric Solomon.",
+ cols:["rojo","verde","azul","amarillo","violeta","naranja","azul celeste"],chaos:"Caos",ordre:"Orden",
+ sizeOpt:"Tablero",gameOpt:"Partida",m_deux:"Dos rondas, papeles intercambiados",m_palier:"Una ronda, umbral de {p} puntos",roleOpt:"Tu papel",
+ needConfirm:"Confirmar cada jugada",cb:"Daltónico",
+ st_c:"coloca la ficha de color {c}.",st_o:"desliza una ficha, o pasa.",st_oSel:"elige adónde deslizarla.",st_t:"se va a sacar la próxima ficha.",
+ st_m2:"Ronda 2, papeles intercambiados: ",passBtn:"Pasar",
+ d_place:"{c} en {i}",d_slide:"{a} → {b}",d_pass:"pasa",d_draw:"sorteo",
+ fin:"fin de la ronda {m}: {s} puntos para el Orden",m1:"ronda 1: {s}",bagT:"{c}: {n} en la bolsa",
+ w_score:"{a} puntos contra {b}",w_tie:"empate, {a} puntos cada uno",w_palier:"el Orden alcanza el umbral, {s} puntos para {p}",w_sous:"el Orden queda por debajo del umbral, {s} puntos para {p}",
+ lvd_now:"la mejor puntuación del momento",lvd_exp1:"la mejor puntuación final esperada, sin mirar más lejos",lvd_exp:"{n} jugadas por delante, en promedio sobre los sorteos",m_aiMore:"El ordenador nunca conoce la próxima ficha.",
+ rules:`<summary>Reglas en breve</summary><ul>
+ <li><b>Material</b>: un tablero de 5 × 5, 6 × 6 o 7 × 7 casillas, vacío al principio, y una bolsa de fichas: tantos colores como casillas tiene un lado del tablero, tantas fichas de cada color; la bolsa llena el tablero.</li>
+ <li><b>Turno</b>: un jugador es el Caos, el otro el Orden. En cada turno se saca al azar una ficha de la bolsa; el Caos la coloca en una casilla vacía. El Orden puede entonces deslizar una ficha cualquiera en línea recta por casillas vacías, o pasar.</li>
+ <li><b>Recuento</b>: cuando el tablero está lleno, el Orden puntúa. En cada fila y cada columna, toda serie de al menos dos fichas vecinas que se lee igual en ambos sentidos vale su longitud, incluidas las series contenidas en otra: tres fichas iguales valen 2 + 2 + 3 = 7.</li>
+ <li><b>Fin</b>: a dos rondas, los papeles se intercambian y gana la mejor puntuación de Orden. A una ronda, el Orden gana si alcanza el umbral (${PAL} puntos); si no, gana el Caos.</li></ul>`
+}};
+// the text of an end, with its values: the winner's score first (whyText: the log of a server table, later)
+function finText(why,v){if(why==='w_score')return t(why,{a:Math.max(v.a,v.b),b:Math.min(v.a,v.b)});return t(why,v);}
+// GAME.replay: the engine's, the end's reason made its text (core shows t(why); a text that is no key stays as it is)
+function enGameReplay(rules,moves){const r=REGLES.replay(rules,moves);if(r.over&&r.over.v)r.over={...r.over,why:finText(r.over.why,r.over.v)};return r;}
+
+// ---------- the position: roles, names, moves ----------
+const cellName=(n,i)=>EN.geo(n).cells[i].name;
+const roleOf=(st,s)=>s===st.manche?'chaos':'ordre';
+const dests=(st,i)=>{const n=st.size,out=[];if(i<0||st.b[i]<0)return out;const x=i%n,y=(i/n)|0;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let X=x+dx,Y=y+dy;while(X>=0&&X<n&&Y>=0&&Y<n&&st.b[Y*n+X]<0){out.push(Y*n+X);X+=dx;Y+=dy;}}return out;};
+// a move (its code) said in words, from the position st it is played from
+function describe(mv,st){if(mv==='pass')return t('d_pass');const k=mv.indexOf('-');
+  if(k>0)return t('d_slide',{a:mv.slice(0,k),b:mv.slice(k+1)});return t('d_place',{c:colName(st.jeton),i:mv});}
+// a move-list entry: the counter drawn (its colour), the counter placed (colour and cell), a slide, a pass
+function logNode(e){const f=document.createElement('span');f.className='enl';
+  if(e.h){f.innerHTML=glyph(e.c);f.append(t('d_draw'));f.title=colName(e.c);return f;}
+  if(e.code==='pass'){f.textContent=t('d_pass');return f;}
+  if(e.from!==undefined){f.innerHTML=glyph(e.c);f.append(t('d_slide',{a:e.code.split('-')[0],b:e.code.split('-')[1]}));return f;}
+  f.innerHTML=glyph(e.c);f.append(e.code);f.title=colName(e.c);return f;}
+function logText(e){if(e.h)return t('d_draw')+' '+colName(e.c);if(e.code==='pass')return t('d_pass');if(e.from!==undefined)return t('d_slide',{a:e.code.split('-')[0],b:e.code.split('-')[1]});return t('d_place',{c:colName(e.c),i:e.code});}
+const logDesc=e=>e.fin?t('fin',{m:e.fin.manche+1,s:e.fin.s}):'';
+// the last move shown (charte E18): the last placement or slide (draws skipped); after a pass, the placement before it.
+// {pose: cell} or {from, to}; null when its cells are no longer on the board shown (a new round)
+function lastOf(log,b){for(let j=log.length-1;j>=0;j--){const e=log[j];if(e.h||e.code==='pass')continue;if(e.fin&&b.every(x=>x<0))return null;
+    if(e.from!==undefined)return b[e.to]>=0?{from:e.from,to:e.to}:null;return b[e.i]>=0?{pose:e.i}:null;}
+  return null;}
+
+// ---------- drawing ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const S=60,PR=21.5;   // a cell, a counter's radius
+function token(par,x,y,c,op,r){r=r||PR;const k=HUE[c],g=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},par);if(op)g.setAttribute('opacity',op);
+  el('circle',{r,fill:`var(--k${k})`,stroke:`var(--k${k}s)`,'stroke-width':r>12?1.8:1.3},g);
+  if(cbOn){const s=el('g',{transform:`scale(${(r*.105).toFixed(3)})`,fill:`var(--k${k}i)`},g);s.innerHTML=SYM[k];}
+  return g;}
+const ring=(par,x,y,dash,r)=>el('circle',{cx:x,cy:y,r:r||PR+4.5,fill:'none',stroke:'var(--accent)','stroke-width':2.6,...(dash?{'stroke-dasharray':'5 4'}:{}),'pointer-events':'none'},par);
+// sc: {n, b (colours, -1 empty), click (cells that take a click), tok (the counter to place, -1), sac, lsc (each line's
+// score: n rows from the top, then n columns), ghost {i,c} (a counter in transparency), prov {i, c?, from?} (the move
+// being prepared, dashed), sel (the counter chosen to slide, dashed), dots (its destinations), last ({pose}|{from,to})}
+function drawBoard(sc){const svg=$('svg');svg.textContent='';const n=sc.n,B=n*S;
+  const lw=coordsOn?20:0,cb=coordsOn?18:0,top=18,rt=24,gap=sc.sac?12:4,TH=sc.sac?S*.9:0;   // (the game over: no bag under the board)
+  const x0=-lw-6,y0=-top,W=B+rt+lw+6,H=top+B+cb+gap+TH;
+  svg.setAttribute('viewBox',`${x0} ${y0} ${W} ${H}`);document.documentElement.style.setProperty('--board-ar',`${W}/${H}`);
+  const X=i=>(i%n)*S+S/2,Y=i=>((i/n)|0)*S+S/2;
+  // the cells, Tintas's light cells on the board's gradient
+  for(let i=0;i<n*n;i++){const g=el('g',sc.click.has(i)?{class:'cell','data-k':i}:{'data-k':i},svg);
+    el('rect',{x:(i%n)*S+2,y:((i/n)|0)*S+2,width:S-4,height:S-4,rx:6,fill:'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1.2},g);}
+  if(coordsOn){const lab={class:'coord','font-size':13,'text-anchor':'middle'};
+    for(let j=0;j<n;j++){el('text',{...lab,x:j*S+S/2,y:B+15},svg).textContent=String.fromCharCode(97+j);el('text',{...lab,x:-12,y:j*S+S/2+4},svg).textContent=String(n-j);}}
+  // each line's palindromes as they stand (charte E19): rows on the right, columns above; none written when 0
+  for(let j=0;j<n;j++){const a=sc.lsc[j],c=sc.lsc[n+j];
+    if(a)el('text',{class:'lsc',x:B+rt/2,y:j*S+S/2+4.5,'font-size':13,'text-anchor':'middle'},svg).textContent=a;
+    if(c)el('text',{class:'lsc',x:j*S+S/2,y:-5,'font-size':13,'text-anchor':'middle'},svg).textContent=c;}
+  const pc=el('g',{'pointer-events':'none'},svg);
+  // the last move: a placement, a ring round the counter; a slide, a dashed ring where it left, a line, a ring where it is
+  const L=sc.last;
+  if(L&&L.pose!==undefined)ring(pc,X(L.pose),Y(L.pose));
+  if(L&&L.from!==undefined){const ax=X(L.from),ay=Y(L.from),bx=X(L.to),by=Y(L.to),d=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/d,uy=(by-ay)/d,rr=PR+4.5;
+    if(d>2*rr)el('line',{x1:ax+ux*rr,y1:ay+uy*rr,x2:bx-ux*rr,y2:by-uy*rr,stroke:'var(--accent)','stroke-width':2.2,'stroke-linecap':'round'},pc);
+    ring(pc,ax,ay,true);ring(pc,bx,by);}
+  // the move being prepared (or suggested): dashed; a slide's counter leaves its cell, faded there
+  const P=sc.prov;
+  for(let i=0;i<n*n;i++){const c=sc.b[i];if(c<0)continue;token(pc,X(i),Y(i),c,P&&P.from===i?.3:sc.sel===i&&P?.3:0);}
+  if(sc.sel>=0&&!P)ring(pc,X(sc.sel),Y(sc.sel),true);
+  for(const i of sc.dots||[])if(!sc.ghost||sc.ghost.i!==i)el('circle',{cx:X(i),cy:Y(i),r:4.5,fill:'var(--accent)',opacity:.85},pc);
+  if(P){const c=P.from!==undefined?sc.b[P.from]:sc.tok;token(pc,X(P.i),Y(P.i),c);ring(pc,X(P.i),Y(P.i),true);
+    if(P.from!==undefined){const ax=X(P.from),ay=Y(P.from),bx=X(P.i),by=Y(P.i),d=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/d,uy=(by-ay)/d,rr=PR+4.5;
+      if(d>2*rr)el('line',{x1:ax+ux*rr,y1:ay+uy*rr,x2:bx-ux*rr,y2:by-uy*rr,stroke:'var(--accent)','stroke-width':2.2,'stroke-dasharray':'5 4','stroke-linecap':'round'},pc);}}
+  if(sc.ghost)token(pc,X(sc.ghost.i),Y(sc.ghost.i),sc.ghost.c,.45);
+  // under the board: the counter drawn, to place (ringed), then what the bag still holds, colour by colour
+  const ty=B+cb+gap,cy=ty+TH/2;
+  if(sc.tok>=0){token(pc,S/2,cy,sc.tok);ring(pc,S/2,cy);}
+  if(sc.sac){const bx=S*1.3,step=(B-bx)/n,r=Math.min(11,step*.22);
+    for(let c=0;c<n;c++){const x=bx+c*step+r,g=el('g',{},svg),k=sc.sac[c];
+      token(g,x,cy,c,k?0:.3,r);el('text',{class:'bagn',x:x+r+4,y:cy+4.5,'font-size':13},g).textContent=k;
+      el('title',{},g).textContent=t('bagT',{n:k,c:colName(c)});}}}
+
+// ---------- move preparation ----------
+// ui.cell: the cell chosen for the counter drawn · ui.sel: the counter chosen to slide · ui.to: its destination ·
+// ui.pending: the complete move (its code) awaiting confirmation · ui.hover: the cell under the mouse
+const newUi=()=>({cell:-1,sel:-1,to:-1,pending:null,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const posNow=()=>replay(view,view.moves,view.result);
+function play(code){resetUi();send(code);}
+function clickCell(i){if(!view)return;const r=posNow();if(navAt!==null||!isMyTurn(r))return;const st=r.st,n=st.size;
+  if(hintMv||busy==='hint'){if(busy==='hint')stopAI();hintMv=null;}   // a click drops the suggestion
+  if(st.ph==='c'){
+    if(i<0||st.b[i]!==-1){if(ui.pending){resetUi();renderGame();}return;}   // off the board, or a full cell: the move is dropped
+    const code=cellName(n,i);
+    if(ui.pending===code){pendAgain();return;}   // the second click plays it (charte B7)
+    if(!$('needConfirm').checked){play(code);return;}
+    ui.cell=i;ui.pending=code;ui.hover=-1;renderGame();return;}
+  if(st.ph!=='o')return;
+  const movable=j=>j>=0&&st.b[j]>=0&&dests(st,j).length>0;
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}   // the counter chosen: back one step
+    if(dests(st,ui.sel).includes(i)){const code=cellName(n,ui.sel)+'-'+cellName(n,i);
+      if(ui.pending===code)return;
+      if(!$('needConfirm').checked){play(code);return;}
+      ui.to=i;ui.pending=code;ui.hover=-1;renderGame();return;}
+    if(movable(i)){ui=newUi();ui.sel=i;renderGame();return;}
+    resetUi();renderGame();return;}
+  if(movable(i)){ui.sel=i;ui.hover=-1;renderGame();}}
+const keyOf=e=>{const g=e.target.closest('[data-k]');return g?+g.dataset.k:-1;};
+$('svg').addEventListener('click',e=>clickCell(keyOf(e)));
+function hoverCell(i){if(!view||ui.pending||hintOn()||i===ui.hover)return;const r=posNow();if(navAt!==null||!isMyTurn(r)){ui.hover=-1;return;}ui.hover=i;renderGame();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;hoverCell(keyOf(e));});
+  $('svg').addEventListener('pointerleave',()=>hoverCell(-1));}
+
+// ---------- the board for core's renderGame ----------
+function scene(st){const n=st.size;
+  // between the two rounds (a position awaiting the draw that opens round 2, seen in an analysis): round 1's full board
+  const b=st.ph==='t'&&st.manche===1&&st.b1&&st.b.every(x=>x<0)?st.b1:st.b;
+  return {n,b:Array.from(b),click:new Set(),tok:st.ph==='c'?st.jeton:-1,sac:st.ph==='f'?null:st.sac,lsc:EN.score(b,n).lignes,sel:-1,dots:[],ghost:null,prov:null,last:null};}
+function enBoard({r,d,mine}){const nav=navAt!==null,st=nav?d.st:r.st,sc=scene(st),n=st.size;
+  $('needConfirmWrap').hidden=!(mySeat>=0&&!r.over);
+  if(!mine&&(preparing()||ui.hover>=0))ui=newUi();
+  const hint=hintOn()?hintMv:null,pm=hint||ui.pending;
+  if(mine&&!nav){
+    if(st.ph==='c'){for(let i=0;i<n*n;i++)if(st.b[i]<0)sc.click.add(i);
+      if(pm)sc.prov={i:EN.geo(n).byName[pm]};
+      else if(ui.hover>=0&&st.b[ui.hover]<0)sc.ghost={i:ui.hover,c:st.jeton};}
+    else if(st.ph==='o'){for(let i=0;i<n*n;i++)if(st.b[i]>=0&&dests(st,i).length)sc.click.add(i);
+      if(pm&&pm!=='pass'){const g=EN.geo(n).byName,[a,b]=pm.split('-');sc.prov={from:g[a],i:g[b]};}
+      else if(ui.sel>=0){sc.sel=ui.sel;sc.dots=dests(st,ui.sel);for(const i of sc.dots)sc.click.add(i);
+        if(ui.hover>=0&&sc.dots.includes(ui.hover))sc.ghost={i:ui.hover,c:st.b[ui.sel]};}}}
+  // the last move, while nothing is being prepared (charte A3)
+  if(!(mine&&!nav&&(preparing()||hint)))sc.last=lastOf(nav?d.log:r.log,sc.b);
+  drawBoard(sc);
+  return {st};}
+// my turn, nothing engaged: what to do, with Undo / Hint and, for the Order, Pass
+function enTurnStatus({r,o,idle,RST}){const st=o.st,first=st.manche===1&&st.b.filter(x=>x>=0).length<=(st.ph==='o'?1:0);
+  const k=st.ph==='c'?'st_c':st.ph==='o'?(ui.sel>=0?'st_oSel':'st_o'):'st_t';
+  let txt=t(k,{c:colName(st.jeton)});
+  if(st.ph==='t'&&st.manche===1&&st.b.every(x=>x<0))txt=t('fin',{m:1,s:st.pts[1]});   // between the rounds (an analysis): round 1's score (seat 1 was its Order)
+  else if(first)txt=t('st_m2')+txt;
+  txt=solo()?soloWho(st.turn,txt):txt.charAt(0).toUpperCase()+txt.slice(1);
+  const pass=st.ph==='o'&&ui.sel<0?{label:t('passBtn'),on:()=>play('pass')}:null;
+  status(txt,'turn',ui.sel>=0?[RST]:[...idle,pass]);}
+// each card: the seat's role in the round shown, and the Order's score (live during its round, with what it aims at:
+// the threshold, or in round 2 the other's score of round 1); a seat that has played its round as the Order keeps its score
+function enCard(elm,p,d){const st=d.st,w=document.createElement('div');w.className='enr';
+  const sp=(cls,txt)=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;w.appendChild(s);};
+  // two rounds over: each seat's score as the Order; otherwise the role in the round shown
+  const ro=st.ph==='f'&&st.mode==='deux'?'ordre':roleOf(st,p);sp('ro',t(ro));
+  const live=EN.score(st.b,st.size).s,done=st.pts[p];
+  if(st.mode==='palier'){if(ro==='ordre'){sp('pts',String(done!=null?done:live));sp('tgt','/ '+EN.PALIER[st.size]);}}
+  else if(st.ph==='f'||ro==='chaos'){if(done!=null)sp(st.ph==='f'?'pts':'m1',st.ph==='f'?String(done):t('m1',{s:done}));}
+  else{sp('pts',String(live));if(st.manche===1&&st.pts[1-p]!=null)sp('tgt','/ '+st.pts[1-p]);}
+  elm.appendChild(w);}
+
+// ---------- computer opponent ----------
+// Runs in the worker (GAME.aiSrc): no page globals. It is shown the position only (board, bag, counter to place), never
+// the draws to come. The evaluation: the score the Order can expect once the board is full, if the empty cells took the
+// bag's colours at random (each run of a line is a palindrome with the probability that each pair of its cells, read
+// from both ends, matches: 1 or 0 when both are filled, p(c) when one holds c, Σ p² when both are empty). The Order
+// maximises it, the Chaos minimises it; a draw is averaged over the bag (expectimax). opt: random (level 0), now (the
+// score as it stands, not the expected one), depth (decisions looked ahead), beam (below the root, only the best
+// children by the evaluation are searched further).
+function EntropyAI(){'use strict';
+  let N=0,LINES=[];
+  function geo(n){if(n===N)return;N=n;LINES=[];for(let y=0;y<n;y++){const l=[];for(let x=0;x<n;x++)l.push(y*n+x);LINES.push(l);}
+    for(let x=0;x<n;x++){const l=[];for(let y=0;y<n;y++)l.push(y*n+x);LINES.push(l);}}
+  const name=i=>String.fromCharCode(97+i%N)+(N-((i/N)|0));
+  const ZERO={p:new Float64Array(7),q:0};
+  function lineExp(b,L,p,q){let s=0;const m=L.length;
+    for(let i=0;i<m-1;i++)for(let j=i+1;j<m;j++){let pr=1;
+      for(let k=i,l=j;k<l&&pr>0;k++,l--){const a=b[L[k]],c=b[L[l]];
+        if(a>=0){if(c>=0){if(a!==c)pr=0;}else pr*=p[a];}else pr*=c>=0?p[c]:q;}
+      s+=pr*(j-i+1);}
+    return s;}
+  function ev(b,P){let s=0;for(const L of LINES)s+=lineExp(b,L,P.p,P.q);return s;}
+  function probs(sac){const p=new Float64Array(7);let s=0;for(let c=0;c<sac.length;c++)s+=sac[c];let q=0;if(s)for(let c=0;c<sac.length;c++){p[c]=sac[c]/s;q+=p[c]*p[c];}return {p,q};}
+  let NOW=false;
+  const E=(b,sac)=>ev(b,NOW?ZERO:probs(sac));
+  const empties=b=>{const o=[];for(let i=0;i<b.length;i++)if(b[i]<0)o.push(i);return o;};
+  // the Order's moves: -1 (pass), or from*64+to
+  function slides(b){const o=[-1];for(let i=0;i<N*N;i++){if(b[i]<0)continue;const x=i%N,y=(i/N)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let X=x+dx,Y=y+dy;while(X>=0&&X<N&&Y>=0&&Y<N&&b[Y*N+X]<0){o.push(i*64+Y*N+X);X+=dx;Y+=dy;}}}return o;}
+  const doM=(b,m)=>{if(m<0)return;const f=m>>6,t=m&63;b[t]=b[f];b[f]=-1;},undoM=(b,m)=>{if(m<0)return;const f=m>>6,t=m&63;b[f]=b[t];b[t]=-1;};
+  let BEAM=0;
+  // the best children only, ordered by the evaluation (sign: 1 the Order, -1 the Chaos)
+  function cut(list,val,sign,d){if(!BEAM||d<2||list.length<=BEAM)return list;
+    return list.map(m=>[m,val(m)]).sort((a,b)=>sign*(b[1]-a[1])).slice(0,BEAM).map(x=>x[0]);}
+  function chaosV(b,sac,tok,d){const cells=empties(b);if(!cells.length)return E(b,sac);
+    const list=cut(cells,i=>{b[i]=tok;const v=E(b,sac);b[i]=-1;return v;},-1,d);let best=Infinity;
+    for(const i of list){b[i]=tok;const v=cells.length===1?ev(b,ZERO):d<=1?E(b,sac):ordreV(b,sac,d-1);b[i]=-1;if(v<best)best=v;}
+    return best;}
+  function ordreV(b,sac,d){const list=cut(slides(b),m=>{doM(b,m);const v=E(b,sac);undoM(b,m);return v;},1,d);let best=-Infinity;
+    for(const m of list){doM(b,m);const v=d<=1?E(b,sac):chanceV(b,sac,d-1);undoM(b,m);if(v>best)best=v;}
+    return best;}
+  function chanceV(b,sac,d){let s=0,w=0;for(let c=0;c<sac.length;c++){const k=sac[c];if(!k)continue;sac[c]--;s+=k*chaosV(b,sac,c,d);sac[c]++;w+=k;}return w?s/w:ev(b,ZERO);}
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+  function search(pos,opt){geo(pos.n);const b=Int8Array.from(pos.b),sac=pos.sac.slice(),D=opt.depth||1;NOW=!!opt.now;BEAM=opt.beam||0;
+    if(pos.ph==='c'){const cells=shuffle(empties(b));if(!cells.length)return null;
+      if(opt.random)return {move:name(cells[0]),score:0,depth:0};
+      let best=null,bv=Infinity;
+      for(const i of cells){b[i]=pos.tok;const v=cells.length===1?ev(b,ZERO):D<=1?E(b,sac):ordreV(b,sac,D-1);b[i]=-1;if(v<bv){bv=v;best=i;}}
+      return {move:name(best),score:bv,depth:D};}
+    if(pos.ph==='o'){const L=shuffle(slides(b));
+      if(opt.random)return {move:L[0]<0?'pass':name(L[0]>>6)+'-'+name(L[0]&63),score:0,depth:0};
+      let best=-1,bv=-Infinity;
+      for(const m of L){doM(b,m);const v=D<=1?E(b,sac):chanceV(b,sac,D-1);undoM(b,m);if(v>bv){bv=v;best=m;}}
+      return {move:best<0?'pass':name(best>>6)+'-'+name(best&63),score:bv,depth:D};}
+    return null;}
+  return {search,ev,probs};}
+// The levels (01.12.2026, not measured yet): 0 at random; 1 the score as it stands, one move ahead; 2 the expected score,
+// one move ahead; 3 two decisions ahead, averaged over the next draw; 4 three decisions ahead, the ten best children
+// below the root. A level is an amount of work, never a time.
+const LEVELS={
+  l0:{random:true},
+  l1:{now:true,depth:1},
+  l2:{depth:1},
+  l3:{depth:2},
+  l4:{depth:3,beam:10}};
+const HINT={...LEVELS.l4};
+const ENGINE={fr:"recherche espérée sur les tirages (expectimax)",en:"expectimax search over the draws",es:"búsqueda expectimax sobre los sorteos"};
+const levelDesc=o=>o.now?['lvd_now']:o.depth===1?['lvd_exp1']:['lvd_exp',o.depth];
+const aiPos=st=>({n:st.size,b:Array.from(st.b),ph:st.ph,tok:st.jeton,sac:st.sac.slice()});
+let pageAI=null;
+
+// ---------- the home form: board and game, kept from one game to the next ----------
+function formSelects(){document.querySelectorAll('select.ensize').forEach(s=>{const v=s.value;s.innerHTML=[5,6,7].map(k=>`<option value="${k}">${k} × ${k}</option>`).join('');if(v)s.value=v;});
+  document.querySelectorAll('select.enmode').forEach(s=>{const v=s.value;s.innerHTML=`<option value="deux">${t('m_deux')}</option><option value="palier">${t('m_palier',{p:PAL})}</option>`;if(v)s.value=v;});}
+formSelects();
+$('needConfirm').checked=LS.get('entropy-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('entropy-confirm',e.target.checked);if(view)renderGame();};
+$('cbOn').checked=cbOn;$('cbOn').onchange=e=>{cbOn=e.target.checked;LS.set('entropy-cb',cbOn);if(view)renderGame();};
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'entropy',size:5,codeTag:'ENTROPY1',i18n:EN_I18N,
+  rules:REGLES.rules,form:p=>REGLES.rules({size:+$(p+'Size').value,mode:$(p+'Mode').value}),
+  replay:enGameReplay,legal:REGLES.legal,
+  tirage:REGLES.tirage,   // the counter drawn before each placement: drawn by core on this device (tirFill)
+  whyText:finText,
+  enc:m=>m,describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&mv!=='pass'&&mv.indexOf('-')<0,   // a placement awaiting confirmation: a second click on it plays it
+  board:enBoard,turnStatus:enTurnStatus,playerCard:enCard,
+  logNode,logText:e=>logText(e),logDesc,
+  hintable:o=>!!o&&(o.st.ph==='c'||o.st.ph==='o'),
+  rulesTxt:r=>r.size+' × '+r.size+', '+(r.mode==='palier'?t('m_palier',{p:PAL}):t('m_deux')).toLowerCase(),
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc:()=>EntropyAI.toString()+'\nconst EA=EntropyAI();function aiSearch(pos,opt){return EA.search(pos,opt);}',
+  aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||EntropyAI()).search(aiPos(st),opt),
+  evalInfo:()=>null,
+  applyStatic:()=>formSelects(),
+  home:()=>drawBoard(scene(EN.init(EN.rules({}))))};
+formKeep('Size','size','5');formKeep('Mode','mode','deux');   // the board and the game, as last chosen
+coreStart();
+</script>
+<script src="common/accueil.js?v=4"></script>
+</body></html>
