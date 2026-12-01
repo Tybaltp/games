@@ -26,16 +26,19 @@ const WH = (function () {
       mine: 'Mes parties', acct: 'Mon compte', admin: 'Administration', out: 'Se déconnecter',
       home: 'waya, accueil', site: 'Site', menu: 'Menu du compte', inv: '{n} invitation(s)',
       nW: '{n} table(s) en attente', nL: '{n} partie(s) en cours', who1: '1 joueur en ligne', who: '{n} joueurs en ligne',
+      bT: 'Site en construction', bTxt: 'waya.games est en version bêta : certaines fonctions ne sont pas garanties. Libre à vous d’y créer un compte et d’y jouer.', bOk: 'Compris',
       aSit: '{n} s’est assis à votre table de {g}.', aTurn: 'C’est votre tour contre {n} ({g}).', aOpen: 'Ouvrir', aClose: 'Fermer' },
     en: { rejoindre: 'Join', creer: 'Create', observer: 'Watch', mocha: 'Mochalunt', signin: 'Sign in',
       mine: 'My games', acct: 'My account', admin: 'Administration', out: 'Sign out',
       home: 'waya, home', site: 'Site', menu: 'Account menu', inv: '{n} invitation(s)',
       nW: '{n} table(s) waiting', nL: '{n} game(s) in progress', who1: '1 player online', who: '{n} players online',
+      bT: 'Site under construction', bTxt: 'waya.games is in beta: some features are not guaranteed. You are welcome to create an account and play.', bOk: 'Got it',
       aSit: '{n} sat down at your {g} table.', aTurn: 'It is your turn against {n} ({g}).', aOpen: 'Open', aClose: 'Close' },
     es: { rejoindre: 'Unirse', creer: 'Crear', observer: 'Observar', mocha: 'Mochalunt', signin: 'Iniciar sesión',
       mine: 'Mis partidas', acct: 'Mi cuenta', admin: 'Administración', out: 'Cerrar sesión',
       home: 'waya, inicio', site: 'Sitio', menu: 'Menú de la cuenta', inv: '{n} invitación(es)',
       nW: '{n} mesa(s) en espera', nL: '{n} partida(s) en curso', who1: '1 jugador en línea', who: '{n} jugadores en línea',
+      bT: 'Sitio en construcción', bTxt: 'waya.games está en versión beta: algunas funciones no están garantizadas. Puedes crear una cuenta y jugar libremente.', bOk: 'Entendido',
       aSit: '{n} se ha sentado a tu mesa de {g}.', aTurn: 'Te toca contra {n} ({g}).', aOpen: 'Abrir', aClose: 'Cerrar' },
   };
   // le menu : la clé du texte, l'adresse
@@ -76,7 +79,7 @@ const WH = (function () {
     o = o || {};
     S.h = h; S.page = o.page || h.dataset.page || ''; S.game = o.game || null; S.go = o.go || null; S.mounted = false;
     h.classList.add('wh');
-    h.innerHTML = '<a class="wm" href="index.html">waya<i></i>' + (beta && !S.game ? '<small>beta</small>' : '') + '</a>' +
+    h.innerHTML = '<a class="wm" href="index.html">waya<i></i>' + (beta ? '<small>beta</small>' : '') + '</a>' +
       (S.game ? '<a class="wg"></a>' : '') +
       '<nav>' + MENU.map(([k, href]) => '<a href="' + href + '" data-k="' + k + '"></a>').join('') + '</nav>' +
       '<span class="wsp"></span><button type="button" class="who" hidden><span></span></button>' +
@@ -263,6 +266,24 @@ const WH = (function () {
     avis, notifAsk, notifState,
     gameName(n) { if (S.game) { S.game.name = n; const g = S.h && S.h.querySelector('.wg'); if (g) g.textContent = n; } },
   };
+  // ---- l'avis de la bêta (décision de Thibault, 01.12.2026) : un cadre à la première visite, une fois par appareil
+  // (waya-beta-vu). Pas dans la coquille elle-même : c'est la page de son cadre qui le montre.
+  function avisBeta() {
+    if (!beta || window.COQ_SHELL || get('waya-beta-vu')) return;
+    const fond = document.createElement('div');
+    fond.className = 'wbeta'; fond.setAttribute('role', 'dialog'); fond.setAttribute('aria-modal', 'true');
+    const c = document.createElement('div'), ti = document.createElement('h2'), tx = document.createElement('p'), ok = document.createElement('button');
+    ok.type = 'button';
+    const ecrire = () => { ti.textContent = t('bT'); tx.textContent = t('bTxt'); ok.textContent = t('bOk'); fond.setAttribute('aria-label', t('bT')); };
+    ecrire();
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(ecrire).observe(R, { attributes: true, attributeFilter: ['lang'] });
+    ok.onclick = () => { try { localStorage.setItem('waya-beta-vu', JSON.stringify(Date.now())); } catch (e) { /* rien */ } fond.remove(); };
+    c.append(ti, tx, ok); fond.appendChild(c);
+    const poser = () => { document.body.appendChild(fond); ok.focus(); };
+    if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser);
+  }
+  avisBeta();
+
   const h = document.getElementById('wh');
   if (h) build(h);
   return X;
