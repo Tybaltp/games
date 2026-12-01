@@ -326,7 +326,11 @@ function applyStatic(){document.documentElement.lang=lang;document.title=t('titl
   if(SV.on)saveRender();mTexts();}
 let level=null;
 // Nickname shared by all the games (games-name), with this game's former key as fallback
-const nickGet=()=>LS.get('games-name','')||LS.get(K('name'),''),nickSet=v=>{LS.set('games-name',v);LS.set(K('name'),v);};
+// The name of the signed-in account (the game server), '' if none: a signed-in player is never asked for a name
+// (against the computer, the nickname field is hidden and the cards show the account's name; remark of 01.12.2026)
+// (before the server has answered, the account kept from the last visit: no field that shows then goes)
+const acctNom=()=>{try{return (SRV.compte&&SRV.compte.nom)||(SRV.url&&LS.get(SRV_JK,'')&&(LS.get(SRV_CK,null)||{}).nom)||'';}catch(e){return '';}};
+const nickGet=()=>acctNom()||LS.get('games-name','')||LS.get(K('name'),''),nickSet=v=>{LS.set('games-name',v);LS.set(K('name'),v);};
 let view=null,MYID='';
 const rnd=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(const b of crypto.getRandomValues(new Uint8Array(n)))s+=a[b%a.length];return s;};
 function pickTabId(key,seed){const R=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(const b of crypto.getRandomValues(new Uint8Array(16)))s+=a[b%a.length];return s;};
@@ -1996,12 +2000,13 @@ function homeFrom(st){const k=st&&typeof st.hs==='string'?st.hs:'',ms=$('modeSel
 function homeBack(){if(history.state&&history.state.hs){history.back();return;}homeStep(homeK==='free'||homeK==='load'?'ana':'');}
 function homeStep(k){if(!homeFromPop)homeHist(k);homeK=k;const mode=$('modeSel').value,play=k==='play';
   $('homeMain').hidden=k!=='';$('newHead').hidden=k==='';$('anaPick').hidden=k!=='ana';
-  $('modeWrap').hidden=$('modeTxt').hidden=!play;$('modeTxt').textContent=mode==='ai'&&GAME.levels?lvSimple():tS('m_'+mode+'Txt');lvMore(play&&mode==='ai');$('nameWrap').hidden=!(play&&(mode==='link'&&!SRV.url||mode==='ai'));if($('acctBox')){$('acctBox').hidden=!(play&&mode==='link');acctRender();}
+  $('modeWrap').hidden=$('modeTxt').hidden=!play;$('modeTxt').textContent=mode==='ai'&&GAME.levels?lvSimple():tS('m_'+mode+'Txt');lvMore(play&&mode==='ai');$('nameWrap').hidden=!(play&&(mode==='link'&&!SRV.url||mode==='ai')&&!acctNom());if($('acctBox')){$('acctBox').hidden=!(play&&mode==='link');acctRender();}
   const F={link:'createForm',ai:'aiForm',face:'faceForm'};for(const x in F)if($(F[x]))$(F[x]).hidden=!(play&&mode===x);formGate();
   $('testForm').hidden=k!=='free';$('loadForm').hidden=k!=='load';if(k==='load')$('sgfErr').textContent='';
   const h=$('newTitle');h.dataset.i18n={play:'playGo',ana:'analyse',free:'a_free',load:'a_load'}[k]||'playGo';h.textContent=t(h.dataset.i18n);}
 // Refonte: creating a table asks for the account first (the form comes once signed in), with the game server
-function formGate(){const f=$('createForm');if(!f||homeK!=='play'||$('modeSel').value!=='link')return;f.hidden=!!SRV.url&&!SRV.compte;}
+function formGate(){if(homeK==='play'&&acctNom()&&$('nameWrap'))$('nameWrap').hidden=true;   // signed in meanwhile: no nickname asked
+  const f=$('createForm');if(!f||homeK!=='play'||$('modeSel').value!=='link')return;f.hidden=!!SRV.url&&!SRV.compte;}
 // The levels of « Ordinateur »: a simple sentence first (the lowest three to discover, the strongest), the detail folded under it
 function lvSimple(){const n=lvKeys().length-1;return n<1?aiHelp():t('rf_lvSimple',{b:Math.min(2,n),n});}
 function lvMore(on){let d=$('lvMore');if(!on){if(d)d.hidden=true;return;}if(!d){d=document.createElement('details');d.id='lvMore';d.className='lvmore';d.innerHTML='<summary></summary><p class="hint"></p>';$('modeTxt').after(d);}
@@ -2628,7 +2633,7 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
       vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);kb();}}window.addEventListener('resize',()=>chatFit());
   $('nameOv').onsubmit=e=>{e.preventDefault();nameOvDone(false);};$('nameOvAnon').onclick=()=>nameOvDone(true);
   if(GAME.levels){for(const id of ['aLevel','gLevel'])if($(id))$(id).addEventListener('change',e=>{level=e.target.value;LS.set(lvKey(),level);$('aLevel').value=level;$('gLevel').value=level;});
-    if($('aiForm'))$('aiForm').addEventListener('submit',e=>{e.preventDefault();const nm=$('hName').value.trim();if(nm)nickSet(nm);HT.want=true;startAI(aiFirst(),GAME.form('a'));});}
+    if($('aiForm'))$('aiForm').addEventListener('submit',e=>{e.preventDefault();const nm=$('hName').value.trim();if(nm&&!acctNom())nickSet(nm);HT.want=true;startAI(aiFirst(),GAME.form('a'));});}
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const inp=$(b.dataset.copy);inp.select();
     const ok=()=>{b.textContent=t('copied');setTimeout(()=>b.textContent=t(b.dataset.i18n||'copy'),1500);};
     try{navigator.clipboard.writeText(inp.value).then(ok,()=>{try{document.execCommand('copy');ok();}catch(e){}});}catch(e){try{document.execCommand('copy');ok();}catch(e2){}}});
