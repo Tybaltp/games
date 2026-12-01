@@ -271,10 +271,12 @@ const WH = (function () {
     avis, notifAsk, notifState,
     gameName(n) { if (S.game) { S.game.name = n; const g = S.h && S.h.querySelector('.wg'); if (g) nomJeu(g); } },
   };
-  // ---- l'avis de la bêta (décision de Thibault, 01.12.2026) : un cadre à la première visite, une fois par appareil
-  // (waya-beta-vu). Pas dans la coquille elle-même : c'est la page de son cadre qui le montre.
+  // ---- l'avis de la bêta (décision de Thibault, 01.12.2026) : un cadre à l'arrivée sur le site, une fois par session de
+  // navigation (sessionStorage, waya-beta-vu : il revient à la visite suivante, dans un nouvel onglet ou une fois le
+  // navigateur fermé). Pas dans la coquille elle-même : c'est la page de son cadre qui le montre.
+  const betaVu = () => { try { return !!sessionStorage.getItem('waya-beta-vu'); } catch (e) { return false; } };
   function avisBeta() {
-    if (!beta || window.COQ_SHELL || get('waya-beta-vu')) return;
+    if (!beta || window.COQ_SHELL || betaVu()) return;
     const fond = document.createElement('div');
     fond.className = 'wbeta'; fond.setAttribute('role', 'dialog'); fond.setAttribute('aria-modal', 'true');
     const c = document.createElement('div'), ti = document.createElement('h2'), tx = document.createElement('p'), ok = document.createElement('button');
@@ -282,7 +284,7 @@ const WH = (function () {
     const ecrire = () => { ti.textContent = t('bT'); tx.textContent = t('bTxt'); ok.textContent = t('bOk'); fond.setAttribute('aria-label', t('bT')); };
     ecrire();
     if (typeof MutationObserver !== 'undefined') new MutationObserver(ecrire).observe(R, { attributes: true, attributeFilter: ['lang'] });
-    ok.onclick = () => { try { localStorage.setItem('waya-beta-vu', JSON.stringify(Date.now())); } catch (e) { /* rien */ } fond.remove(); };
+    ok.onclick = () => { try { sessionStorage.setItem('waya-beta-vu', '1'); } catch (e) { /* rien */ } fond.remove(); };
     c.append(ti, tx, ok); fond.appendChild(c);
     const poser = () => { document.body.appendChild(fond); ok.focus(); };
     if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser);

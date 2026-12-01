@@ -182,12 +182,13 @@ ol.log .twm .tag{color:var(--muted);font-size:.72rem}
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/entete.js?v=8"></script>
-<script src="common/core.js?v=133"></script>
-<script src="common/codes.js?v=11"></script>
+<script src="common/entete.js?v=9"></script>
+<script src="common/core.js?v=134"></script>
+<script src="common/codes.js?v=12"></script>
 <script src="common/salle.js?v=14"></script>
 <script src="common/ai.js?v=3"></script>
 <script>
+/*REGLES*/   // the rules engine, taken as it is by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 // ===== Tumbleweed (Mike Zapawa, 2020): rules =====
 // Rules kept (see 02 - Règles retenues par jeu): a hexhex board of side 6, 8 (default) or 11, a neutral stack of height 2 in
 // the centre. Opening (move of player 1): a Red and a White stack of height 1 on two empty cells, anywhere (code « D4/F6 »,
@@ -292,6 +293,18 @@ function TumbleweedEngine(){
  return{RED,WHITE,NEU,SIZES,geo,rules,init,sight,placeH,legal,apply,score,replay,colorToMove,seatOf};
 }
 const TW=TumbleweedEngine();
+// the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy
+const twReplay=(rules,moves)=>replayKept(rules,moves,{init:g=>TW.init(TW.rules(g)),
+  play(prev,mv){const st=deepCopy(prev),code=TW.legal(st,mv);if(code===null)return null;   // as TW.replay, move by move
+    const p=st.turn,res=TW.apply(st,code);let over=null;
+    if(st.phase==='play'&&st.passes>=2){const sc=TW.score(st).byColor,a=sc[st.col[0]],b=sc[st.col[1]];over={w:a>b?0:b>a?1:-1,why:'w_score',score:[a,b]};}
+    return {st,e:{p,code,...res},last:{code,...res},over};}});
+// what the game server needs (~/Jeux/serveur/moteurs/LISEZMOI.md): GAME takes these as they are
+const REGLES={id:'tumbleweed',v:1,
+  rules:g=>TW.rules(g),
+  replay:twReplay,
+  legal:(st,code)=>TW.legal(st,code)};
+/*REGLES-FIN*/
 
 // ===== Tumbleweed: the page's side of common/core.js =====
 const TW_I18N={fr:{
@@ -381,12 +394,6 @@ const TW_I18N={fr:{
 }};
 const CN=c=>t(c===TW.RED?'cRed':'cWhite'),CNL=c=>t(c===TW.RED?'cRedL':'cWhiteL'),CK=c=>c===TW.RED?'r':c===TW.WHITE?'w':'u';
 const nameOf=(st,i)=>TW.geo(st.size).cells[i].name;
-// the positions already replayed are kept (core: replayKept); the engine plays on its position: each move on a copy
-const twReplay=(rules,moves)=>replayKept(rules,moves,{init:g=>TW.init(TW.rules(g)),
-  play(prev,mv){const st=deepCopy(prev),code=TW.legal(st,mv);if(code===null)return null;   // as TW.replay, move by move
-    const p=st.turn,res=TW.apply(st,code);let over=null;
-    if(st.phase==='play'&&st.passes>=2){const sc=TW.score(st).byColor,a=sc[st.col[0]],b=sc[st.col[1]];over={w:a>b?0:b>a?1:-1,why:'w_score',score:[a,b]};}
-    return {st,e:{p,code,...res},last:{code,...res},over};}});
 // the move list: small stacks and coordinates
 function logNode(e){const s=document.createElement('span');s.className='twm';
   const mini=(c,k)=>`<span class="mini ${CK(c)}">${k}</span>`,G=TW.geo(view?TW.rules(view).size:8);
@@ -634,10 +641,10 @@ const sizeOpts=()=>TW.SIZES.map(n=>`<option value="${n}">${t('size_fmt',{n,c:3*n
 // seatCol: a seat is named by its colour once chosen (Rouge, Blanc), « Joueur 1 / 2 » before
 const GAME={id:'tumbleweed',seatCol:s=>{if(!view)return null;const c=replay(view,view.moves,view.result).st.col[s];return c===TW.RED?'cRed':c===TW.WHITE?'cWhite':null;},
   size:'hexhex',codeTag:'TUMBLEWEED1',i18n:TW_I18N,
-  rules:g=>TW.rules(g),
+  rules:REGLES.rules,
   form:p=>{const s=TW.rules({size:$(p+'Size').value}).size;LS.set('tumbleweed-size',s);return {size:s};},
-  replay:twReplay,
-  legal:(st,code)=>TW.legal(st,code),
+  replay:REGLES.replay,
+  legal:REGLES.legal,
   enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
   board:twBoard,turnStatus:twTurnStatus,waitStatus:twWaitStatus,pendText,
   playerCard,logNode,logText,

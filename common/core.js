@@ -1359,7 +1359,7 @@ function anaMainLine(){const p=[];let n=view.tree;while(n.c.length){n=n.c[0];p.p
 // ---------- chance during a game: a draw written in the moves (GAME.tirage; Entropy, 01.12.2026) ----------
 // A game whose engine declares tirage(st) has positions where chance moves, not a player (Entropy: a counter drawn from
 // the bag before each placement): tirage(st) gives the outcomes [{code, poids}], or null when no draw is due. At a server
-// table the server draws (not yet, 01.12.2026). On this device (against the computer, on this screen, analysis, a file),
+// table the server draws and sends the outcome in the moves, like a move (serveur 0.14.0). On this device (against the computer, on this screen, analysis, a file),
 // renderGame calls tirFill: the outcome, drawn by weight, is written in the moves like a move of its own (« *R »), so that a
 // reload, the move list and the navigation give the same game. Draw k of a game takes a number fixed by the game's seed
 // (view.seed, kept with the game) and k: an undo, then the same or another move, draws the same outcome again (undoing
