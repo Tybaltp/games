@@ -316,7 +316,7 @@ const SM_I18N={fr:{
  st_play0:"À vous ({camp}) : choisissez un animal.",st_playN0:"{name} ({c}) : choisissez un animal.",
  st_sel:"Avancez (anneaux), tournez (>) ou poussez (>>).",st_selX:" Ou sortez (pointillé).",
  st_turnC:"Au trait : {name} ({c}).",
- lvd_g1:"un coup d'avance",lvd_beam:"{n} coups d'avance, sur les meilleurs candidats",lvd_nodes:"jusqu'à {n} coups d'avance, {k} positions lues au plus",
+ lvd_g1:"un coup d'avance",lvd_beam:"{n} coups d'avance, sur les meilleurs candidats",lvd_nodes:"jusqu'à {n} coups d'avance, {k} positions lues au plus",lvd_wide:"jusqu'à {n} coups d'avance, sur deux fois plus de candidats, {k} positions lues au plus",
  p_dir:"{m} ; choisissez l'orientation (chevrons), puis confirmez.",p_mv:"{m}.",confirm1:"Confirmer",
  p_push:"Poussée essayée, {m} : confirmez ou réinitialisez.",
  d_enter:"entre en {t}, {d}",d_enterP:"entre en {t} en poussant, {d}",d_turn:"{f} tourne : {d}",d_exit:"{f} sort",d_move:"{f} → {t}, {d}",d_push:"{f} pousse vers {t}",
@@ -339,7 +339,7 @@ const SM_I18N={fr:{
  st_play0:"Your move ({camp}): choose an animal.",st_playN0:"{name} ({c}): choose an animal.",
  st_sel:"Move (rings), turn (>) or push (>>).",st_selX:" Or leave (dotted slot).",
  st_turnC:"To move: {name} ({c}).",
- lvd_g1:"one move ahead",lvd_beam:"{n} moves ahead, on the best candidates",lvd_nodes:"up to {n} moves ahead, {k} positions read at most",
+ lvd_g1:"one move ahead",lvd_beam:"{n} moves ahead, on the best candidates",lvd_nodes:"up to {n} moves ahead, {k} positions read at most",lvd_wide:"up to {n} moves ahead, on twice as many candidates, {k} positions read at most",
  p_dir:"{m}; choose the direction (chevrons), then confirm.",p_mv:"{m}.",confirm1:"Confirm",
  p_push:"Push tried, {m}: confirm or reset.",
  d_enter:"enters on {t}, {d}",d_enterP:"enters on {t} pushing, {d}",d_turn:"{f} turns: {d}",d_exit:"{f} leaves",d_move:"{f} → {t}, {d}",d_push:"{f} pushes towards {t}",
@@ -362,7 +362,7 @@ const SM_I18N={fr:{
  st_play0:"Te toca ({camp}): elige un animal.",st_playN0:"{name} ({c}): elige un animal.",
  st_sel:"Avanza (anillos), gira (>) o empuja (>>).",st_selX:" O sal (hueco punteado).",
  st_turnC:"Turno: {name} ({c}).",
- lvd_g1:"una jugada de antelación",lvd_beam:"{n} jugadas de antelación, sobre las mejores candidatas",lvd_nodes:"hasta {n} jugadas de antelación, {k} posiciones leídas como máximo",
+ lvd_g1:"una jugada de antelación",lvd_beam:"{n} jugadas de antelación, sobre las mejores candidatas",lvd_nodes:"hasta {n} jugadas de antelación, {k} posiciones leídas como máximo",lvd_wide:"hasta {n} jugadas de antelación, sobre el doble de candidatas, {k} posiciones leídas como máximo",
  p_dir:"{m}; elige la orientación (cheurones) y luego confirma.",p_mv:"{m}.",confirm1:"Confirmar",
  p_push:"Empuje probado, {m}: confirma o reinicia.",
  d_enter:"entra en {t}, {d}",d_enterP:"entra en {t} empujando, {d}",d_turn:"{f} gira: {d}",d_exit:"{f} sale",d_move:"{f} → {t}, {d}",d_push:"{f} empuja hacia {t}",
@@ -810,22 +810,26 @@ return {search,evalS,gen,legal,play,fromPos,code,key,keyOfSig,P};
 // the one below by 68-82 %, and level 1 (v2's 8) beats level 0 (v2's 6) by 80 % or more. greedy = one move read; beam = depth with widths (common/ai.js), tt its table of
 // positions, nodes the positions read at most (level 4: 0.35 s a move, 1.9 s at most, on the reference Mac). A level is
 // an amount of work, never a time (16.11.2026). The keys keep v2's names (l6, l8…): the page names a level by its place.
-// Default: the core's rule (a third of the scale: level 1). Hints: the strongest level.
+// Default: level 1 (l8), set by levelDefault since level 5: the core's rule (a third of the scale) would now give level 2.
+// Hints: the strongest level, level 5 (decision of Thibault, 02.12.2026).
+// Level 5 (l12, 02.12.2026, res/siam/niveaux.md): depth 9 like level 4, on wider candidate lists (56, 32, 20, 14) and
+// 1 000 000 positions at most; wider paid more than deeper (depth 11 or 13 on level 4's widths: 65-68 % against it).
 // shuffle (02.12.2026): the searching levels played the same game every time (no randomness); the root moves of equal
 // value are now searched in a random order, so one of them at random is played, at no cost in strength (common/ai.js).
 // greedy (level 0) already draws among the moves of equal value.
-const BW=[16,10,8,6],BX=[24,14,10,8];
+const BW=[16,10,8,6],BX=[24,14,10,8],BXX=[56,32,20,14];
 const LEVELS={
   l6:{algo:'greedy'},
   l8:{algo:'beam',depth:3,widths:BW,shuffle:true},
   l9:{algo:'beam',depth:5,widths:BW,shuffle:true},
   l10:{algo:'beam',depth:7,widths:BX,tt:true,shuffle:true},
-  l11:{algo:'beam',depth:9,widths:BX,tt:true,nodes:100000,shuffle:true}};
-const HINT={...LEVELS.l11};
+  l11:{algo:'beam',depth:9,widths:BX,tt:true,nodes:100000,shuffle:true},
+  l12:{algo:'beam',depth:9,widths:BXX,tt:true,nodes:1000000,shuffle:true}};
+const HINT={...LEVELS.l12};
 // The engine: its kind (no versions since 21.11.2026), under the level and in « Signaler un défaut » ·
 // levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
 const ENGINE={fr:"recherche en faisceau",en:"beam search",es:"búsqueda en haz"};
-const levelDesc=o=>o.algo==='greedy'?['lvd_g1']:o.nodes?['lvd_nodes',o.depth,{k:o.nodes}]:['lvd_beam',o.depth];
+const levelDesc=o=>o.algo==='greedy'?['lvd_g1']:o.widths===BXX?['lvd_wide',o.depth,{k:o.nodes}]:o.nodes?['lvd_nodes',o.depth,{k:o.nodes}]:['lvd_beam',o.depth];
 const aiPos=st=>({p:st.p.map(q=>q&&{...q}),res:st.res.slice(),turn:st.turn,col:st.col.slice(),n:st.n||0});
 let pageAI=null;
 const aiSrc=()=>AISearch.toString()+'\n'+SiamEngine.toString()+'\n'+SiamAI.toString()+'\nconst XA=SiamAI(SiamEngine());function aiSearch(pos,opt){return (globalThis.WASM&&WASM.search(pos,opt))||XA.search(pos,opt);}';
@@ -861,8 +865,8 @@ const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Élépha
   board:smBoard,turnStatus:smTurnStatus,waitStatus:smWaitStatus,pendText,pendBtns,
   playerCard,logNode,logText,
   home:()=>{shown=null;drawBoard();},
-  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
-  aiOpt:v=>({hist:histOf(v)}),wasm:{id:'siam',v:3},aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
+  levels:LEVELS,levelDefault:'l8',engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiOpt:v=>({hist:histOf(v)}),wasm:{id:'siam',v:4},aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
   evalInfo};
 coreStart();
 </script>
