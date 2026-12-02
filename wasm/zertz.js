@@ -12,7 +12,7 @@
       const r0=X.rng_get(),sp=X.zsp_get?X.zsp_get():0;let k;
       for(;;){new Int8Array(X.memory.buffer,X.zio(),256).set(s);
         try{k=X.search(n,o.depth||3,o.fb??3,o.nodes||Infinity,o.noise||0,(o.random||o.algo==='random')?1:0,
-          o.beam||10,o.rootBeam||30,o.qk||12,o.qm||450);break;}
+          o.beam||10,o.rootBeam||30,o.qk||12,o.qm||450,o.shuffle?1:0);break;}
         catch(e){if(!(e instanceof WebAssembly.RuntimeError)||!X.zgrow)throw e;X.zsp_set(sp);if(!X.zgrow())return null;X.rng_set(r0);}}
       if(!k)return null;
       const J=new Int8Array(X.memory.buffer,X.zio(),256),O=new Float64Array(X.memory.buffer,X.zout(),4);

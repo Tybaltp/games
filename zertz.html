@@ -284,7 +284,13 @@ function ZertzEngine(size){
     const fk=new Set(moves[0].t===0?forcing(s).map(key):[]);
     let list=[];for(const mv of moves){const c=apply(s,mv);const sc=won(c,p)?WIN:-neg(c,0,-INF,INF,1,0);list.push({mv,c,sc,f:mv.t===0&&fk.has(key(mv))});}
     maxN=Math.max(maxN,nodes+MORE);stop=false;
-    list.sort((a,b)=>b.sc-a.sc);let reached=[0,0];if(tell)tell({move:list[0].mv,score:list[0].sc,depth:0});
+    list.sort((a,b)=>b.sc-a.sc);
+    // shuffle (02.12.2026): each run of equal values of the first sort in a random order, once, before the deepening (the
+    // later sorts are stable): the first move searched among those of the best value is played, so one of them at random,
+    // without losing strength (as common/ai.js)
+    if(o.shuffle)for(let a=0;a<list.length;){let b=a+1;while(b<list.length&&list[b].sc===list[a].sc)b++;
+      for(let i=b-1;i>a;i--){const j=a+((Math.random()*(i-a+1))|0),t=list[i];list[i]=list[j];list[j]=t;}a=b;}
+    let reached=[0,0];if(tell)tell({move:list[0].mv,score:list[0].sc,depth:0});
     // forced lines first, then depth of quiet moves
     const plan=[];for(let f=1;f<=maxF;f++)plan.push([1,f]);for(let d=2;d<=maxD;d++)for(let f=Math.max(1,maxF-1);f<=maxF;f++)plan.push([d,f]);
     if(list[0].sc<WIN/2)for(const [d,f] of plan){let alpha=-INF;const res=[],rest=[];
@@ -315,7 +321,7 @@ const isoOf=(m,b,a,Z=E)=>{if(m.t===1)return [];const o=[];for(let i=0;i<Z.N;i++)
 function reasonWin(st,p,Z){const c=Z.CAP+p*3;for(let k=0;k<3;k++)if(st[c+k]>=GOAL[k])return 'w_g'+k;return 'w_each';}
 // replay: st is the engine's array, with st.turn = the seat to move; the log keeps the move, the position it is played
 // from (b) and the marbles it isolates (iso): its text (txtOf) is written at display time
-const REGLES={id:'zertz',v:2,
+const REGLES={id:'zertz',v:3,
   rules:g=>{const n=ringsOf(g);return {size:n,rings:n};},
   replay(rules,moves){const Z=ENG[ringsOf(rules)],{N,CAP,POOL,TURN}=Z;
     return replayKept(rules,moves,{init:()=>{const st=Z.init();st.turn=st[TURN];return st;},
@@ -334,9 +340,9 @@ const REGLES={id:'zertz',v:2,
 const LEVELS={
   l0:{algo:'random',random:true},
   l1:{depth:1,fb:1,noise:600},
-  l2:{depth:1,fb:1},
-  l3:{depth:2,fb:1,nodes:2600000},
-  l4:{depth:3,fb:3,nodes:5300000}};
+  l2:{depth:1,fb:1,shuffle:true},
+  l3:{depth:2,fb:1,nodes:2600000,shuffle:true},
+  l4:{depth:3,fb:3,nodes:5300000,shuffle:true}};
 const HINT={...LEVELS.l4};
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
@@ -659,7 +665,7 @@ const GAME={howto:{off:true,titled:true,n:2,scene:zzHowto,vars:()=>({where:t(zBa
   logText:e=>logTxt(e),
   home:()=>{setBoard(48);drawBoard(ENG[48].init(),[],false,null);},
   levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
-  wasm:{id:'zertz',v:1},
+  wasm:{id:'zertz',v:2},
   aiSrc:()=>ZertzEngine.toString()+`
 const ENG={37:ZertzEngine(37),48:ZertzEngine(48)};
 function aiSearch(m,opt){const s=Int8Array.from(m),r=(globalThis.WASM&&WASM.search(s,opt))||ENG[(s.length-11)/2].search(s,opt);return r&&{...r,forced:!r.random&&!r.depth&&!r.fb};}`,
