@@ -41,10 +41,11 @@
 //    cellsIn  the w passed to moves below the root (default cells)
 //    cells    the w for the root, used by the game, and below the root when cellsIn is absent
 //    noise    plays one of the moves within noise points of the best, at random (default 0)
-//    shuffle  moves of strictly equal value searched in a random order at the root (default false): the root candidates
-//             before the cut to widths[0], then the moves at the start of each depth. The order from best to worst stays
-//             (pruning), and the first move searched among those of the best value is the one played: so a move at
-//             random among the root moves of equal value, without searching more (the later ones carry bounds only)
+//    shuffle  the root candidates of strictly equal value put in a random order, once, before the cut to widths[0] and
+//             the deepening (default false). The order from best to worst stays (pruning); each depth's stable sort keeps
+//             that random order among equal values, and the best move found so far first (mixing at every depth also
+//             put moves carrying bounds only first: 7 to 13 % more positions read, 02.12.2026). The first move searched
+//             among those of the best value is the one played: a move at random among them, without searching more
 //    nodes    the budget given to start: positions searched at most (default: none, the depth is always completed)
 //  mcts    UCT with progressive widening over the candidate order; each simulation plays out a short guided game (the
 //          game's playout) then scores it: a finished game 0.9-1 / 0.5 / 0-0.1 by margin, else sigmoid(eval/scale)
@@ -72,7 +73,7 @@ function nega(S,d,al,be,o,ply){const me=G.turn(S);if(G.done(S))return G.result(S
 // a child's value for `me` (the same side may move twice in a row)
 function child(T,me,d,al,be,o,ply){return G.done(T)?G.result(T,me):G.turn(T)===me?nega(T,d,al,be,o,ply):-nega(T,d,-be,-al,o,ply);}
 function beam(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
-  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);if(o.shuffle&&d>2)mixTies(R);
+  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);
     try{for(const x of R){const v=child(G.play(S,x.m),me,d-1,al,1e9,o,1);vals.push({m:x.m,s:v});if(v>al)al=v;}}
     catch(e){if(e instanceof Stop)break;throw e;}
     vals.sort((a,b)=>b.s-a.s);R=vals;res.m=R[0].m;res.s=R[0].s;res.depth=d;}
@@ -240,7 +241,7 @@ function negaX(S,d,al,be,o,ply,X){const me=G.turn(S);if(G.done(S))return G.resul
 function childX(T,me,d,al,be,o,ply,X){return G.done(T)?G.result(T,me):G.turn(T)===me?negaX(T,d,al,be,o,ply,X):-negaX(T,d,-be,-al,o,ply,X);}
 function beamX(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
   const X={order:!!o.order,pvs:!!o.pvs,tt:o.tt&&G.hash?new Map():null,k1:[],k2:[],hi:new Map()};
-  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);if(o.shuffle&&d>2)mixTies(R);
+  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);
     try{for(let i=0;i<R.length;i++){const x=R[i],T=G.play(S,x.m);let v;
         if(X.pvs&&i>0){v=childX(T,me,d-1,al,al+EPS,o,1,X);if(v>al)v=childX(T,me,d-1,al,1e9,o,1,X);}
         else v=childX(T,me,d-1,al,1e9,o,1,X);
