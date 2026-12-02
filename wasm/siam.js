@@ -21,7 +21,7 @@
       I[31]=opt.random?1:0;I[32]=opt.algo==='greedy'?0:opt.algo==='beam'?1:2;I[33]=opt.depth||0;
       const w=opt.widths;if(opt.algo==='beam'&&!(Array.isArray(w)&&w.length>=1&&w.length<=32))I[32]=2;
       I[34]=I[32]===1?w.length:0;if(I[32]===1)for(let i=0;i<w.length;i++)I[35+i]=w[i];
-      I[67]=opt.tt?1:0;I[68]=opt.pick||0;I[71]=opt.ev||opt.order||opt.pvs?1:0;
+      I[67]=opt.tt?1:0;I[68]=opt.pick||0;I[71]=opt.ev||opt.order||opt.pvs?1:0;I[75]=opt.shuffle?1:0;
       let H=null;if(opt.hist){H=[];for(const g in opt.hist){const b=ofSig(g);if(b)H.push(b);}}
       I[69]=H?1:0;I[70]=H?H.length:0;
       if(H&&H.length){const ptr=X.shist(H.length),B=new Int8Array(X.memory.buffer,ptr,H.length*28);

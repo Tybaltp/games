@@ -196,7 +196,7 @@ ol.log .smm .tag{color:var(--muted);font-size:.72rem}
 <script src="common/core.js?v=138"></script>
 <script src="common/codes.js?v=12"></script>
 <script src="common/salle.js?v=16"></script>
-<script src="common/ai.js?v=3"></script>
+<script src="common/ai.js?v=4"></script>
 <script src="img/siam/siam-art.js?v=2"></script>
 <script>
 // ===== Siam (Didier Dhorbait, Ferti, 2005) =====
@@ -811,13 +811,16 @@ return {search,evalS,gen,legal,play,fromPos,code,key,keyOfSig,P};
 // positions, nodes the positions read at most (level 4: 0.35 s a move, 1.9 s at most, on the reference Mac). A level is
 // an amount of work, never a time (16.11.2026). The keys keep v2's names (l6, l8…): the page names a level by its place.
 // Default: the core's rule (a third of the scale: level 1). Hints: the strongest level.
+// shuffle (02.12.2026): the searching levels played the same game every time (no randomness); the root moves of equal
+// value are now searched in a random order, so one of them at random is played, at no cost in strength (common/ai.js).
+// greedy (level 0) already draws among the moves of equal value.
 const BW=[16,10,8,6],BX=[24,14,10,8];
 const LEVELS={
   l6:{algo:'greedy'},
-  l8:{algo:'beam',depth:3,widths:BW},
-  l9:{algo:'beam',depth:5,widths:BW},
-  l10:{algo:'beam',depth:7,widths:BX,tt:true},
-  l11:{algo:'beam',depth:9,widths:BX,tt:true,nodes:100000}};
+  l8:{algo:'beam',depth:3,widths:BW,shuffle:true},
+  l9:{algo:'beam',depth:5,widths:BW,shuffle:true},
+  l10:{algo:'beam',depth:7,widths:BX,tt:true,shuffle:true},
+  l11:{algo:'beam',depth:9,widths:BX,tt:true,nodes:100000,shuffle:true}};
 const HINT={...LEVELS.l11};
 // The engine: its kind (no versions since 21.11.2026), under the level and in « Signaler un défaut » ·
 // levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
@@ -859,7 +862,7 @@ const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Élépha
   playerCard,logNode,logText,
   home:()=>{shown=null;drawBoard();},
   levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
-  aiOpt:v=>({hist:histOf(v)}),wasm:{id:'siam',v:1},aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
+  aiOpt:v=>({hist:histOf(v)}),wasm:{id:'siam',v:2},aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
   evalInfo};
 coreStart();
 </script>

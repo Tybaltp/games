@@ -41,6 +41,10 @@
 //    cellsIn  the w passed to moves below the root (default cells)
 //    cells    the w for the root, used by the game, and below the root when cellsIn is absent
 //    noise    plays one of the moves within noise points of the best, at random (default 0)
+//    shuffle  moves of strictly equal value searched in a random order at the root (default false): the root candidates
+//             before the cut to widths[0], then the moves at the start of each depth. The order from best to worst stays
+//             (pruning), and the first move searched among those of the best value is the one played: so a move at
+//             random among the root moves of equal value, without searching more (the later ones carry bounds only)
 //    nodes    the budget given to start: positions searched at most (default: none, the depth is always completed)
 //  mcts    UCT with progressive widening over the candidate order; each simulation plays out a short guided game (the
 //          game's playout) then scores it: a finished game 0.9-1 / 0.5 / 0-0.1 by margin, else sigmoid(eval/scale)
@@ -67,14 +71,17 @@ function nega(S,d,al,be,o,ply){const me=G.turn(S);if(G.done(S))return G.result(S
   return best;}
 // a child's value for `me` (the same side may move twice in a row)
 function child(T,me,d,al,be,o,ply){return G.done(T)?G.result(T,me):G.turn(T)===me?nega(T,d,al,be,o,ply):-nega(T,d,-be,-al,o,ply);}
-function beam(S,C,o){const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
-  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);
+function beam(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
+  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);if(o.shuffle&&d>2)mixTies(R);
     try{for(const x of R){const v=child(G.play(S,x.m),me,d-1,al,1e9,o,1);vals.push({m:x.m,s:v});if(v>al)al=v;}}
     catch(e){if(e instanceof Stop)break;throw e;}
     vals.sort((a,b)=>b.s-a.s);R=vals;res.m=R[0].m;res.s=R[0].s;res.depth=d;}
   // noise: one of the moves within `noise` of the best, at random
   if(o.noise){const ok=R.filter(x=>x.s>=res.s-o.noise);const x=ok[(Math.random()*ok.length)|0];if(x)res.m=x.m;}
   return res;}
+// shuffle: each run of equal values of L (sorted best first) in a random order, in place
+function mixTies(L){for(let a=0;a<L.length;){let b=a+1;while(b<L.length&&L[b].s===L[a].s)b++;
+    for(let i=b-1;i>a;i--){const j=a+((Math.random()*(i-a+1))|0),t=L[i];L[i]=L[j];L[j]=t;}a=b;}return L;}
 function greedy(S,C,o){const top=C.slice(0,o.pick||C.length),b=top[0].s,T=o.temp||1e-9;let tot=0;const w=top.map(x=>{const v=Math.exp((x.s-b)/T);tot+=v;return v;});
   let r=Math.random()*tot;for(let i=0;i<top.length;i++){r-=w[i];if(r<=0)return {m:top[i].m,s:top[i].s,depth:1};}return {m:top[0].m,s:top[0].s,depth:1};}
 // the most visited child so far, told to the game (G.best)
@@ -231,9 +238,9 @@ function negaX(S,d,al,be,o,ply,X){const me=G.turn(S);if(G.done(S))return G.resul
   if(X.tt)X.tt.set(hk,{d,ply,v:best,f:best<=al0?-1:best>=be?1:0,b:bm===null?undefined:keyOf(bm)});
   return best;}
 function childX(T,me,d,al,be,o,ply,X){return G.done(T)?G.result(T,me):G.turn(T)===me?negaX(T,d,al,be,o,ply,X):-negaX(T,d,-be,-al,o,ply,X);}
-function beamX(S,C,o){const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
+function beamX(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
   const X={order:!!o.order,pvs:!!o.pvs,tt:o.tt&&G.hash?new Map():null,k1:[],k2:[],hi:new Map()};
-  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);
+  for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);if(o.shuffle&&d>2)mixTies(R);
     try{for(let i=0;i<R.length;i++){const x=R[i],T=G.play(S,x.m);let v;
         if(X.pvs&&i>0){v=childX(T,me,d-1,al,al+EPS,o,1,X);if(v>al)v=childX(T,me,d-1,al,1e9,o,1,X);}
         else v=childX(T,me,d-1,al,1e9,o,1,X);
