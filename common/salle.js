@@ -292,6 +292,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   quarto:{k:'quarto',fr:"Alignez quatre pièces qui partagent une caractéristique, avec la pièce que l'adversaire vous donne.",en:"Line up four pieces sharing a trait, with the piece your opponent hands you.",es:"Alinea cuatro piezas que compartan una característica, con la pieza que te da el adversario."},
   siam:{k:'siam',fr:"Éléphants contre rhinocéros : poussez un rocher hors du plateau.",en:"Elephants against rhinos: push a rock off the board.",es:"Elefantes contra rinocerontes: empuja una roca fuera del tablero."},
   slither:{k:'slither',fr:"Serpentez jusqu'à relier vos bords.",en:"Slither your way to connection.",es:"Serpentea hasta unir tus bordes."},
+  split:{k:'split',fr:"Scindez vos piles pour occuper le plus de cases.",en:"Split your stacks to occupy the most cells.",es:"Divide tus pilas para ocupar el mayor número de casillas."},
   tintas:{k:'tintas',fr:"Un pion commun, sept couleurs : collectez-les.",en:"One shared pawn, seven colours: race to collect a set.",es:"Un peón común, siete colores: colecciónalos."},
   tumbleweed:{k:'tumbleweed',fr:"Empilez pour contrôler le plateau.",en:"Stack up to control the board.",es:"Apila para controlar el tablero."},
   volo:{k:'volo',fr:"Réunissez tous vos oiseaux en une seule nuée.",en:"Gather all your birds into a single flock.",es:"Reúne todos tus pájaros en una sola bandada."},
