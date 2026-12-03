@@ -196,7 +196,7 @@ ol.log .smm .tag{color:var(--muted);font-size:.72rem}
 <script src="common/core.js?v=138"></script>
 <script src="common/codes.js?v=12"></script>
 <script src="common/salle.js?v=16"></script>
-<script src="common/ai.js?v=4"></script>
+<script src="common/ai.js?v=5"></script>
 <script src="img/siam/siam-art.js?v=2"></script>
 <script>
 // ===== Siam (Didier Dhorbait, Ferti, 2005) =====
@@ -738,9 +738,18 @@ function push(S,from,d,ent){const b=S.b,L=[];let i=from;while(i>=0&&b[i]){L.push
 // worth a draw (0): a side that judges itself ahead turns away from it, a side behind looks for it.
 let REP=null;
 const key=S=>String.fromCharCode.apply(null,S.b)+S.res[0]+S.res[1]+S.turn;
-function keyOfSig(g){const b=[],p=g.split('|'),s=p[0];for(let i=0;i<s.length;i++){const ch=s[i];
+function keyOfSig(g,k){let b=[];const p=g.split('|'),s=p[0];for(let i=0;i<s.length;i++){const ch=s[i];
     if(ch==='.')b.push(0);else if(ch==='r')b.push(1);else{b.push(2+4*(ch==='e'?SM.ELE:SM.RHI)+DN.indexOf(s[++i]));}}
-  const r=p[1].split(',');return String.fromCharCode.apply(null,b)+r[0]+r[1]+p[2];}
+  if(k)b=symB(b,k);const r=p[1].split(',');return String.fromCharCode.apply(null,b)+r[0]+r[1]+p[2];}
+// The four images of a position (03.12.2026): k bit 1 left-right (files a↔e, b↔d, E↔W), bit 2 top-bottom (rows 1↔5,
+// 2↔4, N↔S); the rocks b3 c3 d3 and the marked c1 c5 keep their places, so the rules are the same on each image. Each
+// k is its own inverse.
+const SQ=new Int8Array(100),DM=new Int8Array(16);
+for(let k=0;k<4;k++){for(let i=0;i<25;i++){const x=i%5,y=(i/5)|0;SQ[k*25+i]=(k&1?4-x:x)+5*(k&2?4-y:y);}
+  for(let d=0;d<4;d++)DM[k*4+d]=(d&1)?(k&1?d^2:d):(k&2?d^2:d);}
+function symB(b,k){const o=new Int8Array(25);for(let i=0;i<25;i++){const v=b[i];o[SQ[k*25+i]]=v>=2?v-((v-2)&3)+DM[k*4+((v-2)&3)]:v;}return o;}
+const symM=(m,k)=>{if(!k)return m;const d=m&3,t=(m>>2)&31,f=(m>>7)&31,kd=m>>12;
+  return MK(kd,kd===0?0:SQ[k*25+f],kd===2?0:SQ[k*25+t],kd===2?0:DM[k*4+d]);};
 function play(S,m){const T={b:S.b.slice(),res:S.res.slice(),turn:S.turn,col:S.col,n:S.n+1,win:-1,rp:false},b=T.b;
   const d=m&3,t=(m>>2)&31,f=(m>>7)&31,k=m>>12,s=S.turn,c=S.col[s];let w=-1;
   if(k===0){T.res[s]--;const a=2+4*c+d;if(b[t])w=push(T,t,d,a);else b[t]=a;}
@@ -787,20 +796,26 @@ function evalS(S,p){const b=S.b,mine=S.col[p],q=Q,W=q.W,mv=S.turn;let v=0,thr=0;
 function gen(S){const out=[],p=S.turn;for(const m of legal(S)){const T=play(S,m);out.push({m,s:T.win>=0?result(T,p):T.rp?0:evalS(T,p)});}
   out.sort((a,b)=>b.s-a.s);return out;}
 // TELL: the search in flight is the move's own: its best move so far goes to aiBest (core's worker, « Jouer maintenant »)
-let TELL=false;
+let TELL=false,SY=0;   // SY: the image searched (the moves told and played are mapped back)
 const KS=AISearch({moves:gen,play,turn:S=>S.turn,done:S=>S.win>=0||S.rp,result,eval:evalS,playout:()=>{},scratch:S=>S,hash:key,
-  best:r=>{if(TELL)aiBest({move:code(r.m),score:r.s,depth:r.depth});}});
+  best:r=>{if(TELL)aiBest({move:code(symM(r.m,SY)),score:r.s,depth:r.depth});}});
 function fromPos(P0){const b=new Int8Array(25);for(let i=0;i<25;i++){const q=P0.p[i];b[i]=!q?0:q.t===SM.ROCK?1:2+4*q.t+DN.indexOf(q.d);}
   return {b,res:P0.res.slice(),turn:P0.turn,col:P0.col.slice(),n:P0.n||0,win:-1,rp:false};}
-function search(P0,opt){const S=fromPos(P0);REP=null;Q=opt.ev?{...P,...opt.ev}:P;
+// The opening (03.12.2026, on trial): while fewer than opt.opening moves are played (both sides), opt.sym searches one of
+// the four images of the position, drawn at random, and opt.tol (common/ai.js) draws among the moves within tol of the
+// best, when the best is worth tolLo or more to the side to move; after the opening, neither.
+function search(P0,opt){const S=fromPos(P0);REP=null;Q=opt.ev?{...P,...opt.ev}:P;SY=0;
   // level 0: a legal move at random; mix p (the levels just above): a move at random with probability p, else the level's own
   if(opt.random||opt.mix&&Math.random()<opt.mix){const L=legal(S);return L.length?{move:code(L[(Math.random()*L.length)|0]),score:0,depth:0,random:true}:null;}
-  if(opt.hist){REP=new Map();for(const g in opt.hist)REP.set(keyOfSig(g),opt.hist[g]);S.k=key(S);}
-  KS.start(opt.nodes);const C=gen(S);if(!C.length)return null;
-  if(C[0].s>=1000)return {move:code(C[0].m),score:C[0].s,depth:1};   // a rock out at once, won
-  if(C.length===1)return {move:code(C[0].m),score:C[0].s,depth:0,forced:true};
-  TELL=typeof aiBest==='function';const r=KS[opt.algo](S,C,opt);TELL=false;
-  return {move:code(r.m),score:r.s,depth:r.depth,nodes:KS.nodes()};}
+  const op=opt.opening>0&&S.n<opt.opening;
+  if(op&&opt.sym){SY=(Math.random()*4)|0;if(SY)S.b=symB(S.b,SY);}
+  if(opt.hist){REP=new Map();for(const g in opt.hist)REP.set(keyOfSig(g,SY),opt.hist[g]);S.k=key(S);}
+  KS.start(opt.nodes);const C=gen(S);if(!C.length)return null;const out=m=>code(symM(m,SY));
+  if(C[0].s>=1000)return {move:out(C[0].m),score:C[0].s,depth:1};   // a rock out at once, won
+  if(C.length===1)return {move:out(C[0].m),score:C[0].s,depth:0,forced:true};
+  const o=opt.tol&&!op?{...opt,tol:0}:opt;
+  TELL=typeof aiBest==='function';const r=KS[opt.algo](S,C,o);TELL=false;
+  const R={move:out(r.m),score:r.s,depth:r.depth,nodes:KS.nodes()};if(r.alt)R.alt=r.alt;if(op&&opt.sym)R.sym=SY;return R;}
 return {search,evalS,gen,legal,play,fromPos,code,key,keyOfSig,P};
 }
 /*AIEND*/
@@ -817,6 +832,11 @@ return {search,evalS,gen,legal,play,fromPos,code,key,keyOfSig,P};
 // shuffle (02.12.2026): the searching levels played the same game every time (no randomness); the root moves of equal
 // value are now searched in a random order, so one of them at random is played, at no cost in strength (common/ai.js).
 // greedy (level 0) already draws among the moves of equal value.
+// Opening of level 5 (03.12.2026, on trial, res/siam/ouverture): level 5 against itself still began every game the same
+// way (+b5S +a4S +e3W +a4E: 1 start of 4 moves in 100 games). For the first 8 moves of the game (both sides): one of the
+// four images of the position searched, at random (the search is not symmetric below the root: +b5S and its mirror +d5S
+// were valued 0.41 apart), and one of the moves within 0.3 of the best, drawn by closeness, when the best is worth 0 or
+// more to the side to move (no draw in a position judged behind, nor when a win is seen); after the 8th move, the best.
 const BW=[16,10,8,6],BX=[24,14,10,8],BXX=[56,32,20,14];
 const LEVELS={
   l6:{algo:'greedy'},
@@ -824,8 +844,8 @@ const LEVELS={
   l9:{algo:'beam',depth:5,widths:BW,shuffle:true},
   l10:{algo:'beam',depth:7,widths:BX,tt:true,shuffle:true},
   l11:{algo:'beam',depth:9,widths:BX,tt:true,nodes:100000,shuffle:true},
-  l12:{algo:'beam',depth:9,widths:BXX,tt:true,nodes:1000000,shuffle:true}};
-const HINT={...LEVELS.l12};
+  l12:{algo:'beam',depth:9,widths:BXX,tt:true,nodes:1000000,shuffle:true,opening:8,tol:.3,tolLo:0,sym:true}};
+const HINT={...LEVELS.l12,opening:0};   // the hint: always the best move, never the opening's draw
 // The engine: its kind (no versions since 21.11.2026), under the level and in « Signaler un défaut » ·
 // levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
 const ENGINE={fr:"recherche en faisceau",en:"beam search",es:"búsqueda en haz"};
@@ -866,7 +886,7 @@ const GAME={id:'siam',again:()=>true,seatCol:s=>s?'camp1':'camp0',   // Élépha
   playerCard,logNode,logText,
   home:()=>{shown=null;drawBoard();},
   levels:LEVELS,levelDefault:'l8',engine:ENGINE,levelDesc,hintLevel:HINT,
-  aiOpt:v=>({hist:histOf(v)}),wasm:{id:'siam',v:4},aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
+  aiOpt:v=>({hist:histOf(v)}),wasm:{id:'siam',v:5},aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||SiamAI(SM)).search(aiPos(st),opt),
   evalInfo};
 coreStart();
 </script>

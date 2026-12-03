@@ -46,6 +46,12 @@
 //             that random order among equal values, and the best move found so far first (mixing at every depth also
 //             put moves carrying bounds only first: 7 to 13 % more positions read, 02.12.2026). The first move searched
 //             among those of the best value is the one played: a move at random among them, without searching more
+//    tol      the root window is lowered by tol below the best value so far, so every root move within tol of the best
+//             carries its exact value (the others a bound); one of them is drawn, weight 1 − (best − v)/tol (the best
+//             1, a move tol below it 0), when tolLo <= best < tolHi (default −1e9, 500: no draw when a win is seen);
+//             the result carries the drawn move's value, and alt: [its rank, moves in the draw] ([−1, 0] when the
+//             guard keeps the best).
+//             Costs positions (the window is wider), never depth beyond what the budget allows (03.12.2026)
 //    nodes    the budget given to start: positions searched at most (default: none, the depth is always completed)
 //  mcts    UCT with progressive widening over the candidate order; each simulation plays out a short guided game (the
 //          game's playout) then scores it: a finished game 0.9-1 / 0.5 / 0-0.1 by margin, else sigmoid(eval/scale)
@@ -72,14 +78,21 @@ function nega(S,d,al,be,o,ply){const me=G.turn(S);if(G.done(S))return G.result(S
   return best;}
 // a child's value for `me` (the same side may move twice in a row)
 function child(T,me,d,al,be,o,ply){return G.done(T)?G.result(T,me):G.turn(T)===me?nega(T,d,al,be,o,ply):-nega(T,d,-be,-al,o,ply);}
-function beam(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
+function beam(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),tol=o.tol||0,res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
   for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);
-    try{for(const x of R){const v=child(G.play(S,x.m),me,d-1,al,1e9,o,1);vals.push({m:x.m,s:v});if(v>al)al=v;}}
+    try{for(const x of R){const v=child(G.play(S,x.m),me,d-1,al-tol,1e9,o,1);vals.push({m:x.m,s:v});if(v>al)al=v;}}
     catch(e){if(e instanceof Stop)break;throw e;}
     vals.sort((a,b)=>b.s-a.s);R=vals;res.m=R[0].m;res.s=R[0].s;res.depth=d;}
   // noise: one of the moves within `noise` of the best, at random
   if(o.noise){const ok=R.filter(x=>x.s>=res.s-o.noise);const x=ok[(Math.random()*ok.length)|0];if(x)res.m=x.m;}
+  if(tol)pickTol(R,res,o);
   return res;}
+// tol: one of the root moves within tol of the best (R sorted best first, exact values in that window), by closeness
+function pickTol(R,res,o){const T=o.tol,b=R[0].s,lo=o.tolLo!==undefined?o.tolLo:-1e9,hi=o.tolHi!==undefined?o.tolHi:500;
+  res.alt=[-1,0];if(b<lo||b>=hi)return;
+  const w=[];let tot=0;for(const x of R){const v=x.s>b-T?1-(b-x.s)/T:0;w.push(v);if(v>0)res.alt[1]++;tot+=v;}
+  let r=Math.random()*tot;for(let i=0;i<R.length;i++){r-=w[i];if(w[i]>0&&r<=0){res.m=R[i].m;res.s=R[i].s;res.alt[0]=i;return;}}
+  res.m=R[0].m;res.alt[0]=0;}
 // shuffle: each run of equal values of L (sorted best first) in a random order, in place
 function mixTies(L){for(let a=0;a<L.length;){let b=a+1;while(b<L.length&&L[b].s===L[a].s)b++;
     for(let i=b-1;i>a;i--){const j=a+((Math.random()*(i-a+1))|0),t=L[i];L[i]=L[j];L[j]=t;}a=b;}return L;}
@@ -239,16 +252,17 @@ function negaX(S,d,al,be,o,ply,X){const me=G.turn(S);if(G.done(S))return G.resul
   if(X.tt)X.tt.set(hk,{d,ply,v:best,f:best<=al0?-1:best>=be?1:0,b:bm===null?undefined:keyOf(bm)});
   return best;}
 function childX(T,me,d,al,be,o,ply,X){return G.done(T)?G.result(T,me):G.turn(T)===me?negaX(T,d,al,be,o,ply,X):-negaX(T,d,-be,-al,o,ply,X);}
-function beamX(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
+function beamX(S,C,o){if(o.shuffle)C=mixTies(C.slice());const me=G.turn(S),tol=o.tol||0,res={m:C[0].m,s:C[0].s,depth:1};let R=C.slice(0,o.widths[0]).map(x=>({m:x.m,s:x.s}));
   const X={order:!!o.order,pvs:!!o.pvs,tt:o.tt&&G.hash?new Map():null,k1:[],k2:[],hi:new Map()};
   for(let d=2;d<=o.depth;d++){const vals=[];let al=-1e9;if(tell)tell(res.m,res.s,res.depth);
     try{for(let i=0;i<R.length;i++){const x=R[i],T=G.play(S,x.m);let v;
-        if(X.pvs&&i>0){v=childX(T,me,d-1,al,al+EPS,o,1,X);if(v>al)v=childX(T,me,d-1,al,1e9,o,1,X);}
-        else v=childX(T,me,d-1,al,1e9,o,1,X);
+        if(X.pvs&&i>0){v=childX(T,me,d-1,al-tol,al-tol+EPS,o,1,X);if(v>al-tol)v=childX(T,me,d-1,al-tol,1e9,o,1,X);}
+        else v=childX(T,me,d-1,al-tol,1e9,o,1,X);
         vals.push({m:x.m,s:v});if(v>al)al=v;}}
     catch(e){if(e instanceof Stop)break;throw e;}
     vals.sort((a,b)=>b.s-a.s);R=vals;res.m=R[0].m;res.s=R[0].s;res.depth=d;}
   if(o.noise){const ok=R.filter(x=>x.s>=res.s-o.noise);const x=ok[(Math.random()*ok.length)|0];if(x)res.m=x.m;}
+  if(tol)pickTol(R,res,o);
   return res;}
 const anyOf=(o,L)=>{for(const k of L)if(o[k])return true;return false;};
 const BX=['order','pvs','tt'];
