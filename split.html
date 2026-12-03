@@ -52,6 +52,8 @@
 .spm svg{width:15px;height:15px;flex:none}
 .spm .tag{color:var(--muted);font-size:.72rem}
 ol.log li{align-items:center}
+/* players' cards: no colour while a swap is to be chosen */
+.dot.spx{background:transparent;border:1.5px dashed var(--muted)}
 </style>
 <style>
 /* accueil : ce qui est propre à Split ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
@@ -91,20 +93,24 @@ ol.log li{align-items:center}
         <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
       </div>
       <form class="form" id="createForm" hidden>
+        <label for="cSwap"><span data-i18n="swapOpt">Swap</span><select id="cSwap"></select></label>
         <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
         <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
         <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
       </form>
       <form class="form" id="aiForm" hidden>
+        <label for="aSwap"><span data-i18n="swapOpt">Swap</span><select id="aSwap"></select></label>
         <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
         <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="faceForm" hidden>
+        <label for="fSwap"><span data-i18n="swapOpt">Swap</span><select id="fSwap"></select></label>
         <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="testForm" hidden>
+        <label for="tSwap"><span data-i18n="swapOpt">Swap</span><select id="tSwap"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="loadForm" hidden>
@@ -182,18 +188,26 @@ ol.log li{align-items:center}
 /*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
 const SP=(()=>{
 
- // les six directions (coordonnées axiales), les orientations des tuiles, tuiles par joueur, pions par joueur
- const D=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],OR='abc',TUILES=4,PIONS=16;
+ // les six directions (coordonnées axiales), les orientations des tuiles
+ const D=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],OR='abc';
  const cle=(q,r)=>q+','+r;
  const lit=k=>{const i=k.indexOf(',');return[+k.slice(0,i),+k.slice(i+1)];};
  const voisin=(k,d)=>{const[q,r]=lit(k);return cle(q+D[d][0],r+D[d][1]);};
 
- // ---- rules(src) : pas d'option.
- function rules(src){return{};}
+ // ---- rules(src) : une option, swap (l'échange) : 0 aucun ; 1 le siège 0 pose la première pile, le siège 1 choisit
+ //      de la prendre ou non ; 2 le siège 0 pose les deux piles, le siège 1 choisit la sienne.
+ function rules(src){const s=+(src||{}).swap;return{swap:s===1||s===2?s:0};}
 
- // ---- init(r) : phase 0 = construction du plateau, 1 = pose des piles, 2 = jeu ;
- //      nt = tuiles posées ; c = le plateau, case « q,r » → null (vide) ou [siège, pions].
- function init(r){return{phase:0,turn:0,nt:0,c:{}};}
+ // ---- les réglages d'une partie, tirés des règles : tuiles par joueur, pions d'une pile, cases déjà posées au départ.
+ //      Aujourd'hui fixes ; une option de taille ou de départ les changera ici, et nulle part ailleurs.
+ function reglages(r){return{tuiles:4,pions:16,depart:[]};}
+
+ // ---- init(r) : phase 0 = construction du plateau, 1 = pose des piles (et le choix d'un échange), 2 = jeu ;
+ //      c = le plateau, case « q,r » → null (vide) ou [camp, pions] ; camp 0 : la pile posée la première, qui joue la
+ //      première ; camp 1 : l'autre ; col[s] = le camp du siège s (null tant qu'un échange reste à choisir) ;
+ //      nt = tuiles posées, np = piles posées ; T, P, swap : les réglages, gardés dans la position.
+ function init(r,g){g=g||reglages(r);const c={};for(const k of g.depart)c[k]=null;
+  return{phase:0,turn:0,nt:0,np:0,c,T:g.tuiles,P:g.pions,swap:r.swap,col:r.swap?null:[0,1]};}
 
  // les quatre cases d'une tuile posée sur (q,r) dans l'orientation k (0, 1, 2)
  function tuile(q,r,k){
@@ -221,7 +235,7 @@ const SP=(()=>{
   return pas?x:null;
  }
 
- // les coups de jeu du siège p
+ // les coups de jeu du camp p
  function coups(st,p){
   const out=[];
   for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p||v[1]<2)continue;
@@ -229,16 +243,21 @@ const SP=(()=>{
     for(let n=1;n<v[1];n++)out.push({code:k+'>'+a+':'+n,de:k,a,n});}}
   return out;
  }
- // le siège p peut-il encore jouer ?
+ // le camp p peut-il encore jouer ?
  function peut(st,p){
   for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p||v[1]<2)continue;for(let d=0;d<6;d++)if(glisse(st,k,d))return true;}
   return false;
  }
+ // le camp du siège qui joue (pendant la pose des piles : le camp de la pile à poser ; null pendant le choix)
+ function camp(st){if(st.phase===0||choix(st))return null;if(st.phase===1)return st.np;return st.col[st.turn];}
+ // un échange reste-t-il à choisir ? (échange 1 : après la première pile ; échange 2 : après les deux)
+ function choix(st){return st.phase===1&&st.col===null&&st.np===st.swap;}
 
- // ---- legalMoves(st) : selon la phase, les tuiles possibles, les cases de bord libres, ou les coups de jeu.
+ // ---- legalMoves(st) : selon la phase, les tuiles possibles, les cases de bord libres, le choix (« swap » : le
+ //      siège 1 prend le camp 0, la première pile ; « keep » : il garde le camp 1), ou les coups de jeu.
  function legalMoves(st){
   if(st.phase===0){
-   if(st.nt===0)return[{code:'0,0a',cells:tuile(0,0,0)}];
+   if(!Object.keys(st.c).length)return[{code:'0,0a',cells:tuile(0,0,0)}];
    const ancres=[],vu=new Set(),out=[];
    for(const k in st.c)for(let d=0;d<6;d++){const v=voisin(k,d);for(let e=0;e<6;e++){const w=voisin(v,e);if(!vu.has(w)){vu.add(w);ancres.push(w);}}}
    for(const a of ancres){const[q,r]=lit(a);
@@ -248,19 +267,19 @@ const SP=(()=>{
      out.push({code:a+OR[o],cells:cs});}}
    return out;
   }
-  if(st.phase===1)return bord(st).filter(k=>st.c[k]===null).map(k=>({code:k}));
-  return coups(st,st.turn);
+  if(st.phase===1){if(choix(st))return[{code:'swap'},{code:'keep'}];return bord(st).filter(k=>st.c[k]===null).map(k=>({code:k}));}
+  return coups(st,camp(st));
  }
 
  // ---- legal(st, code) : le code canonique d'un coup légal, ou null (espaces, majuscules, « +1 » ou « 01 » tolérés).
  function legal(st,code){
   if(typeof code!=='string')return null;
   const s=code.replace(/\s+/g,'').toLowerCase().replace(/[+-]?\d+/g,m=>String(parseInt(m,10)));
-  if(!/^(-?\d+,-?\d+[abc]|-?\d+,-?\d+|-?\d+,-?\d+>-?\d+,-?\d+:\d+)$/.test(s))return null;
+  if(!/^(-?\d+,-?\d+[abc]|-?\d+,-?\d+|-?\d+,-?\d+>-?\d+,-?\d+:\d+|swap|keep)$/.test(s))return null;
   return legalMoves(st).some(m=>m.code===s)?s:null;
  }
 
- // le plus grand groupe de piles du siège p reliées par des côtés
+ // le plus grand groupe de piles du camp p reliées par des côtés
  function groupe(st,p){
   const vu=new Set();let best=0;
   for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p||vu.has(k))continue;
@@ -269,43 +288,56 @@ const SP=(()=>{
    best=Math.max(best,n);}
   return best;
  }
- // la fin : v = {a, b : cases du vainqueur et du perdant ; ha, hb : leurs plus grands groupes} (siège 0 d'abord si nulle)
+ // la fin : w = le siège vainqueur ; v = {a, b : cases du vainqueur et du perdant ; ha, hb : leurs plus grands groupes}
+ // (siège 0 d'abord si nulle)
  function fin(st){
   const n=[0,0];for(const k in st.c){const v=st.c[k];if(v)n[v[0]]++;}
   const h=[groupe(st,0),groupe(st,1)];
-  const w=n[0]!==n[1]?(n[0]>n[1]?0:1):h[0]!==h[1]?(h[0]>h[1]?0:1):-1;
-  const g=w===1?1:0;
-  return{w,why:n[0]!==n[1]?'w_score':w>=0?'w_group':'w_tie',v:{a:n[g],b:n[1-g],ha:h[g],hb:h[1-g]}};
+  const wc=n[0]!==n[1]?(n[0]>n[1]?0:1):h[0]!==h[1]?(h[0]>h[1]?0:1):-1;
+  const w=wc<0?-1:st.col.indexOf(wc),g=wc<0?st.col[0]:wc;
+  return{w,why:n[0]!==n[1]?'w_score':wc>=0?'w_group':'w_tie',v:{a:n[g],b:n[1-g],ha:h[g],hb:h[1-g]}};
  }
- // qui joue ensuite : l'autre s'il peut, sinon le même s'il peut, sinon personne (-1)
+ // le jeu commence : le camp 0 joue le premier (le camp 1 s'il est seul à pouvoir bouger ; personne : fin)
+ function debut(n){n.phase=2;const s=peut(n,0)?0:peut(n,1)?1:-1;if(s<0)return fin(n);n.turn=n.col.indexOf(s);return null;}
+ // qui joue ensuite : l'autre camp s'il peut, sinon le même s'il peut, sinon personne (-1)
  function suivant(st,p){const o=1-p;return peut(st,o)?o:peut(st,p)?p:-1;}
 
  // ---- play(st, code) : joue un code canonique et légal. Renvoie {st, e, last, over}.
- //   e : {p, code, t: 'tuile' | 'pile' | 'coup'} et, pour un coup, {de, a, n} ; last : {cells : les cases touchées}.
+ //   e : {p, code, t: 'tuile' | 'pile' | 'choix' | 'coup'} et, pour une pile, {c : son camp, n : ses pions}, pour un
+//   coup, {c, de, a, n} ;
+ //   last : {cells : les cases touchées}.
  function play(st,code){
-  const n={phase:st.phase,turn:st.turn,nt:st.nt,c:{...st.c}},p=st.turn;
+  const n={...st,c:{...st.c}},p=st.turn;
   if(st.phase===0){
    const[q,r]=lit(code.slice(0,-1)),cs=tuile(q,r,OR.indexOf(code[code.length-1]));
    for(const x of cs)n.c[x]=null;
    n.nt++;n.turn=1-p;
-   if(n.nt>=2*TUILES){n.phase=1;n.turn=0;}
+   if(n.nt>=2*st.T){n.phase=1;n.turn=0;}
    return{st:n,e:{p,code,t:'tuile'},last:{cells:cs},over:null};
   }
-  if(st.phase===1){
-   n.c[code]=[p,PIONS];
+  if(st.phase===1&&choix(st)){
+   n.col=code==='swap'?[1,0]:[0,1];
    let over=null;
-   if(p===0)n.turn=1;
-   else{n.phase=2;const s=peut(n,0)?0:peut(n,1)?1:-1;if(s<0)over=fin(n);else n.turn=s;}
-   return{st:n,e:{p,code,t:'pile'},last:{cells:[code]},over};
+   if(n.np<2)n.turn=n.col.indexOf(1);else over=debut(n);
+   return{st:n,e:{p,code,t:'choix'},last:{cells:[]},over};
   }
-  const m=/^(.+)>(.+):(\d+)$/.exec(code),de=m[1],a=m[2],k=+m[3];
-  n.c[de]=[p,st.c[de][1]-k];n.c[a]=[p,k];
-  const s=suivant(n,p);let over=null;
-  if(s<0)over=fin(n);else n.turn=s;
-  return{st:n,e:{p,code,t:'coup',de,a,n:k},last:{cells:[de,a]},over};
+  if(st.phase===1){
+   const c=st.np;n.c[code]=[c,st.P];n.np++;
+   let over=null;
+   // les deux piles posées et les camps connus : on joue ; sinon le siège 1 pose la sienne (sans échange) ou choisit
+   // (échange 1 après la première pile, échange 2 après les deux) ; échange 2 après la première : le siège 0 rejoue
+   if(n.np===2&&n.col)over=debut(n);
+   else if(n.np===2||st.swap!==2)n.turn=1;
+   return{st:n,e:{p,code,t:'pile',c,n:st.P},last:{cells:[code]},over};
+  }
+  const m=/^(.+)>(.+):(\d+)$/.exec(code),de=m[1],a=m[2],k=+m[3],c=camp(st);
+  n.c[de]=[c,st.c[de][1]-k];n.c[a]=[c,k];
+  const s=suivant(n,c);let over=null;
+  if(s<0)over=fin(n);else n.turn=n.col.indexOf(s);
+  return{st:n,e:{p,code,t:'coup',c,de,a,n:k},last:{cells:[de,a]},over};
  }
 
- return{rules,init,legalMoves,legal,play,tuile,bord,peut,D,PIONS,TUILES};
+ return{rules,reglages,init,legalMoves,legal,play,tuile,bord,peut,camp,choix,D};
 })();
 // le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées
 function spReplay(rules,moves){
@@ -324,72 +356,78 @@ const SP_TEXTES={
   regles:['On construit d’abord le plateau : chacun pose à son tour une tuile de quatre cases qui touche le plateau déjà posé, quatre tuiles chacun.',
    'Chacun pose ensuite sa pile de seize pions sur une case libre du bord extérieur du plateau.',
    'À son tour, on scinde une de ses piles en deux : la partie qui part, au moins un pion, glisse en ligne droite jusqu’à la dernière case libre avant un obstacle (une autre pile, un trou, le bord). Au moins un pion reste sur place.',
-   'Qui ne peut plus bouger passe son tour jusqu’à la fin. Quand personne ne peut plus bouger, le plus de cases occupées gagne ; à égalité, le plus grand groupe de piles qui se touchent.'],
+   'Qui ne peut plus bouger passe son tour jusqu’à la fin. Quand personne ne peut plus bouger, le plus de cases occupées gagne ; à égalité, le plus grand groupe de piles qui se touchent.',
+   'Option choisie à la création. Soit le premier joueur pose sa pile et le second choisit de la prendre (il jouera alors le premier, l’autre pose la seconde pile) ou de poser la sienne ; soit le premier joueur pose les deux piles et le second choisit la sienne. La pile posée la première joue toujours la première.'],
   fins:{w_score:'{a} cases contre {b}',w_group:'{a} cases chacun ; plus grand groupe : {ha} contre {hb}',w_tie:'égalité parfaite : {a} cases et un groupe de {ha} chacun'},
-  coup:e=>e.t==='tuile'?'tuile en '+e.code:e.t==='pile'?'pile posée en '+e.code:e.n+(e.n>1?' pions de ':' pion de ')+e.de+' à '+e.a},
+  coup:e=>e.t==='choix'?(e.code==='swap'?'prend la première pile':'laisse la première pile'):e.t==='tuile'?'tuile en '+e.code:e.t==='pile'?'pile posée en '+e.code:e.n+(e.n>1?' pions de ':' pion de ')+e.de+' à '+e.a},
  en:{nom:'Split',phrase:'Split your stacks to occupy the most cells.',
   regles:['First build the board: in turn, each player adds a four-cell tile touching the board already laid, four tiles each.',
    'Then each player puts a stack of sixteen pieces on a free cell of the board’s outer edge.',
    'On your turn, split one of your stacks in two: the part that leaves, at least one piece, slides in a straight line to the last free cell before an obstacle (another stack, a hole, the edge). At least one piece stays behind.',
-   'A player who cannot move is skipped until the end. When nobody can move, the most occupied cells wins; on a tie, the largest group of touching stacks.'],
+   'A player who cannot move is skipped until the end. When nobody can move, the most occupied cells wins; on a tie, the largest group of touching stacks.',
+   'An option chosen when the game is created. Either the first player places their stack and the second chooses whether to take it (they then move first, and the other places the second stack) or to place their own; or the first player places both stacks and the second chooses theirs. The stack placed first always moves first.'],
   fins:{w_score:'{a} cells to {b}',w_group:'{a} cells each; largest group: {ha} to {hb}',w_tie:'complete tie: {a} cells and a group of {ha} each'},
-  coup:e=>e.t==='tuile'?'tile at '+e.code:e.t==='pile'?'stack placed at '+e.code:e.n+(e.n>1?' pieces from ':' piece from ')+e.de+' to '+e.a},
+  coup:e=>e.t==='choix'?(e.code==='swap'?'takes the first stack':'leaves the first stack'):e.t==='tuile'?'tile at '+e.code:e.t==='pile'?'stack placed at '+e.code:e.n+(e.n>1?' pieces from ':' piece from ')+e.de+' to '+e.a},
  es:{nom:'Split',phrase:'Divide tus pilas para ocupar el mayor número de casillas.',
   regles:['Primero se construye el tablero: por turnos, cada jugador coloca una pieza de cuatro casillas que toque el tablero ya colocado, cuatro piezas cada uno.',
    'Después, cada jugador pone su pila de dieciséis fichas en una casilla libre del borde exterior del tablero.',
    'En tu turno, divide una de tus pilas en dos: la parte que sale, al menos una ficha, se desliza en línea recta hasta la última casilla libre antes de un obstáculo (otra pila, un hueco, el borde). Al menos una ficha se queda.',
-   'Quien no puede moverse pasa hasta el final. Cuando nadie puede moverse, gana quien ocupa más casillas; en caso de empate, el mayor grupo de pilas que se tocan.'],
+   'Quien no puede moverse pasa hasta el final. Cuando nadie puede moverse, gana quien ocupa más casillas; en caso de empate, el mayor grupo de pilas que se tocan.',
+   'Opción elegida al crear la partida. O bien el primer jugador coloca su pila y el segundo elige quedársela (entonces juega primero y el otro coloca la segunda pila) o colocar la suya; o el primer jugador coloca las dos pilas y el segundo elige la suya. La pila colocada primero juega siempre primero.'],
   fins:{w_score:'{a} casillas contra {b}',w_group:'{a} casillas cada uno; mayor grupo: {ha} contra {hb}',w_tie:'empate total: {a} casillas y un grupo de {ha} cada uno'},
-  coup:e=>e.t==='tuile'?'pieza en '+e.code:e.t==='pile'?'pila colocada en '+e.code:e.n+(e.n>1?' fichas de ':' ficha de ')+e.de+' a '+e.a},
+  coup:e=>e.t==='choix'?(e.code==='swap'?'toma la primera pila':'deja la primera pila'):e.t==='tuile'?'pieza en '+e.code:e.t==='pile'?'pila colocada en '+e.code:e.n+(e.n>1?' fichas de ':' ficha de ')+e.de+' a '+e.a},
 };
-const ruleLi=(L,lab,note)=>`<ul>${SP_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[4]}</b> : ${note}</li></ul>`;
+const ruleLi=(L,lab,note)=>`<ul>${SP_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[SP_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
 const SP_I18N={fr:{
  title:SP_TEXTES.fr.nom,lede:SP_TEXTES.fr.phrase,by:"Règles d’un jeu de Francesco Rotta.",
  cBlue:"Bleu",cAmber:"Ambre",needConfirm:"Confirmer chaque coup",
  ph0:"Construction du plateau",ph1:"Pose des piles",ph2:"Partie",
- st_tile:"{ph} · posez une tuile ({n}/8).",st_tile1:"{ph} · posez la première tuile.",st_pile:"{ph} · posez votre pile de 16 sur le bord extérieur.",
+ st_tile:"{ph} · posez une tuile ({n}/{m}).",st_tile1:"{ph} · posez la première tuile.",st_pile:"{ph} · posez {pile} ({n} pions) sur le bord extérieur.",
  st_pick:"{ph} · choisissez une pile à scinder.",st_split:"{ph} · détacher {n} sur {h}, puis choisissez la direction.",
  st_blockedN:" {name} ne peut plus bouger.",st_blockedY:" Votre adversaire ne peut plus bouger.",
- w_tile:"{ph} · {name} pose une tuile ({n}/8).",w_pile:"{ph} · {name} pose sa pile.",w_move:"{ph} · au tour de {name}.",
+ w_tile:"{ph} · {name} pose une tuile ({n}/{m}).",w_pile:"{ph} · {name} pose {pile}.",w_move:"{ph} · au tour de {name}.",
  pend_tile:"Tuile en {c} : touchez-la pour la tourner.",pend_tileM:"Tuile en {c} : cliquez dessus pour la tourner.",pend_tile1:"Première tuile, au centre.",
- pend_pile:"Pile de 16 en {c}.",pend_mv:"{n} de {a} vers {b} ; {k} restent.",pend_mv1:"{n} de {a} vers {b} ; 1 reste.",
+ pend_pile:"Pile de {n} en {c}.",pend_mv:"{n} de {a} vers {b} ; {k} restent.",pend_mv1:"{n} de {a} vers {b} ; 1 reste.",
  rotate:"Tourner",less:"Un de moins",more:"Un de plus",
  d_tile:"tuile {c}",d_pile:"pile en {c}",d_mv:"{n} de {a} à {b}",
  cells:"cases",grp:"groupe {g}",ptsT:"{n} cases occupées ; plus grand groupe : {g}",tiles:"tuiles",
+ swapOpt:"Échange",swap0:"Aucun",swap1:"Après la première pile",swap2:"Le premier pose les deux piles",pileB:"la pile bleue",pileA:"la pile ambre",st_choose:"{ph} · choisissez votre couleur ; le Bleu joue le premier.",w_choose:"{ph} · {name} choisit sa couleur.",takeB:"Prendre le Bleu",takeA:"Prendre l’Ambre",d_takeB:"prend le Bleu",d_takeA:"prend l’Ambre",
  boardLbl:"Plateau de "+SP_TEXTES.fr.nom,
- rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Plateau','Piles','Coup','Fin','Notation'],'une case se nomme par ses coordonnées « q,r » (la première tuile en 0,0) ; une tuile, par une de ses deux cases du milieu et son orientation a, b ou c (« 2,-1c ») ; un coup, « départ>arrivée:pions » (« 3,-2>3,1:7 »).')}
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Plateau','Piles','Coup','Fin','Échange','Notation'],'une case se nomme par ses coordonnées « q,r » (la première tuile en 0,0) ; une tuile, par une de ses deux cases du milieu et son orientation a, b ou c (« 2,-1c ») ; un coup, « départ>arrivée:pions » (« 3,-2>3,1:7 ») ; le choix de l’échange, « swap » (prendre la première pile) ou « keep » (la laisser).')}
  <p class="hint" style="margin-top:.6em">Règles d’un jeu de Francesco Rotta (2010), redites ici avec nos mots.</p>`
 },en:{
  title:SP_TEXTES.en.nom,lede:SP_TEXTES.en.phrase,by:"Rules of a game by Francesco Rotta.",
  cBlue:"Blue",cAmber:"Amber",needConfirm:"Confirm each move",
  ph0:"Building the board",ph1:"Placing the stacks",ph2:"Play",
- st_tile:"{ph} · place a tile ({n}/8).",st_tile1:"{ph} · place the first tile.",st_pile:"{ph} · place your stack of 16 on the outer edge.",
+ st_tile:"{ph} · place a tile ({n}/{m}).",st_tile1:"{ph} · place the first tile.",st_pile:"{ph} · place {pile} ({n} pieces) on the outer edge.",
  st_pick:"{ph} · choose a stack to split.",st_split:"{ph} · split off {n} of {h}, then choose the direction.",
  st_blockedN:" {name} cannot move any more.",st_blockedY:" Your opponent cannot move any more.",
- w_tile:"{ph} · {name} is placing a tile ({n}/8).",w_pile:"{ph} · {name} is placing their stack.",w_move:"{ph} · {name} to move.",
+ w_tile:"{ph} · {name} is placing a tile ({n}/{m}).",w_pile:"{ph} · {name} is placing {pile}.",w_move:"{ph} · {name} to move.",
  pend_tile:"Tile at {c}: tap it to turn it.",pend_tileM:"Tile at {c}: click it to turn it.",pend_tile1:"First tile, in the centre.",
- pend_pile:"Stack of 16 on {c}.",pend_mv:"{n} from {a} to {b}; {k} stay.",pend_mv1:"{n} from {a} to {b}; 1 stays.",
+ pend_pile:"Stack of {n} on {c}.",pend_mv:"{n} from {a} to {b}; {k} stay.",pend_mv1:"{n} from {a} to {b}; 1 stays.",
  rotate:"Turn",less:"One fewer",more:"One more",
  d_tile:"tile {c}",d_pile:"stack on {c}",d_mv:"{n} from {a} to {b}",
  cells:"cells",grp:"group {g}",ptsT:"{n} cells held; largest group: {g}",tiles:"tiles",
+ swapOpt:"Swap",swap0:"None",swap1:"After the first stack",swap2:"First player places both stacks",pileB:"the blue stack",pileA:"the amber stack",st_choose:"{ph} · choose your colour; Blue moves first.",w_choose:"{ph} · {name} is choosing a colour.",takeB:"Take Blue",takeA:"Take Amber",d_takeB:"takes Blue",d_takeA:"takes Amber",
  boardLbl:"Board of "+SP_TEXTES.en.nom,
- rules:`<summary>Rules in brief</summary>${ruleLi('en',['Board','Stacks','Move','End','Notation'],'a cell is named by its coordinates “q,r” (the first tile at 0,0); a tile, by one of its two middle cells and its orientation a, b or c (“2,-1c”); a move, “from>to:pieces” (“3,-2>3,1:7”).')}
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Board','Stacks','Move','End','Swap','Notation'],'a cell is named by its coordinates “q,r” (the first tile at 0,0); a tile, by one of its two middle cells and its orientation a, b or c (“2,-1c”); a move, “from>to:pieces” (“3,-2>3,1:7”); the swap choice, “swap” (take the first stack) or “keep” (leave it).')}
  <p class="hint" style="margin-top:.6em">Rules of a game by Francesco Rotta (2010), retold here in our own words.</p>`
 },es:{
  title:SP_TEXTES.es.nom,lede:SP_TEXTES.es.phrase,by:"Reglas de un juego de Francesco Rotta.",
  cBlue:"Azul",cAmber:"Ámbar",needConfirm:"Confirmar cada jugada",
  ph0:"Construcción del tablero",ph1:"Colocación de las pilas",ph2:"Partida",
- st_tile:"{ph} · coloca una pieza ({n}/8).",st_tile1:"{ph} · coloca la primera pieza.",st_pile:"{ph} · coloca tu pila de 16 en el borde exterior.",
+ st_tile:"{ph} · coloca una pieza ({n}/{m}).",st_tile1:"{ph} · coloca la primera pieza.",st_pile:"{ph} · coloca {pile} ({n} fichas) en el borde exterior.",
  st_pick:"{ph} · elige una pila para dividir.",st_split:"{ph} · separar {n} de {h}, después elige la dirección.",
  st_blockedN:" {name} ya no puede moverse.",st_blockedY:" Tu adversario ya no puede moverse.",
- w_tile:"{ph} · {name} coloca una pieza ({n}/8).",w_pile:"{ph} · {name} coloca su pila.",w_move:"{ph} · turno de {name}.",
+ w_tile:"{ph} · {name} coloca una pieza ({n}/{m}).",w_pile:"{ph} · {name} coloca {pile}.",w_move:"{ph} · turno de {name}.",
  pend_tile:"Pieza en {c}: tócala para girarla.",pend_tileM:"Pieza en {c}: haz clic en ella para girarla.",pend_tile1:"Primera pieza, en el centro.",
- pend_pile:"Pila de 16 en {c}.",pend_mv:"{n} de {a} a {b}; quedan {k}.",pend_mv1:"{n} de {a} a {b}; queda 1.",
+ pend_pile:"Pila de {n} en {c}.",pend_mv:"{n} de {a} a {b}; quedan {k}.",pend_mv1:"{n} de {a} a {b}; queda 1.",
  rotate:"Girar",less:"Una menos",more:"Una más",
  d_tile:"pieza {c}",d_pile:"pila en {c}",d_mv:"{n} de {a} a {b}",
  cells:"casillas",grp:"grupo {g}",ptsT:"{n} casillas ocupadas; mayor grupo: {g}",tiles:"piezas",
+ swapOpt:"Intercambio",swap0:"Ninguno",swap1:"Tras la primera pila",swap2:"El primero coloca las dos pilas",pileB:"la pila azul",pileA:"la pila ámbar",st_choose:"{ph} · elige tu color; el Azul juega primero.",w_choose:"{ph} · {name} elige su color.",takeB:"Tomar el Azul",takeA:"Tomar el Ámbar",d_takeB:"toma el Azul",d_takeA:"toma el Ámbar",
  boardLbl:"Tablero de "+SP_TEXTES.es.nom,
- rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Tablero','Pilas','Jugada','Final','Notación'],'una casilla se nombra por sus coordenadas «q,r» (la primera pieza en 0,0); una pieza, por una de sus dos casillas centrales y su orientación a, b o c («2,-1c»); una jugada, «salida>llegada:fichas» («3,-2>3,1:7»).')}
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Tablero','Pilas','Jugada','Final','Intercambio','Notación'],'una casilla se nombra por sus coordenadas «q,r» (la primera pieza en 0,0); una pieza, por una de sus dos casillas centrales y su orientación a, b o c («2,-1c»); una jugada, «salida>llegada:fichas» («3,-2>3,1:7»); la elección del intercambio, «swap» (tomar la primera pila) o «keep» (dejarla).')}
  <p class="hint" style="margin-top:.6em">Reglas de un juego de Francesco Rotta (2010), contadas aquí con nuestras palabras.</p>`
 }};
 for(const L of ['fr','en','es'])Object.assign(SP_I18N[L],SP_TEXTES[L].fins);
@@ -402,12 +440,15 @@ function spGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
 const lit=k=>k.split(',').map(Number);
 const tileCells=code=>{const[q,r]=lit(code.slice(0,-1));return SP.tuile(q,r,'abc'.indexOf(code[code.length-1]));};
 const PHASE=st=>t('ph'+st.phase);
-// the cells of seat p's stacks, their number and the largest group of them touching by a side
+// the cells of camp p's stacks (0: the stack placed first, blue; 1: amber), their number and the largest group of them
+// touching by a side
 function held(st,p){let n=0,best=0;const seen=new Set();
   for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p)continue;n++;if(seen.has(k))continue;let c=0;const todo=[k];seen.add(k);
     while(todo.length){const x=todo.pop(),[q,r]=lit(x);c++;for(const[a,b]of SP.D){const y=(q+a)+','+(r+b),w=st.c[y];if(w&&w[0]===p&&!seen.has(y)){seen.add(y);todo.push(y);}}}
     best=Math.max(best,c);}
   return {n,g:best};}
+// the camp of seat s (null while a swap is still to be chosen)
+const campOf=(st,s)=>st.col?st.col[s]:null;
 // tiles laid by seat p (they are laid in turn, seat 0 first)
 const tilesBy=(st,p)=>Math.floor((st.nt+1-p)/2);
 // the legal tiles of st that cover cell k: the nearest to k first (k one of the two middle cells), then by code
@@ -422,13 +463,14 @@ const parseMv=code=>{const m=/^(.+)>(.+):(\d+)$/.exec(code);return m?{de:m[1],a:
 const mvWords=m=>({n:m.n,a:m.de,b:m.a});   // {n} from {a} to {b}
 // a move (its code) said in words, from the position st it is played from
 function describe(mv,st){const c=String(mv);
-  if(st.phase===0)return t('d_tile',{c});if(st.phase===1)return t('d_pile',{c});const m=parseMv(c);return m?t('d_mv',mvWords(m)):c;}
+  if(st.phase===0)return t('d_tile',{c});if(c==='swap'||c==='keep')return t(c==='swap'?'d_takeB':'d_takeA');if(st.phase===1)return t('d_pile',{c});const m=parseMv(c);return m?t('d_mv',mvWords(m)):c;}
 // the move list: a small tile or a small stack, then the move
 const tileIco=p=>`<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-5.2-9L0-6 5.2-9 10.4-6V0L5.2 3V9L0 12-5.2 9V3L-10.4 0V-6Z" fill="var(--hex)" stroke="var(--tile-edge)" stroke-width="1.6"/></svg>`;
 function logNode(e){const s=document.createElement('span');s.className='spm';const mini=(p,k)=>`<span class="mini s${p}">${k}</span>`;
   if(e.t==='tuile')s.innerHTML=tileIco()+'<span>'+e.code+'</span>';
-  else if(e.t==='pile')s.innerHTML=mini(e.p,16)+'<span>'+e.code+'</span>';
-  else s.innerHTML=mini(e.p,e.n)+'<span>'+e.de+' → '+e.a+'</span>';
+  else if(e.t==='pile')s.innerHTML=mini(e.c,e.n)+'<span>'+e.code+'</span>';
+  else if(e.t==='choix'){const c=e.code==='swap'?0:1;s.innerHTML=mini(c,'⇄')+'<span>'+t(c?'cAmber':'cBlue')+'</span>';}
+  else s.innerHTML=mini(e.c,e.n)+'<span>'+e.de+' → '+e.a+'</span>';
   return s;}
 const logText=e=>SP_TEXTES[lang]?SP_TEXTES[lang].coup(e):SP_TEXTES.en.coup(e);
 
@@ -469,7 +511,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   const halo=new Set(),click=new Set();let dests=[];
   if(st.phase===0)for(const m of SP.legalMoves(st))for(const k of m.cells)halo.add(k);
   if(mine){if(ms.phase===0)for(const k of halo)click.add(k);
-    else if(ms.phase===1)for(const m of SP.legalMoves(ms))click.add(m.code);
+    else if(ms.phase===1){if(!SP.choix(ms))for(const m of SP.legalMoves(ms))click.add(m.code);}
     else{for(const k of movers(ms))click.add(k);if(ui.sel){dests=destsOf(ms,ui.sel);for(const k of dests)click.add(k);}}}
   // the frame: the board and, while it is built, the cells a tile may still cover; never smaller than a few cells
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const k of [...cells,...halo]){const[x,y]=XY(lit(k));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
@@ -502,11 +544,11 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // the move being prepared: a tile (filled, dashed outline), a stack placed, the stack chosen and its arrivals, a move
   if(mine&&ms.phase===0&&pend){const cs=tileCells(pend);for(const k of cs){const[x,y]=XY(lit(k));el('polygon',{points:HEX,fill:'var(--hex)',opacity:.85,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},pg);}
     outline(pg,cs,{stroke:'var(--mk)','stroke-width':2.4,'stroke-dasharray':'5 4'});}
-  if(mine&&ms.phase===1&&!pend)for(const k of click){const[x,y]=XY(lit(k));el('circle',{cx:x.toFixed(2),cy:(y+(coordsOn?-R*.1:0)).toFixed(2),r:5,fill:'var(--mk)',opacity:.55},pg);}
-  if(mine&&ms.phase===1&&pend){const[x,y]=XY(lit(pend));stack(pg,x,y,ms.turn,16);ring(pg,x,y,true);}
+  if(mine&&ms.phase===1&&!pend&&!SP.choix(ms))for(const k of click){const[x,y]=XY(lit(k));el('circle',{cx:x.toFixed(2),cy:(y+(coordsOn?-R*.1:0)).toFixed(2),r:5,fill:'var(--mk)',opacity:.55},pg);}
+  if(mine&&ms.phase===1&&pend){const[x,y]=XY(lit(pend));stack(pg,x,y,SP.camp(ms),ms.P);ring(pg,x,y,true);}
   if(mine&&ms.phase===2&&ui.sel&&!pm){const[x,y]=XY(lit(ui.sel));ring(pg,x,y,true);
     for(const a of dests){line(pg,ui.sel,a,true);const[ax,ay]=XY(lit(a));el('circle',{cx:ax.toFixed(2),cy:ay.toFixed(2),r:5,fill:'var(--mk)',opacity:.8},pg);}}
-  if(pm){const[x,y]=XY(lit(pm.a));line(pg,pm.de,pm.a,true);stack(pg,x,y,ms.turn,pm.n);ring(pg,x,y,true);}
+  if(pm){const[x,y]=XY(lit(pm.a));line(pg,pm.de,pm.a,true);stack(pg,x,y,SP.camp(ms),pm.n);ring(pg,x,y,true);}
   el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
 // Under the mouse, in transparency: the tile a click would lay, the stack a click would place, the part that would leave
 function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,k=ui.hover;
@@ -514,8 +556,8 @@ function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=sho
   if(ms.phase===0){const T=tilesAt(ms,k);if(!T.length)return;const cs=tileCells(T[0]);
     for(const c of cs){const[x,y]=XY(lit(c));el('polygon',{points:HEX,fill:'var(--hex)',opacity:.55,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},g);}
     outline(g,cs,{stroke:'var(--mk)','stroke-width':1.6,opacity:.6});return;}
-  if(ms.phase===1){if(!SP.legalMoves(ms).some(m=>m.code===k))return;const[x,y]=XY(lit(k));stack(g,x,y,ms.turn,16,.5);return;}
-  if(ui.sel&&destsOf(ms,ui.sel).includes(k)){const[x,y]=XY(lit(k));stack(g,x,y,ms.turn,ui.n,.55);}}
+  if(ms.phase===1){if(SP.choix(ms)||!SP.legalMoves(ms).some(m=>m.code===k))return;const[x,y]=XY(lit(k));stack(g,x,y,SP.camp(ms),ms.P,.5);return;}
+  if(ui.sel&&destsOf(ms,ui.sel).includes(k)){const[x,y]=XY(lit(k));stack(g,x,y,SP.camp(ms),ui.n,.55);}}
 
 // ---------- move preparation ----------
 // ui.pending: the complete move (its code) awaiting confirmation · ui.at: the cell the tile was laid from (Turn) ·
@@ -540,7 +582,7 @@ function onCell(k){if(!view||navAt!==null||!k)return;const r=posNow();if(!isMyTu
   if(st.phase===0){const T=tilesAt(st,k);if(!T.length){if(ui.pending){resetUi();renderGame();}return;}
     // a cell of the tile laid: the next tile covering it; another cell: the first tile covering it
     ui.at=k;ui.pending=T.includes(ui.pending)?T[(T.indexOf(ui.pending)+1)%T.length]:T[0];renderGame();return;}
-  if(st.phase===1){if(!SP.legalMoves(st).some(m=>m.code===k)){if(ui.pending){resetUi();renderGame();}return;}
+  if(st.phase===1){if(SP.choix(st)||!SP.legalMoves(st).some(m=>m.code===k)){if(ui.pending){resetUi();renderGame();}return;}
     if(ui.pending===k){pendAgain();return;}   // the second click plays it
     if(!confirmOn()){resetUi();send(k);return;}
     ui.pending=k;renderGame();return;}
@@ -567,32 +609,43 @@ function spBoard({r,d,mine,ms}){const nav=navAt!==null;$('needConfirmWrap').hidd
     if(ui.pending&&ms.phase<2&&SP.legal(ms,ui.pending)===null)resetUi();
     if(ui.sel&&(ms.phase!==2||!movers(ms).has(ui.sel)))resetUi();}
   shown={st:nav?d.st:r.st,log:nav?d.log:r.log,last:nav?d.last:r.last,mine:mine&&!nav,ms};drawBoard();return {st:ms};}
-const blockedNote=(st)=>st.phase===2&&!SP.peut(st,1-st.turn)?(solo()?t('st_blockedN',{name:seatName(1-st.turn)}):t('st_blockedY')):'';
+const blockedNote=(st)=>st.phase===2&&!SP.peut(st,1-SP.camp(st))?(solo()?t('st_blockedN',{name:seatName(1-st.turn)}):t('st_blockedY')):'';
 function spTurnStatus({r,ms,idle,RST}){const st=ms,ph=PHASE(st);let txt,btns=idle;
-  if(st.phase===0)txt=t(st.nt?'st_tile':'st_tile1',{ph,n:st.nt+1});
-  else if(st.phase===1)txt=t('st_pile',{ph});
+  if(st.phase===0)txt=t(st.nt?'st_tile':'st_tile1',{ph,n:st.nt+1,m:2*st.T});
+  else if(SP.choix(st)){txt=t('st_choose',{ph});btns=[{id:'bTakeB',label:t('takeB'),on:()=>pick('swap')},{id:'bTakeA',label:t('takeA'),on:()=>pick('keep')},...idle];}
+  else if(st.phase===1)txt=t('st_pile',{ph,pile:t(SP.camp(st)?'pileA':'pileB'),n:st.P});
   else if(ui.sel){txt=t('st_split',{ph,n:ui.n,h:heightAt(st,ui.sel)});btns=[RST,...nBtns()];}
   else txt=t('st_pick',{ph})+blockedNote(st);
   status(solo()?soloWho(st.turn,txt):txt,'turn',btns);nFix();}
 function spWaitStatus({r}){const st=r.st,ph=PHASE(st),name=seatName(st.turn);
-  status(st.phase===0?t('w_tile',{ph,name,n:st.nt+1}):st.phase===1?t('w_pile',{ph,name}):t('w_move',{ph,name})+(st.phase===2&&!SP.peut(st,1-st.turn)?t('st_blockedN',{name:seatName(1-st.turn)}):''));return true;}
+  status(st.phase===0?t('w_tile',{ph,name,n:st.nt+1,m:2*st.T}):SP.choix(st)?t('w_choose',{ph,name}):st.phase===1?t('w_pile',{ph,name,pile:t(SP.camp(st)?'pileA':'pileB')}):
+    t('w_move',{ph,name})+(st.phase===2&&!SP.peut(st,1-SP.camp(st))?t('st_blockedN',{name:seatName(1-st.turn)}):''));return true;}
+// the colour choice (swap): played at once, like a button
+function pick(code){const st=myState();if(!st||!SP.choix(st))return;resetUi();send(code);}
 function pendText(mv,st){
   if(st.phase===0)return [st.nt?t(PA.touch?'pend_tile':'pend_tileM',{c:mv}):t('pend_tile1'),t('confirmMv')];
-  if(st.phase===1)return [t('pend_pile',{c:mv}),t('confirmMv')];
+  if(st.phase===1)return [t('pend_pile',{c:mv,n:st.P}),t('confirmMv')];
   const m=parseMv(mv),k=heightAt(st,m.de)-m.n;return [t(k===1?'pend_mv1':'pend_mv',{...mvWords(m),k}),t('confirmMv')];}
 function pendBtns(mv,st){if(st.phase===0)return tilesAt(st,ui.at).length>1?[{label:t('rotate'),on:rotate}]:[];
   if(st.phase===2){setTimeout(nFix,0);return nBtns();}return [];}
 // players' cards: the dot in the seat's colour; tiles laid while the board is built, then cells held and largest group
-function playerCard(el,p,d){const st=d.st,x=document.createElement('div');x.className='pts';
-  if(st.phase===0){x.innerHTML=`<b>${tilesBy(st,p)}</b><span>/ 4 ${t('tiles')}</span>`;el.appendChild(x);return;}
-  const a=held(st,p),o=held(st,1-p);if(st.phase===1&&!a.n)return;
+// (the dot: the camp's colour once known, as core draws the seat's; an empty ring while a swap is to be chosen)
+function playerCard(el,p,d){const st=d.st,x=document.createElement('div'),dot=el.querySelector&&el.querySelector('.dot'),cp=campOf(st,p);x.className='pts';
+  if(dot)dot.className='dot '+(cp===null?'spx':'c'+cp);
+  if(st.phase===0){x.innerHTML=`<b>${tilesBy(st,p)}</b><span>/ ${st.T} ${t('tiles')}</span>`;el.appendChild(x);return;}
+  const c=cp;if(c===null)return;
+  const a=held(st,c),o=held(st,1-c);if(st.phase===1&&!a.n)return;
   if(st.phase===2&&(a.n>o.n||a.n===o.n&&a.g>o.g))x.className+=' lead';
   x.title=t('ptsT',{n:a.n,g:a.g});x.innerHTML=`<b>${a.n}</b><span>${t('cells')} · ${t('grp',{g:a.g})}</span>`;el.appendChild(x);}
 
 // ---------- the interface with common/core.js ----------
 const GAME={id:'split',size:'split',i18n:SP_I18N,
-  seatCol:s=>s===0?'cBlue':'cAmber',
-  rules:REGLES.rules,form:()=>REGLES.rules({}),
+  // a seat is named by its camp's colour once known (Bleu, Ambre), « Joueur 1 / 2 » while a swap is to be chosen
+  seatCol:s=>{if(!view)return null;const c=campOf(replay(view,view.moves,view.result).st,s);return c===null?null:c?'cAmber':'cBlue';},
+  rules:REGLES.rules,
+  form:p=>{const e=$(p+'Swap'),r=REGLES.rules({swap:e?e.value:LS.get('split-swap',0)});LS.set('split-swap',r.swap);return r;},
+  applyStatic:()=>{for(const p of ['c','a','f','t']){const e=$(p+'Swap');if(!e)continue;const v=e.value||String(REGLES.rules({swap:LS.get('split-swap',0)}).swap);
+    e.innerHTML=[0,1,2].map(n=>`<option value="${n}">${t('swap'+n)}</option>`).join('');e.value=v;}},
   replay:spGameReplay,legal:REGLES.legal,whyText:finText,
   enc:m=>String(m),describe,newUi,preparing,cancel:cancelPrep,
   again:mv=>!!mv&&/^-?\d+,-?\d+$/.test(mv),   // a stack placed, awaiting confirmation: a second click on it places it
