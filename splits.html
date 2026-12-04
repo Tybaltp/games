@@ -575,6 +575,31 @@ let shown=null;   // what the board shows: {st, log, last, mine, ms (position to
 function demo(){let s=9;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,mv=[];let r=REGLES.replay({},mv);
   while(!r.over&&mv.length<22){const lm=SP.legalMoves(r.st);mv.push(lm[Math.floor(rnd()*lm.length)].code);r=REGLES.replay({},mv);}
   return {st:r.st,log:r.log,last:null,mine:false,ms:null};}
+// a frame round cells (axial [q,r]): their bounds, with room for a cell (left: lm cells, for the rows' names) and
+// slack more cells on each side; at least a balanced board for stacks of P; then widened or heightened to the shape of
+// a balanced board. Returns [x0,y0,x1,y1].
+function fitFrame(F,lm,slack,P){if(!F.length)F=[[0,0]];
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const [q,r] of F){const[x,y]=XY([q,r]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const sx=R*SQ3*slack,sy=R*1.5*slack;x0-=R*lm+sx;x1+=R*1.2+sx;y0-=R*1.25+sy;y1+=R*1.25+sy;
+  {const n=2*(P||16),k=Math.sqrt(n/3),d=2*k+1+4,mw=R*SQ3*d,mh=R*1.5*d;
+    if(x1-x0<mw){const c=(x0+x1)/2;x0=c-mw/2;x1=c+mw/2;}if(y1-y0<mh){const c=(y0+y1)/2;y0=c-mh/2;y1=c+mh/2;}}
+  const ar=2/SQ3,w=x1-x0,h=y1-y0;if(w/h<ar){const c=(x0+x1)/2;x0=c-h*ar/2;x1=c+h*ar/2;}else{const c=(y0+y1)/2;y0=c-w/ar/2;y1=c+w/ar/2;}
+  return [x0,y0,x1,y1];}
+// the frame while the board is built, the same for a position whether it is reached in play or by stepping through the
+// game: from the starting cells, tile after tile (log), it is kept while it holds the board and the cells a tile may
+// cover; else it is made anew round them, with 2.5 cells of slack on each side (on boards built at random:
+// two or three changes for eight tiles, against one a tile without slack)
+let FRAMES={key:'',f:[]};
+function frameAt(st,log){const tiles=log.filter(e=>e.t==='tuile').map(e=>e.code),key=st.P+'|'+tiles.join(' ');
+  if(FRAMES.key===key)return FRAMES.f;
+  const own=new Set(tiles.flatMap(tileCells)),c={};for(const k in st.c)if(!own.has(k))c[k]=null;   // the starting cells
+  let f=null;
+  const step=()=>{const halo=new Set();for(const m of SP.legalMoves({phase:0,c}))for(const k of m.cells)halo.add(k);
+    const F=[...Object.keys(c),...halo].map(lit),need=fitFrame(F,1.2,0,st.P);
+    if(!f||need[0]<f[0]-.5||need[1]<f[1]-.5||need[2]>f[2]+.5||need[3]>f[3]+.5)f=fitFrame(F,1.2,2.5,st.P);};
+  step();for(const code of tiles){for(const k of tileCells(code))c[k]=null;step();}
+  FRAMES={key,f};return f;}
 function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
   const sh=shown||demo(),st=sh.st,mine=!!sh.mine,ms=sh.ms,cells=Object.keys(st.c);
   // tiles: each cell's tile, from the moves that laid them
@@ -588,18 +613,12 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
     else if(ms.phase===1){if(!SP.choix(ms))for(const m of SP.legalMoves(ms))click.add(m.code);}
     else if(pm0){click.add(pm0.de);click.add(pm0.a);}
     else{for(const k of movers(ms))click.add(k);if(ui.sel){dests=destsOf(ms,ui.sel);for(const k of dests)click.add(k);}}}
-  // the frame: the board and, while it is built, the cells a tile may still cover; never smaller than a balanced board
-  // of the game's size (one cell grows smaller only once the board no longer fits)
-  const F=[...cells,...halo].map(lit);if(!F.length)F.push([0,0]);
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  for(const [q,r] of F){const[x,y]=XY([q,r]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  // the frame: the board, never smaller than a balanced board of the game's size, of one shape all game long (that of a
+  // balanced board: the board's box never changes size). While the board is built it also holds the cells a tile may
+  // still cover, and it changes only when one of them would leave it; it then takes some room ahead (frameAt). Once the
+  // board is built, it is fitted to the board, once.
   const named=coordsOn&&namer(st);   // the rows' names, at the left of each row: room for them
-  x0-=R*(named?2.2:1.2);x1+=R*1.2;y0-=R*1.25;y1+=R*1.25;
-  {const n=2*(st.P||16),k=Math.sqrt(n/3),d=2*k+1+4,mw=R*SQ3*d,mh=R*1.5*d;
-    if(x1-x0<mw){const c=(x0+x1)/2;x0=c-mw/2;x1=c+mw/2;}if(y1-y0<mh){const c=(y0+y1)/2;y0=c-mh/2;y1=c+mh/2;}}
-  // the frame keeps one shape all game long (that of a balanced board), so that the board's box never changes size: the
-  // view widens or heightens to it
-  {const ar=2/SQ3,w=x1-x0,h=y1-y0;if(w/h<ar){const c=(x0+x1)/2;x0=c-h*ar/2;x1=c+h*ar/2;}else{const c=(y0+y1)/2;y0=c-w/ar/2;y1=c+w/ar/2;}}
+  let [x0,y0,x1,y1]=st.phase===0?frameAt(st,sh.log||[]):fitFrame(cells.map(lit),named?2.2:1.2,0,st.P);
   const vb=[x0,y0,x1-x0,y1-y0].map(v=>+v.toFixed(2));svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
   // the size of a cell on screen: from 26 px of radius down to 16, the stacks grow
   {const w=svg.getBoundingClientRect().width,px=w>0?R*w/vb[2]:99;GROW=Math.max(0,Math.min(1,(26-px)/10));}
