@@ -21,7 +21,9 @@
 //  playout(S,opt)  plays S forward IN PLACE (to the end, or what the game reads from opt, e.g. opt.cut turns)
 //  scratch(S)      a copy of S that playout may destroy (it can be one reused buffer: it is used before the next call)
 //  best(r)         optional: told the best move so far, {m, s, depth}, as the search goes on (beam: at each depth
-//                  completed; mcts: every 256 simulations), for core's « Play now »; it changes nothing in the search
+//                  completed; mcts: every 256 simulations), for core's « Play now »; it changes nothing in the search.
+//                  Just before, the simulations done so far are left in globalThis.__aiN (undefined for a search by
+//                  depth), where core's worker reads them: what a move forced by « Play now » was worth (04.12.2026)
 //
 // What AISearch(G) returns: {start(n), greedy, beam, mcts, nodes()}. Call start(opt.nodes) first (it sets beam's budget of
 // positions and the counter; nothing = no budget),
@@ -66,7 +68,7 @@ function AISearch(G){
 'use strict';
 let budget=Infinity,nodes=0;class Stop{}
 const start=n=>{budget=n>0?n:Infinity;nodes=0;};
-const tell=G.best?(m,s,depth)=>G.best({m,s,depth}):null;
+const tell=G.best?(m,s,depth,n)=>{globalThis.__aiN=n;G.best({m,s,depth});}:null;
 // the value of S for the side to move, reading d more plies; widths[ply] moves kept at each ply
 function nega(S,d,al,be,o,ply){const me=G.turn(S);if(G.done(S))return G.result(S,me);
   if(nodes>=budget)throw new Stop();nodes++;
@@ -100,7 +102,7 @@ function greedy(S,C,o){const top=C.slice(0,o.pick||C.length),b=top[0].s,T=o.temp
   let r=Math.random()*tot;for(let i=0;i<top.length;i++){r-=w[i];if(r<=0)return {m:top[i].m,s:top[i].s,depth:1};}return {m:top[0].m,s:top[0].s,depth:1};}
 // the most visited child so far, told to the game (G.best)
 function told(root,C0,scale,maxD){let b=null;for(const c of root.ch){if(c.pv===1){b=c;break;}if(c.pv!==-1&&(!b||c.n>b.n))b=c;}
-  if(!b){tell(C0[0].m,C0[0].s,0);return;}const q=b.n?b.w/b.n:.5;tell(b.m,Math.log(Math.max(1e-3,q)/Math.max(1e-3,1-q))*scale,maxD);}
+  if(!b){tell(C0[0].m,C0[0].s,0,root.n);return;}const q=b.n?b.w/b.n:.5;tell(b.m,Math.log(Math.max(1e-3,q)/Math.max(1e-3,1-q))*scale,maxD,root.n);}
 function mcts(S,C0,o){const me=G.turn(S),root={S,C:C0,ch:[],n:0,w:0};
   const pw=k=>Math.max(1,Math.ceil((o.pwC||2)*Math.pow(k+1,o.pwA||.5)));
   const cx=o.c===undefined?.7:o.c,scale=o.scale||3;let sims=0,maxD=1;
