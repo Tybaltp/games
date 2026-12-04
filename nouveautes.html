@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nouveautés — waya</title>
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="common/site.css?v=5">
+<style>
+.nv h2{margin-top:24px}
+.nv ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nv li{display:grid;grid-template-columns:5.5rem 1fr;gap:12px;line-height:1.5}
+.nv li .ty{color:var(--muted);font-size:.85rem;padding-top:.1em}
+.nv li a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.nv li a:hover{color:var(--accent)}
+@media (max-width:420px){.nv li{grid-template-columns:1fr;gap:0}}
+</style>
+</head>
+<body class="site">
+<main>
+<header id="wh" data-page="nouveautes"></header>
+<script src="common/entete.js?v=9"></script>
+<div class="col nv">
+<h1 data-st="nv_title"></h1>
+<div class="filt"><label><span data-st="nv_show"></span><select id="type"></select></label></div>
+<div id="liste"></div>
+</div>
+</main>
+<script src="common/codes.js?v=13"></script>
+<script src="common/salle.js?v=17"></script>
+<script src="common/nouveautes.js?v=1"></script>
+<script>
+// « Nouveautés » : les entrées de common/nouveautes.js (comment en ajouter une : en tête de ce fichier), de la plus récente à
+// la plus ancienne, groupées par date ; un filtre par type. Textes en fr, en, es.
+Object.assign(SALLE_TXT.fr,{nv_title:"Nouveautés",nv_show:"Afficher",nv_all:"Tout",nv_jeu:"Jeu",nv_fonction:"Fonction",nv_correctif:"Correctif",
+  nv_jeux:"Nouveaux jeux",nv_fonctions:"Fonctions",nv_correctifs:"Correctifs",nv_none:"Rien pour l'instant."});
+Object.assign(SALLE_TXT.en,{nv_title:"What's new",nv_show:"Show",nv_all:"All",nv_jeu:"Game",nv_fonction:"Feature",nv_correctif:"Fix",
+  nv_jeux:"New games",nv_fonctions:"Features",nv_correctifs:"Fixes",nv_none:"Nothing yet."});
+Object.assign(SALLE_TXT.es,{nv_title:"Novedades",nv_show:"Mostrar",nv_all:"Todo",nv_jeu:"Juego",nv_fonction:"Función",nv_correctif:"Corrección",
+  nv_jeux:"Juegos nuevos",nv_fonctions:"Funciones",nv_correctifs:"Correcciones",nv_none:"Nada por ahora."});
+const $=id=>document.getElementById(id);
+const TYPES=[['','nv_all'],['jeu','nv_jeux'],['fonction','nv_fonctions'],['correctif','nv_correctifs']];
+let filtre=(()=>{const m=/^#(jeu|fonction|correctif)$/.exec(location.hash);return m?m[1]:'';})();
+function dessin(){
+  document.title=slTx('nv_title')+' — waya';
+  const s=$('type');s.textContent='';
+  for(const [k,t] of TYPES){const o=document.createElement('option');o.value=k;o.textContent=slTx(t);s.appendChild(o);}
+  s.value=filtre;
+  const fmt=new Intl.DateTimeFormat(SLANG,{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const L=$('liste');L.textContent='';
+  const es=NOUVEAUTES.filter(e=>!filtre||e.t===filtre).slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);   // tri stable : l'ordre du fichier dans un même jour
+  if(!es.length){const p=document.createElement('p');p.className='none';p.textContent=slTx('nv_none');L.appendChild(p);return;}
+  let ul=null,jour='';
+  for(const e of es){
+    if(e.d!==jour){jour=e.d;const h=document.createElement('h2');h.textContent=fmt.format(new Date(e.d+'T00:00:00Z'));ul=document.createElement('ul');L.append(h,ul);}
+    const li=document.createElement('li'),ty=document.createElement('span'),tx=document.createElement(e.l?'a':'span');
+    ty.className='ty';ty.textContent=slTx('nv_'+e.t);
+    tx.textContent=e[SLANG]||e.en||e.fr;if(e.l)tx.href=e.l;
+    li.append(ty,tx);ul.appendChild(li);
+  }
+}
+$('type').onchange=()=>{filtre=$('type').value;try{history.replaceState(null,'',filtre?'#'+filtre:location.pathname+location.search);}catch(e){}dessin();};
+slHeader(dessin);
+dessin();
+if(WAYA.url){const X=WAYA.connect({hello:()=>X.send({t:'salle'})});}
+</script>
+</body>
+</html>
