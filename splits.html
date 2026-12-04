@@ -466,11 +466,13 @@ function held(st,p){let n=0,best=0;const seen=new Set();
 const campOf=(st,s)=>st.col?st.col[s]:null;
 // tiles laid by seat p (they are laid in turn, seat 0 first)
 const tilesBy=(st,p)=>Math.floor((st.nt+1-p)/2);
-// a tile is laid by its two tips (the ends of its long diagonal: SP.tuile gives them third and fourth): tip → the legal
-// tiles that have it as a tip, each with its other tip
-function tipMap(st){const M=new Map();if(st.phase!==0)return M;
+// a tile is laid by its two tips (the ends of its long diagonal: SP.tuile gives them third and fourth), the first one
+// next to the board (anywhere on an empty board): first tip → the legal tiles that have it as a tip, each with its other
+// tip
+function tipMap(st){const M=new Map();if(st.phase!==0)return M;const empty=!Object.keys(st.c).length;
+  const near=k=>{const[q,r]=lit(k);return SP.D.some(([a,b])=>((q+a)+','+(r+b)) in st.c);};
   for(const m of SP.legalMoves(st)){const a=m.cells[2],b=m.cells[3];
-    for(const [x,o] of [[a,b],[b,a]]){if(!M.has(x))M.set(x,[]);M.get(x).push({o,code:m.code});}}
+    for(const [x,o] of [[a,b],[b,a]]){if(!empty&&!near(x))continue;if(!M.has(x))M.set(x,[]);M.get(x).push({o,code:m.code});}}
   return M;}
 // phase 2: my stacks that can move, and where a stack can go
 const movers=st=>new Set(SP.legalMoves(st).map(m=>m.de));
@@ -596,8 +598,8 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // the move being prepared: a tile's first tip and the cells its second may be, a tile (filled, dashed outline), a stack
   // placed, the stack chosen and its arrivals, a move
   if(mine&&ms.phase===0&&!ui.tip&&!pend&&!cells.length)for(const k of TM.keys())ghost(pg,k,null);   // the first tile: its two tips
-  if(mine&&ms.phase===0&&ui.tip&&!pend){for(const x of TM.get(ui.tip)||[])ghost(pg,x.o,null);ghost(pg,ui.tip,.85);}
-  if(mine&&ms.phase===0&&pend){const cs=tileCells(pend);for(const k of cs){const[x,y]=XY(lit(k));el('polygon',{points:HEX,fill:'var(--hex)',opacity:.85,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},pg);}
+  if(mine&&ms.phase===0&&ui.tip&&!pend){for(const x of TM.get(ui.tip)||[])ghost(pg,x.o,null);ghost(pg,ui.tip,.5);}
+  if(mine&&ms.phase===0&&pend){const cs=tileCells(pend);for(const k of cs){const[x,y]=XY(lit(k));el('polygon',{points:HEX,fill:'var(--hex)',opacity:.5,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},pg);}
     outline(pg,cs,{stroke:'var(--mk)','stroke-width':2.4,'stroke-dasharray':'5 4'});}
   if(mine&&ms.phase===1&&!pend&&!SP.choix(ms))for(const k of click){const[x,y]=XY(lit(k));el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:BIG?R*.3:5,fill:'var(--mk)',opacity:.55},pg);}
   if(mine&&ms.phase===1&&pend){const[x,y]=XY(lit(pend));stack(pg,x,y,SP.camp(ms),ms.P);ring(pg,x,y,true);}
