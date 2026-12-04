@@ -2499,7 +2499,7 @@ function reportMail(){const ver=f=>{const e=document.querySelector('[src*="commo
   if(GAME.engine)L.push(engTxt());
   L.push('site: core v'+ver('core.js')+' · css v'+ver('games.css')+' · '+location.pathname.split('/').pop());
   L.push(navigator.userAgent);L.push(innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+' · '+lang+' · '+(document.documentElement.dataset.theme||'auto'));
-  const addr=['tybaltp','games'].join('.')+String.fromCharCode(64)+['gmail','com'].join('.');
+  const addr=['contact','waya.games'].join(String.fromCharCode(64));   // l'adresse du site (décision de Thibault, 04.12.2026)
   const url=b=>'mailto:'+addr+'?subject='+encodeURIComponent(t('rp_subj',{g:t('title')}))+'&body='+encodeURIComponent(b.join('\n'));
   const mv=view&&view.moves&&view.moves.length?view.moves.join(' '):'';
   if(mv){const w=url(L.concat([t('rp_moves')+' ('+view.moves.length+'): '+mv]));if(w.length<=1900)return w;L.push(t('rp_moves')+' ('+view.moves.length+'): '+t('rp_long'));}
