@@ -1491,6 +1491,20 @@ const out = m => m.t === 'x' ? {t: 'x', keep: -1} : m.t === 'p' ? {t: 'p', at: m
 const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 + v) / (1 - v)); };
 // the most visited root move so far (index), for « Play now »
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
+// Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
+// (opt.ply: for Volo, from GAME.aiOpt), the move is drawn, in proportion to its visits, among the root moves the search finds
+// nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
+// move); with no visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
+// with temp, or without opt.vary (hints, « Play now »): then pick, as before. The drawing uses Math.random.
+function varyPick(s, opt) {
+  const v = opt.vary, r = s.root, b = s.pick(opt.temp || 0);
+  if (!v || opt.temp > 0 || !(opt.ply < v.plies) || !r.N || (r.ch[b] && r.ch[b].term !== null)) return b;
+  const vis = r.N[b] > 0, w = vis ? r.N : r.P, C = [];
+  for (let a = 0; a < w.length; a++) if (w[a] >= v.share * w[b] && (!vis || r.W[a] / r.N[a] >= r.W[b] / r.N[b] - v.dq)) C.push(a);
+  let t = 0; for (const a of C) t += w[a]; let u = Math.random() * t;
+  for (const a of C) { u -= w[a]; if (u < 0) return a; }
+  return b;
+}
 // No clock stops the search (16.11.2026): it ends on its sims. tell (optional): given the most visited move so far every
 // 16 evaluations.
 async function search(P, opt, tell) {
@@ -1502,7 +1516,7 @@ async function search(P, opt, tell) {
   let k = 0;
   while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf.S));
     if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0}); } } }
-  const a = s.pick(opt.temp || 0); let d = 0, n = s.root;
+  const a = varyPick(s, opt); let d = 0, n = s.root;
   while (n && n.N) { let b = 0; for (let k = 1; k < n.N.length; k++) if (n.N[k] > n.N[b]) b = k; if (!n.N[b]) break; d++; n = n.ch[b]; }
   // a blocked game (opt from the page, GAME.aiOpt): the opponent had to pass twice running and our flocks have not got
   // fewer in our last 5 moves: no better than even, so a draw offer is accepted. On 1600 self-play games (06.11.2026):
@@ -1549,20 +1563,24 @@ const SV9={n:4,widen:[1,2,3],budget:16000,ms:800};
 const SV10={n:5,widen:[1,2],budget:30000,ms:1000};
 const SV11={n:5,widen:[1,2,3],budget:30000,ms:2000};
 const SV12={n:5,widen:[1,2,3],budget:30000,ms:5000};
+// Variety of the network's levels (04.12.2026): during the first plies moves, a move drawn among those the search
+// finds nearly as good as the best (share of its visits, value within dq; level 4, no search: share of the prior; NN
+// block, varyPick); a win found by the solver is played as before; hints never.
+const VARY={plies:12,share:.3,dq:.03};
 const LEVELS={
   l0:{random:true},
   l1:{algo:'nn',sims:1,temp:1.5,net:NN_NET},
   l2:{algo:'nn',sims:1,temp:.9,net:NN_NET},
   l3:{algo:'nn',sims:1,temp:.6,net:NN_NET,solve:SV3},
-  l4:{algo:'nn',sims:1,net:NN_NET,solve:SV4},
-  l5:{algo:'nn',sims:6,net:NN_NET,solve:SV5},
-  l6:{algo:'nn',sims:10,net:NN_NET,solve:SV6},
-  l7:{algo:'nn',sims:22,net:NN_NET,solve:SV7},
-  l8:{algo:'nn',sims:50,net:NN_NET,solve:SV8},
-  l9:{algo:'nn',sims:130,net:NN_NET,solve:SV9},
-  l10:{algo:'nn',sims:300,net:NN_NET,solve:SV10},
-  l11:{algo:'nn',sims:700,net:NN_NET,solve:SV11},
-  l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12}};
+  l4:{algo:'nn',sims:1,net:NN_NET,solve:SV4,vary:VARY},
+  l5:{algo:'nn',sims:6,net:NN_NET,solve:SV5,vary:VARY},
+  l6:{algo:'nn',sims:10,net:NN_NET,solve:SV6,vary:VARY},
+  l7:{algo:'nn',sims:22,net:NN_NET,solve:SV7,vary:VARY},
+  l8:{algo:'nn',sims:50,net:NN_NET,solve:SV8,vary:VARY},
+  l9:{algo:'nn',sims:130,net:NN_NET,solve:SV9,vary:VARY},
+  l10:{algo:'nn',sims:300,net:NN_NET,solve:SV10,vary:VARY},
+  l11:{algo:'nn',sims:700,net:NN_NET,solve:SV11,vary:VARY},
+  l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12,vary:VARY}};
 const HINT={algo:'nn',sims:2000,net:NN_NET};   // the simulations of 5 s at most on the reference Mac
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
@@ -1577,7 +1595,7 @@ function voEvalInfo(r){const s=r.score;if(r.forced)return {k:'ai_forced'};if(r.p
 // the computer accepts a draw (without this, a group shut in for good could make the game go on for ever).
 function voProgress(v){const ms=v.moves||[],n=ms.length,me=n%2,E=eng(rowsOf(v));let st=E.init();const fl=[];
   for(let k=0;k<n;k++){const mv=E.gen(st).find(m=>enc(m)===ms[k]);if(!mv)break;st=E.apply(st,mv).st;if(k%2===me)fl.push(E.flockCount(st,me));}
-  return {oppStuck:n>=3&&ms[n-1]==='x'&&ms[n-3]==='x',noProgress:fl.length>=6&&fl[fl.length-1]>=fl[fl.length-6]};}
+  return {oppStuck:n>=3&&ms[n-1]==='x'&&ms[n-3]==='x',noProgress:fl.length>=6&&fl[fl.length-1]>=fl[fl.length-6],ply:n};}   // ply: the variety (VARY)
 // ---------- « Comment jouer » (GAME.howto; the card itself: common/core.js) ----------
 // Three pages, each a corner of the sky with a mouse pointer that moves and clicks, the same rings and flight marks as in
 // the game: add a bird, fly a bird, fly a line.

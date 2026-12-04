@@ -1550,6 +1550,20 @@ async function evalNet(leaf) {
 }
 const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 + v) / (1 - v)); };
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
+// Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
+// (opt.ply, given by search), the move is drawn, in proportion to its visits, among the root moves the search finds
+// nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
+// move); with no visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
+// with temp, or without opt.vary (hints, « Play now »): then pick, as before. The drawing uses Math.random.
+function varyPick(s, opt) {
+  const v = opt.vary, r = s.root, b = s.pick(opt.temp || 0);
+  if (!v || opt.temp > 0 || !(opt.ply < v.plies) || !r.N || (r.ch[b] && r.ch[b].term !== null)) return b;
+  const vis = r.N[b] > 0, w = vis ? r.N : r.P, C = [];
+  for (let a = 0; a < w.length; a++) if (w[a] >= v.share * w[b] && (!vis || r.W[a] / r.N[a] >= r.W[b] / r.N[b] - v.dq)) C.push(a);
+  let t = 0; for (const a of C) t += w[a]; let u = Math.random() * t;
+  for (const a of C) { u -= w[a]; if (u < 0) return a; }
+  return b;
+}
 // the search on a fast position S, until its sims: no clock stops it (16.11.2026). tell (optional): the most visited
 // move so far (a fast move), every 16 evaluations, for « Play now ». {m, value, depth (plies of the main line), nodes}
 async function searchS(S, opt, tell) {
@@ -1557,7 +1571,7 @@ async function searchS(S, opt, tell) {
   s.begin({sims: Math.max(1, opt.sims), cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
   let k = 0;
   while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)]); } } }
-  const m = s.root.moves[s.pick(opt.temp || 0)]; let d = 0, n = s.root;
+  const m = s.root.moves[varyPick(s, opt)]; let d = 0, n = s.root;
   while (n && n.N) { const b = topOf(n); if (!n.N[b]) break; d++; n = n.ch[b]; }
   return {m, value: s.value(), depth: d, nodes: s.sims};
 }
@@ -1566,7 +1580,7 @@ async function search(P, opt, tell) {
   const S = state(P), L = []; F.gen(S, L); if (!L.length) return null;
   if (L.length === 1) return {move: toMove(L[0]), score: 0, depth: 0, forced: true, nn: true};
   await load(opt);
-  const r = await searchS(S, opt, tell && (m => tell({move: toMove(m), score: 0, depth: 0})));
+  const r = await searchS(S, {...opt, ply: S.n}, tell && (m => tell({move: toMove(m), score: 0, depth: 0})));
   return {move: toMove(r.m), score: logit(r.value), depth: r.depth, forced: false, nn: true, nodes: r.nodes};
 }
 return {search, searchS, state, toMove, load, X, F, Search, evals: () => evals};
@@ -1622,7 +1636,10 @@ const NN_OPEN={...MC9,openTab:true,openOnly:true,swapTab:PT_NN};
 // after the exact endgame solver. Hints: the strongest level (no more MC9, Thibault); MC9 only answers when the network
 // cannot load. Not measured as a ladder.
 const SOLVE={endgame:80,solveNodes:100000,endLoss:1};
-const NNL=sims=>({algo:'nn',sims,net:NN_NET,solve:SOLVE});
+// Variety of the network's levels (04.12.2026): during the first plies moves (here pieces placed), a move drawn among those the
+// search finds nearly as good as the best (share of its visits, value within dq: NN block, varyPick); hints never.
+const VARY={plies:20,share:.2,dq:.03};
+const NNL=sims=>({algo:'nn',sims,net:NN_NET,solve:SOLVE,vary:VARY});
 const LEVELS={
   l0:{algo:'greedy',cells:40,temp:1000,openPick:6},
   l1:{algo:'greedy',cells:40,temp:1.5,openPick:6},
@@ -1634,7 +1651,7 @@ const LEVELS={
   l7:NNL(400),
   l8:NNL(800),
   l9:NNL(1200)};
-const HINT=LEVELS.l9;
+const HINT={...LEVELS.l9,vary:null};
 // the words of the levels, in the menu (24.11.2026, Thibault): easy, medium, strong, very strong
 const LV_TAG={l1:'lvt_easy',l3:'lvt_mid',l6:'lvt_strong',l9:'lvt_top'};
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
@@ -1670,7 +1687,7 @@ const aiSrc=()=>AISearch.toString()+'\n'+DiagAI.toString()+'\n'+DBlocksNN.toStri
   // « Play now » during the solver (04.12.2026): it reports nothing until it proves a move, and it holds the worker, so
   // the network's preferred move (its policy, one evaluation, as level 4) is reported before it starts. The evaluation
   // goes into the network's cache with the values the search would get: no move changes when nobody clicks
-  'if(m.opt.solve&&m.st.n>=2&&!m.st.over)NV.search(m.st,{...m.opt,sims:0}).then(r=>{if(r&&r.move)self.aiBest({...r,n:0},m.id);},()=>{}).then(go);else go();});}});';
+  'if(m.opt.solve&&m.st.n>=2&&!m.st.over)NV.search(m.st,{...m.opt,sims:0,vary:null}).then(r=>{if(r&&r.move)self.aiBest({...r,n:0},m.id);},()=>{}).then(go);else go();});}});';
 // The computer's opinion: none for the first piece and the swap; the score is in cells
 // (the network's level, r.nn: the score a logit of its winning chances, as Slither)
 function dbEvalInfo(r,st){if(st.es.n<(s2(st.es)?3:2)||r.random)return null;const s=r.score;if(r.forced)return {k:'ai_forced'};
