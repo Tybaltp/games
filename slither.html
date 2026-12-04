@@ -713,7 +713,10 @@ module.exports = {SWAP, PASS, NOSTEP, KING, OPP, geo, init, play, gen, key, hash
 // grille. Restent 4 symétries qui gardent les bords de chacun : identité, miroir des colonnes, des rangées, demi-tour.
 // Plans (C = 14), valeurs dans [0, 1] :
 //   0 sur le plateau    1 mes pierres    2 pierres adverses    3 temps 2 (constant)    4 la pierre posée ce tour (temps 2)
-//   5 l'échange est jouable (constant)   6 temps 1 : mes poses légales ; temps 2 : arrivées de mes pas légaux
+//   5 la règle d'échange est en jeu et pas encore tranchée (constant) : sw 1 (le premier tour, ses deux temps) ou sw 2 au
+//     temps 1 (l'échange est jouable). Jusqu'au 04.12.2026, sw 2 au temps 1 seulement : à sa première pierre, le réseau ne
+//     voyait pas que l'échange viendrait (audit du 23.11.2026, même faute qu'Ayu, commit 13c1d9c)
+//   6 temps 1 : mes poses légales ; temps 2 : arrivées de mes pas légaux
 //   7 temps 2 : mes pierres qui ont un pas légal    8 poses seules légales de l'adversaire (règle de la diagonale)
 //   9, 10 points sur un plus court chemin de liaison (moi, adversaire : vide 1, pierre à soi 0, pierre adverse bloque)
 //   11, 12 ces deux distances /n, plafonnées à 1 (constantes)    13 je suis Noir (constant)
@@ -722,7 +725,7 @@ module.exports = {SWAP, PASS, NOSTEP, KING, OPP, geo, init, play, gen, key, hash
 // « pas de pas ». La distribution est le softmax sur les coups légaux du temps en cours : exacte aux deux temps.
 const F = require('./fast.js');
 const G = 13, HW = G * G, C = 14, NP = 9, MAXM = 384, SIZES = [9, 11, 13];
-const PLANES = ['plateau', 'mes pierres', 'pierres adverses', 'temps 2', 'pierre posée', 'échange jouable', 'mes coups légaux',
+const PLANES = ['plateau', 'mes pierres', 'pierres adverses', 'temps 2', 'pierre posée', 'échange en jeu', 'mes coups légaux',
   'mes pierres mobiles', 'poses adverses', 'mon chemin', 'chemin adverse', 'ma distance', 'distance adverse', 'je suis Noir'];
 const SWAPC = 65535, NOSTEPC = 65534, PASSC = 65533;   // codes d'enregistrement des coups sans case
 // point du plateau n × n → case de la grille dans le repère de la couleur c, et retour
@@ -761,7 +764,7 @@ function encode(S, out, moves) {
   const dm = paths(n, b, me, i => put(9, i, 1)), dop = paths(n, b, op, i => put(10, i, 1));
   for (let i = 0; i < NN; i++) {
     put(0, i, 1); if (b[i] === me) put(1, i, 1); else if (b[i] === op) put(2, i, 1);
-    if (S.st === 2) put(3, i, 1); if (S.st === 1 && S.sw === 2) put(5, i, 1); if (me === 0) put(13, i, 1);
+    if (S.st === 2) put(3, i, 1); if (S.sw === 1 || (S.sw === 2 && S.st === 1)) put(5, i, 1); if (me === 0) put(13, i, 1);   // plan 5: hand change in the page, 04.12.2026 (encode.js's swapOn, for the networks trained since 403e62d)
     put(11, i, Math.min(1, dm / n)); put(12, i, Math.min(1, dop / n));
     if (b[i] === -1) { b[i] = op; if (F.okAround(b, n, i, op)) put(8, i, 1); b[i] = -1; }   // S.b remis aussitôt
   }
@@ -1077,7 +1080,7 @@ return {search, searchS, state, turnCode, load, X, F, Search};
 // (16.11.2026): a slower device takes longer and plays the same · net, the weights file next to the page.
 // BEAM, the former Fort level (two plies): what answers when the network cannot load. Deeper searches did not play
 // better with its evaluation (depth 3 and 4 against 2: 8 and 4 wins out of 16).
-const NN_NET='slither-net.onnx?v=212';
+const NN_NET='slither-net.onnx?v=290';
 const BEAM={algo:'beam',depth:2,widths:[12,10]};
 const LEVELS={
   l0:{algo:'nn',sims:1,temp:1e9,random:true,net:NN_NET},
