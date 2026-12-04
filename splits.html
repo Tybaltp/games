@@ -557,9 +557,13 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   const F=[...cells,...halo].map(lit);if(!F.length)F.push([0,0]);
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const [q,r] of F){const[x,y]=XY([q,r]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
-  x0-=R*1.2;x1+=R*1.2;y0-=R*1.25;y1+=R*1.25;
+  const named=coordsOn&&namer(st);   // the rows' names, at the left of each row: room for them
+  x0-=R*(named?2:1.2);x1+=R*1.2;y0-=R*1.25;y1+=R*1.25;
   {const n=2*(st.P||16),k=Math.sqrt(n/3),d=2*k+1+4,mw=R*SQ3*d,mh=R*1.5*d;
     if(x1-x0<mw){const c=(x0+x1)/2;x0=c-mw/2;x1=c+mw/2;}if(y1-y0<mh){const c=(y0+y1)/2;y0=c-mh/2;y1=c+mh/2;}}
+  // the frame keeps one shape all game long (that of a balanced board), so that the board's box never changes size: the
+  // view widens or heightens to it
+  {const ar=2/SQ3,w=x1-x0,h=y1-y0;if(w/h<ar){const c=(x0+x1)/2;x0=c-h*ar/2;x1=c+h*ar/2;}else{const c=(y0+y1)/2;y0=c-w/ar/2;y1=c+w/ar/2;}}
   const vb=[x0,y0,x1-x0,y1-y0].map(v=>+v.toFixed(2));svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
   // the size of a cell on screen: under 22 px of radius, the stacks fill their cells
   {const w=svg.getBoundingClientRect().width;BIG=w>0&&R*w/vb[2]<22;}
@@ -578,10 +582,10 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   const pg=el('g',{'pointer-events':'none'},svg),pend=mine?ui.pending:null,pm=mine&&ms.phase===2&&pend?parseMv(pend):null;
   // the stacks (a move awaiting confirmation: the part left behind)
   for(const k of cells){const v=st.c[k];if(!v)continue;const[x,y]=XY(lit(k));let h=v[1];if(pm&&pm.de===k)h-=pm.n;stack(pg,x,y,v[0],h);}
-  // coordinates (core: coordsOn), once the board is built: the name of each row's first cell, small, in its lower left
-  // corner, beside its stack (not on a board too small on screen, where the stacks fill their cells)
-  {const nm=namer(st);if(coordsOn&&nm&&!BIG){const first={};for(const k of cells){const[q,r]=lit(k);if(!(r in first)||q<first[r])first[r]=q;}
-    for(const r in first){const k=first[r]+','+r,[x,y]=XY(lit(k));el('text',{class:'coord',x:(x-R*.83).toFixed(2),y:(y+R*.5).toFixed(2),'font-size':R*.28},pg).textContent=nm(k);}}}
+  // coordinates (core: coordsOn), once the board is built: the name of each row's first cell, outside it, at its left
+  if(named){const first={};for(const k of cells){const[q,r]=lit(k);if(!(r in first)||q<first[r])first[r]=q;}
+    for(const r in first){const k=first[r]+','+r,[x,y]=XY(lit(k));
+      el('text',{class:'coord',x:(x-R*1.02).toFixed(2),y:y.toFixed(2),'text-anchor':'end','dominant-baseline':'central','font-size':R*(BIG?.62:.42)},pg).textContent=named(k);}}
   // the last move (until a move is being prepared): a tile's outline, a ring round a stack placed, a line and rings for a move
   const L=sh.last;
   if(L&&!(mine&&preparing())){const lc=L.cells||[];
