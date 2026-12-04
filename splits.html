@@ -401,7 +401,7 @@ const SP_I18N={fr:{
  cBlue:"Bleu",cAmber:"Ambre",needConfirm:"Confirmer chaque coup",
  ph0:"Construction du plateau",ph1:"Pose des piles",ph2:"Partie",
  st_tile:"{ph} · posez une tuile ({n}/{m}).",st_tile1:"{ph} · posez la première tuile.",st_pile:"{ph} · posez {pile} ({n} pions) sur le bord extérieur.",
- st_pick:"{ph} · choisissez une pile à scinder.",st_split:"{ph} · choisissez où part la moitié de la pile.",st_tip:"{ph} · choisissez l’autre pointe de la tuile.",
+ st_pick:"{ph} · choisissez une pile à scinder.",st_split:"{ph} · choisissez où part la moitié de la pile.",st_tip:"{ph} · choisissez la seconde case : l’autre pointe, ou l’autre case du milieu.",
  st_blockedN:" {name} ne peut plus bouger.",st_blockedY:" Votre adversaire ne peut plus bouger.",
  w_tile:"{ph} · {name} pose une tuile ({n}/{m}).",w_pile:"{ph} · {name} pose {pile}.",w_move:"{ph} · au tour de {name}.",
  pend_tile:"Tuile en {c}.",
@@ -417,7 +417,7 @@ const SP_I18N={fr:{
  cBlue:"Blue",cAmber:"Amber",needConfirm:"Confirm each move",
  ph0:"Building the board",ph1:"Placing the stacks",ph2:"Play",
  st_tile:"{ph} · place a tile ({n}/{m}).",st_tile1:"{ph} · place the first tile.",st_pile:"{ph} · place {pile} ({n} pieces) on the outer edge.",
- st_pick:"{ph} · choose a stack to split.",st_split:"{ph} · choose where half the stack goes.",st_tip:"{ph} · choose the tile’s other tip.",
+ st_pick:"{ph} · choose a stack to split.",st_split:"{ph} · choose where half the stack goes.",st_tip:"{ph} · choose the second cell: the other tip, or the other middle cell.",
  st_blockedN:" {name} cannot move any more.",st_blockedY:" Your opponent cannot move any more.",
  w_tile:"{ph} · {name} is placing a tile ({n}/{m}).",w_pile:"{ph} · {name} is placing {pile}.",w_move:"{ph} · {name} to move.",
  pend_tile:"Tile at {c}.",
@@ -433,7 +433,7 @@ const SP_I18N={fr:{
  cBlue:"Azul",cAmber:"Ámbar",needConfirm:"Confirmar cada jugada",
  ph0:"Construcción del tablero",ph1:"Colocación de las pilas",ph2:"Partida",
  st_tile:"{ph} · coloca una pieza ({n}/{m}).",st_tile1:"{ph} · coloca la primera pieza.",st_pile:"{ph} · coloca {pile} ({n} fichas) en el borde exterior.",
- st_pick:"{ph} · elige una pila para dividir.",st_split:"{ph} · elige adónde va la mitad de la pila.",st_tip:"{ph} · elige la otra punta de la pieza.",
+ st_pick:"{ph} · elige una pila para dividir.",st_split:"{ph} · elige adónde va la mitad de la pila.",st_tip:"{ph} · elige la segunda casilla: la otra punta, o la otra casilla central.",
  st_blockedN:" {name} ya no puede moverse.",st_blockedY:" Tu adversario ya no puede moverse.",
  w_tile:"{ph} · {name} coloca una pieza ({n}/{m}).",w_pile:"{ph} · {name} coloca {pile}.",w_move:"{ph} · turno de {name}.",
  pend_tile:"Pieza en {c}.",
@@ -466,13 +466,15 @@ function held(st,p){let n=0,best=0;const seen=new Set();
 const campOf=(st,s)=>st.col?st.col[s]:null;
 // tiles laid by seat p (they are laid in turn, seat 0 first)
 const tilesBy=(st,p)=>Math.floor((st.nt+1-p)/2);
-// a tile is laid by its two tips (the ends of its long diagonal: SP.tuile gives them third and fourth), the first one
-// next to the board (anywhere on an empty board): first tip → the legal tiles that have it as a tip, each with its other
-// tip
+// a tile is laid by two of its cells: its two tips (the ends of its long diagonal) or its two middle cells (SP.tuile
+// gives the middle ones first, then the tips); the first one next to the board (anywhere on an empty board). Every legal
+// tile can be laid so: a cell of it touches the board, and that cell is a tip or a middle one. First cell → the legal
+// tiles it can start, each with the second cell that lays it (the other tip, two cells away, or the other middle cell,
+// next to it: never the same cell for two tiles)
 function tipMap(st){const M=new Map();if(st.phase!==0)return M;const empty=!Object.keys(st.c).length;
   const near=k=>{const[q,r]=lit(k);return SP.D.some(([a,b])=>((q+a)+','+(r+b)) in st.c);};
-  for(const m of SP.legalMoves(st)){const a=m.cells[2],b=m.cells[3];
-    for(const [x,o] of [[a,b],[b,a]]){if(!empty&&!near(x))continue;if(!M.has(x))M.set(x,[]);M.get(x).push({o,code:m.code});}}
+  for(const m of SP.legalMoves(st)){const[m1,m2,a,b]=m.cells;
+    for(const [x,o] of [[a,b],[b,a],[m1,m2],[m2,m1]]){if(!empty&&!near(x))continue;if(!M.has(x))M.set(x,[]);M.get(x).push({o,code:m.code});}}
   return M;}
 // phase 2: my stacks that can move, and where a stack can go
 const movers=st=>new Set(SP.legalMoves(st).map(m=>m.de));
@@ -595,7 +597,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
     if(lc.length===4)outline(pg,lc,{stroke:'var(--mk)','stroke-width':2.6});
     else if(lc.length===1){const[x,y]=XY(lit(lc[0]));ring(pg,x,y,false);}
     else if(lc.length===2){line(pg,lc[0],lc[1]);const[ax,ay]=XY(lit(lc[0])),[bx,by]=XY(lit(lc[1]));ring(pg,ax,ay,true);ring(pg,bx,by,false);}}
-  // the move being prepared: a tile's first tip and the cells its second may be, a tile (filled, dashed outline), a stack
+  // the move being prepared: a tile's first cell and the cells its second may be, a tile (filled, dashed outline), a stack
   // placed, the stack chosen and its arrivals, a move
   if(mine&&ms.phase===0&&!ui.tip&&!pend&&!cells.length)for(const k of TM.keys())ghost(pg,k,null);   // the first tile: its two tips
   if(mine&&ms.phase===0&&ui.tip&&!pend){for(const x of TM.get(ui.tip)||[])ghost(pg,x.o,null);ghost(pg,ui.tip,.5);}
@@ -610,7 +612,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
 // Under the mouse, in transparency: the tile a click would lay, the stack a click would place, the part that would leave
 function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,k=ui.hover;
   if(!sh||!sh.mine||!k||ui.pending)return;const ms=sh.ms;
-  // phase 0: a first tip (a cell), then the tile the second would lay
+  // phase 0: a first cell, then the tile the second would lay
   if(ms.phase===0){const TM=tipMap(ms);
     if(!ui.tip){if(TM.has(k))ghost(g,k,.5);return;}
     const m=(TM.get(ui.tip)||[]).find(x=>x.o===k);if(!m)return;const cs=tileCells(m.code);
@@ -620,7 +622,7 @@ function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=sho
   if(ui.sel&&destsOf(ms,ui.sel).includes(k)){const[x,y]=XY(lit(k));stack(g,x,y,SP.camp(ms),Math.floor(heightAt(ms,ui.sel)/2),.55);}}
 
 // ---------- move preparation ----------
-// ui.pending: the complete move (its code) awaiting confirmation · ui.tip: a tile's first tip, chosen ·
+// ui.pending: the complete move (its code) awaiting confirmation · ui.tip: a tile's first cell (a tip or a middle cell), chosen ·
 // ui.sel: my stack chosen to split · ui.hover: the cell under the mouse
 const newUi=()=>({pending:null,tip:null,sel:null,hover:null});
 const preparing=()=>!!ui.sel||!!ui.pending||!!ui.tip;
@@ -634,7 +636,7 @@ const heightAt=(st,k)=>st.c[k]?st.c[k][1]:0;
 function setN(d){const st=myState(),m=ui.pending&&parseMv(ui.pending);if(!st||!m)return;const n=Math.max(1,Math.min(heightAt(st,m.de)-1,m.n+d));
   if(n===m.n)return;ui.pending=m.de+'>'+m.a+':'+n;renderGame();}
 // a click on the board (k: the cell, null: the board's background)
-//  · phase 0: a first tip, then the second lays the tile (awaiting confirmation: a click on the tile plays it)
+//  · phase 0: a first cell next to the board, then the second (the other tip, or the other middle cell) lays the tile (awaiting confirmation: a click on the tile plays it)
 //  · phase 1: a cell of the outer edge (awaiting confirmation: a second click plays it)
 //  · phase 2: my stack, then an arrival: the stack splits in two halves (the larger one stays); then a click on either
 //    stack moves one piece into it; anywhere else drops the move (a click on another of my stacks chooses it)
