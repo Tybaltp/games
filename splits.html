@@ -517,20 +517,20 @@ const HEX=hexPts(R-1),HIT=hexPts(R+.5);   // a cell drawn; a free cell's click a
 // the side of a hexagon facing direction d (its two corners)
 const side=d=>{const a=(-60*d-30)*Math.PI/180,b=(-60*d+30)*Math.PI/180,s=R-1;return [s*Math.cos(a),s*Math.sin(a),s*Math.cos(b),s*Math.sin(b)];};
 const SR=R*.6,FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],INK=['var(--s0i)','var(--s1i)'],DEEP=['var(--s0d)','var(--s1d)'];
-// a small board on screen (a long board, a phone): the stacks fill their cells, so that the numbers stay as large as the
-// cells allow (set by drawBoard from the size the board is drawn at)
-let BIG=false;
-// a stack: a token whose edge thickens with its height (flat for one piece), the number of pieces on its top; on a
-// board too small on screen (BIG), larger, to fill its cell
-const thick=h=>(h<=1?0:Math.min(9,2+1.5*Math.log2(h)))*(BIG?1.2:1);
+// a small board on screen (a long board, a phone): the stacks grow with it, smoothly, so that the numbers stay
+// readable, but never wider than their cells: GROW from 0 (a cell of 26 px of radius or more) to 1 (16 px or less), the
+// stacks' scale Z from 1 to ZMAX (set by drawBoard from the size the board is drawn at)
+let GROW=0;const ZMAX=1.25,Z=()=>1+(ZMAX-1)*GROW;
+// a stack: a token whose edge thickens with its height (flat for one piece), the number of pieces on its top
+const thick=h=>(h<=1?0:Math.min(9,2+1.5*Math.log2(h)))*Z();
 const capsule=(r,t)=>`M${(-r).toFixed(2)} ${(-t/2).toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${r.toFixed(2)} ${(-t/2).toFixed(2)}L${r.toFixed(2)} ${(t/2).toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${(-r).toFixed(2)} ${(t/2).toFixed(2)}Z`;
-const SRad=()=>R*.58*(BIG?1.35:1);
+const SRad=()=>R*.58*Z();
 const at=(g,k,a)=>{const[x,y]=XY(lit(k));return el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none',...a},g);};
 function stack(g,x,y,p,h,op){const s=el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none'},g);if(op!==undefined)s.setAttribute('opacity',op);
   const r=SRad(),t=thick(h);
   if(t)el('path',{d:capsule(r,t),fill:DEEP[p],stroke:EDGE[p],'stroke-width':1.5},s);
   el('circle',{cy:(-t/2).toFixed(2),r:r.toFixed(2),fill:FILL[p],stroke:EDGE[p],'stroke-width':1.5},s);
-  const tx=el('text',{y:(-t/2+.5).toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-family':'var(--f-body)','font-weight':600,'font-size':(R*(h>9?.7:.82)*(BIG?1.35:1)).toFixed(2),fill:INK[p]},s);tx.textContent=h;return s;}
+  const tx=el('text',{y:(-t/2+.5).toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-family':'var(--f-body)','font-weight':600,'font-size':(R*(h>9?.7:.82)*Z()).toFixed(2),fill:INK[p]},s);tx.textContent=h;return s;}
 // a ring that follows a stack's outline (its edge included), 4 units off it: c its colour, w its width
 const ring=(g,k,h,c,w,dash)=>{const r=SRad()+4,t=thick(h),A={d:capsule(r,t),fill:'none',stroke:c,'stroke-width':w};
   // dashed (a move's departure, as in Volo): dashes of about 2.2w, gaps of 1.6w, as many as close the outline evenly
@@ -555,7 +555,7 @@ function link(g,a,ha,b,hb,c,w,all){const ra=ring(g,a,ha,c,w,true),rb=ring(g,b,hb
   if(all){const m=Math.max(1,Math.round((e-s)/(3.8*w)));A.pathLength=m;A['stroke-dasharray']='.58 .42';A['stroke-dashoffset']=.29;}
   el('line',A,g);}
 // a cell where a click acts (an arrival, a cell of the edge, a tile's second cell): a dot
-const dot=(g,k)=>el('circle',{r:BIG?R*.28:5,fill:'var(--ac)'},at(g,k));
+const dot=(g,k)=>el('circle',{r:5+3*GROW,fill:'var(--ac)'},at(g,k));
 // a cell, as a ghost (a tile's first cell, a tile under the mouse): the cell in transparency, outlined in the accent
 function ghost(g,k,op,w){const[x,y]=XY(lit(k));return el('polygon',{points:HEX,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none',fill:'var(--hex)',opacity:op,stroke:'var(--ac)','stroke-width':w||3,'stroke-linejoin':'round'},g);}
 // the outline of a set of cells (a tile): the sides that do not face another cell of the set
@@ -595,8 +595,8 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // view widens or heightens to it
   {const ar=2/SQ3,w=x1-x0,h=y1-y0;if(w/h<ar){const c=(x0+x1)/2;x0=c-h*ar/2;x1=c+h*ar/2;}else{const c=(y0+y1)/2;y0=c-w/ar/2;y1=c+w/ar/2;}}
   const vb=[x0,y0,x1-x0,y1-y0].map(v=>+v.toFixed(2));svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
-  // the size of a cell on screen: under 22 px of radius, the stacks fill their cells
-  {const w=svg.getBoundingClientRect().width;BIG=w>0&&R*w/vb[2]<22;}
+  // the size of a cell on screen: from 26 px of radius down to 16, the stacks grow
+  {const w=svg.getBoundingClientRect().width,px=w>0?R*w/vb[2]:99;GROW=Math.max(0,Math.min(1,(26-px)/10));}
   // the free cells a tile may cover (my turn, phase 0): clickable but not drawn (no grid: a tip shows under the mouse,
   // or once touched)
   const hg=el('g',{},svg);
@@ -617,7 +617,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // coordinates (core: coordsOn), once the board is built: the name of each row's first cell, outside it, at its left
   if(named){const first={};for(const k of cells){const[q,r]=lit(k);if(!(r in first)||q<first[r])first[r]=q;}
     for(const r in first){const k=first[r]+','+r,[x,y]=XY(lit(k));
-      el('text',{class:'coord',x:(x-R*1.2).toFixed(2),y:y.toFixed(2),'text-anchor':'end','dominant-baseline':'central','font-size':R*(BIG?.62:.42)},pg).textContent=named(k);}}
+      el('text',{class:'coord',x:(x-R*1.2).toFixed(2),y:y.toFixed(2),'text-anchor':'end','dominant-baseline':'central','font-size':(R*(.42+.2*GROW)).toFixed(2)},pg).textContent=named(k);}}
   // the last move (until a move is being prepared), in the accent: a tile's outline; a ring round a stack placed; the
   // two stacks of a move, ringed (the departure's dashed), joined from ring to ring
   const hAt=k=>st.c[k]?st.c[k][1]:1;
