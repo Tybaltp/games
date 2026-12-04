@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-04', t: 'fonction', l: 'entropy.html',
+    fr: 'Entropy : on peut jouer contre l’ordinateur, dans les deux rôles, neuf niveaux.',
+    en: 'Entropy: you can play against the computer, in both roles, at nine levels.',
+    es: 'Entropy: se puede jugar contra el ordenador, en los dos papeles, con nueve niveles.' },
   { d: '2026-12-04', t: 'fonction', l: 'apropos.html',
     fr: 'Une page « À propos », dans le menu : le site, ses fonctions, les jeux et leurs auteurs, et ces nouveautés.',
     en: 'An “About” page, in the menu: the site, its features, the games and their authors, and this news.',
