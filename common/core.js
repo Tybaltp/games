@@ -1342,7 +1342,7 @@ function navGo(k){const n=view.moves.length;navAt=k===null||k>=n?null:Math.max(0
 const ana=()=>!!view&&(role==='test'||role==='file'||((role==='local'||role==='ai')&&!!view.tree)||anaNet());
 const meS=()=>role==='ai'&&view&&view.tree?view.names.indexOf('me'):seatN();   // against the computer: the player, whoever moves in the analysis
 function anaInit(){const root={c:[]};let n=root;for(const m of view.moves){const x={m,c:[]};n.c.push(x);n=x;}view.tree=root;view.gameResult=view.result||null;view.gameLen=view.moves.length;
-  if(role==='ai')view.aiGame=view.moves.slice();}   // against the computer: the game as it ended, for an undo (aiEnd)
+  if(role==='ai'){view.aiGame=view.moves.slice();ocSend();}}   // against the computer: the game as it ended, for an undo (aiEnd); its copy to the server (ocSend)
 function anaNode(p){let n=view.tree;for(const m of p){n=n&&n.c.find(x=>x.m===m);}return n||null;}
 function anaLine(){const p=view.moves.slice();let n=anaNode(p);while(n&&n.c.length){n=n.c[0];p.push(n.m);}return p;}
 function anaMain(p){let n=view.tree;for(const m of p){if(!n.c.length||n.c[0].m!==m)return false;n=n.c[0];}return !n.c.length;}
@@ -1958,7 +1958,20 @@ const aiView=st=>GAME.aiView?GAME.aiView(st):st;
 function startAI(seat,rules){stopAI();navAt=null;role='ai';mySeat=seat;C.stop=true;SGID=gidNew();setHash('ai-'+SGID);
   if(!MATCH&&COQKIND!=='match'&&PAGE)LS.set('waya-dernier',{jeu:GAME.id,page:PAGE,lv:GAME.levels&&GAME.levels[level]?lvName(level):''});
   view={size:GAME.size,...rules,tc:null,names:seat===0?['me','ai']:['ai','me'],first:seat===0?'me':'ai',moves:[],clock:[0,0],running:false,elapsed:0,result:null,guestOn:true,watchers:0,started:true,ready:[true,true],paused:false,recvAt:Date.now()};
-  resetUi();aiInfo=null;hintMv=null;showGame();renderGame();aiStep();}
+  view.ordi=ocNew();resetUi();aiInfo=null;hintMv=null;showGame();renderGame();aiStep();}
+// The games against the computer are kept by the server (decision of Thibault, 03.12.2026), to judge the real strength of
+// each level: view.ordi counts the take-backs and hints of the game (kept with it across a reload); at the game's first
+// end (anaInit: a win, a loss, a draw, a resignation) one message goes, once, without a word on the page whatever the
+// answer (no server, offline, refused). Not sent: a game whose level changed on the way, a game from before this.
+function ocNew(){let k='';try{k=crypto.randomUUID();}catch(e){k='';}   // (randomUUID: no draw from the generator the computer's moves use)
+  return {cle:k,niv:level,t0:Date.now(),repris:0,indices:0,envoye:false};}
+function ocAdd(k){const o=view&&role==='ai'&&view.ordi;if(o&&!o.envoye)o[k]++;}
+function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;
+  if(!o.cle||o.mix||o.niv!==level||!GAME.levels||!GAME.levels[level]||regV()===undefined)return;
+  try{const res=view.result,me=meS(),lv=GAME.levels[level];
+    srvPost('/ordi/partie',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),
+      reglage:JSON.parse(JSON.stringify(lv)),siege:me,coups:view.moves.slice(),abandon:!!res&&res.reason==='resign'&&res.winner!==me,
+      nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).catch(()=>{});}catch(e){}}
 // Free play ('test'): one person plays both sides on this device, with take-back and hints, no clock; the seat follows
 // the side to move and the board stays put.
 const TK=()=>K('test');   // the game on this device, kept across a reload
@@ -2038,6 +2051,7 @@ function aiStep(again){if(role!=='ai'||busy||ana()||HT.hold)return;const r=repla
 const aiEnd=()=>role==='ai'&&!!view.tree&&Array.isArray(view.aiGame)&&view.moves.length===view.aiGame.length&&view.moves.every((m,i)=>m===view.aiGame[i]);
 const undoOk=r=>role==='test'?view.moves.length>0:role==='ai'?(view.tree?!!view.gameResult||r.log.some((e,i)=>e.p===meS()&&!tirAt(view.moves,i)):r.log.some((e,i)=>e.p===mySeat&&!tirAt(view.moves,i))):false;   // (a draw is no move of mine)
 function doUndo(){if(!view||!canUndo()||GAME.preparing())return;replayForget();if(role==='test'){testUndo();return;}
+  if(view.tree?!aiEnd():!view.moves.length)return;ocAdd('repris');
   if(view.tree){if(!aiEnd())return;stopAI();mySeat=meS();const res=view.gameResult;delete view.tree;delete view.gameResult;delete view.aiGame;
     if(res&&!replay(view,view.moves,null).over){view.result=null;view.draw=null;aiLast=null;resetUi();aiInfo=null;hintMv=null;renderGame();aiStep();return;}}   // a resignation: cancelled alone
   stopAI();const m=view.moves.slice();
@@ -2048,7 +2062,7 @@ function doUndo(){if(!view||!canUndo()||GAME.preparing())return;replayForget();i
 // Hint: looked for by the computer (GAME.hintLevel), then shown on the board like a move awaiting confirmation; Play
 // this move plays it at once, Dismiss (or a click on the board) drops it.
 const hintOn=()=>!!hintMv&&!busy;
-function doHint(){if(!view||!canHint()||busy)return;const r=replay(view,view.moves,view.result);if(!isMyTurn(r)||GAME.preparing())return;const n=view.moves.length;busy='hint';hintMv=null;renderGame();
+function doHint(){if(!view||!canHint()||busy)return;const r=replay(view,view.moves,view.result);if(!isMyTurn(r)||GAME.preparing())return;ocAdd('indices');const n=view.moves.length;busy='hint';hintMv=null;renderGame();
   ask(aiView(r.st),GAME.hintLevel,res=>{if(busy!=='hint')return;busy='';if(view.moves.length===n&&res&&res.move&&(!GAME.hintOk||GAME.hintOk(res.move))){hintMv=res.move;resetUi();}renderGame();});}
 function hintOff(){if(busy==='hint')stopAI();hintMv=null;if(ui)ui.hover=null;renderGame();}
 function hintPlay(){const mv=hintMv;if(!mv||busy)return;hintMv=null;resetUi();send(mv);}
@@ -2635,7 +2649,7 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
       if(R.classList.contains('chatup')){chatSize();const l=$('chatList');if(l&&k)l.scrollTop=l.scrollHeight;}};
       vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);kb();}}window.addEventListener('resize',()=>chatFit());
   $('nameOv').onsubmit=e=>{e.preventDefault();nameOvDone(false);};$('nameOvAnon').onclick=()=>nameOvDone(true);
-  if(GAME.levels){for(const id of ['aLevel','gLevel'])if($(id))$(id).addEventListener('change',e=>{level=e.target.value;LS.set(lvKey(),level);$('aLevel').value=level;$('gLevel').value=level;});
+  if(GAME.levels){for(const id of ['aLevel','gLevel'])if($(id))$(id).addEventListener('change',e=>{level=e.target.value;LS.set(lvKey(),level);if(e.target.id==='gLevel'&&role==='ai'&&view&&view.ordi&&!view.tree)view.ordi.mix=true;$('aLevel').value=level;$('gLevel').value=level;});
     if($('aiForm'))$('aiForm').addEventListener('submit',e=>{e.preventDefault();const nm=$('hName').value.trim();if(nm&&!acctNom())nickSet(nm);HT.want=true;startAI(aiFirst(),GAME.form('a'));});}
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const inp=$(b.dataset.copy);inp.select();
     const ok=()=>{b.textContent=t('copied');setTimeout(()=>b.textContent=t(b.dataset.i18n||'copy'),1500);};

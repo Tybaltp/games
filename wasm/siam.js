@@ -21,19 +21,21 @@
       I[31]=opt.random?1:0;I[32]=opt.algo==='greedy'?0:opt.algo==='beam'?1:2;I[33]=opt.depth||0;
       const w=opt.widths;if(opt.algo==='beam'&&!(Array.isArray(w)&&w.length>=1&&w.length<=32))I[32]=2;
       I[34]=I[32]===1?w.length:0;if(I[32]===1)for(let i=0;i<w.length;i++)I[35+i]=w[i];
-      I[67]=opt.tt?1:0;I[68]=opt.pick||0;I[71]=opt.ev||opt.order||opt.pvs?1:0;I[75]=opt.shuffle?1:0;
+      I[67]=opt.tt?1:0;I[68]=opt.pick||0;I[71]=opt.ev||opt.order||opt.pvs?1:0;I[75]=opt.shuffle?1:0;I[76]=opt.opening>0?opt.opening:0;I[77]=opt.sym?1:0;
       let H=null;if(opt.hist){H=[];for(const g in opt.hist){const b=ofSig(g);if(b)H.push(b);}}
       I[69]=H?1:0;I[70]=H?H.length:0;
       if(H&&H.length){const ptr=X.shist(H.length),B=new Int8Array(X.memory.buffer,ptr,H.length*28);
         for(let e=0;e<H.length;e++)B.set(H[e],e*28);}
       const D=new Float64Array(X.memory.buffer,X.sdb(),8);
-      D[0]=opt.mix||0;D[1]=opt.nodes>0?opt.nodes:0;D[2]=opt.temp||0;D[3]=opt.noise||0;
+      D[0]=opt.mix||0;D[1]=opt.nodes>0?opt.nodes:0;D[2]=opt.temp||0;D[3]=opt.noise||0;D[6]=opt.tol||0;D[7]=opt.tolLo!==undefined?opt.tolLo:-1e9;
+      if(opt.tolHi!==undefined&&opt.tolHi!==500)return null;   // tolHi : seule la valeur par défaut est portée
       if(!X.search())return null;
       I=new Int32Array(X.memory.buffer,X.sio(),80);const O=new Float64Array(X.memory.buffer,X.sdb(),8),k=I[74],mv=code(I[72]);
       if(k===1)return {move:mv,score:0,depth:0,random:true};
       if(k===2)return {move:mv,score:O[4],depth:1};
       if(k===3)return {move:mv,score:O[4],depth:0,forced:true};
-      return {move:mv,score:O[4],depth:I[73],nodes:O[5]};}
+      const r={move:mv,score:O[4],depth:I[73],nodes:O[5]};if(I[78]>=-1)r.alt=[I[78],I[79]];if(opt.sym&&opt.opening>0&&(pos.n||0)<opt.opening)r.sym=I[76];
+      return r;}
     return {search};}
   if(typeof module!=='undefined')module.exports={moteur};else (root.Glue=root.Glue||{}).siam={moteur};
 })(typeof globalThis!=='undefined'?globalThis:this);

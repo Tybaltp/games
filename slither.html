@@ -169,10 +169,10 @@ ol.log .slm .tag{color:var(--muted);font-size:.72rem}
 </div>
 <script src="common/ice.js?v=1"></script>
 <script src="common/entete.js?v=9"></script>
-<script src="common/core.js?v=138"></script>
+<script src="common/core.js?v=139"></script>
 <script src="common/codes.js?v=13"></script>
 <script src="common/salle.js?v=17"></script>
-<script src="common/ai.js?v=4"></script>
+<script src="common/ai.js?v=5"></script>
 <script>
 // ===== Slither (Corey Clark, 2010), base rules =====
 // Rules kept: a square board of n × n points (9 by default; 9, 11 or 13), empty at the start. Black moves first and joins
@@ -1033,13 +1033,24 @@ async function run(s, opt, tell) {
   while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) tell(s.root.moves[topOf(s.root)]); } }
   return s.root.moves[s.pick(opt.temp || 0)];
 }
+// the step to go with the placement m while the placement is still being searched (« Play now », 04.12.2026; hand change
+// in the page, not in build.js): the most visited in m's subtree, else the one the network prefers, else a legal one
+function stepOf(s, m) {
+  if (m === F.SWAP || m === F.PASS) return undefined;
+  const r = s.root, c = r.ch ? r.ch[r.moves.indexOf(m)] : null;
+  if (c && c.P && c.moves.length) { let b = 0;
+    for (let k = 1; k < c.moves.length; k++) if (c.N[k] > c.N[b] || (c.N[k] === c.N[b] && c.P[k] > c.P[b])) b = k;
+    return c.moves[b]; }
+  const L = game.node(F.play(r.S, m), false).moves; return !L.length || L.includes(F.NOSTEP) ? F.NOSTEP : L[0];
+}
 // the search on a fast position S (temps 1): {m1 (placement, swap or pass), m2 (step, or undefined), value, depth (half-moves)}
-// tell (optional): the turn so far, once its placement is chosen (the step still being searched). opt.step: the
+// tell (optional): the turn so far, while the placement is searched (its most visited, with stepOf) and then while its
+// step is (until 04.12.2026, nothing during the placement: « Play now » fell back to level 1). opt.step: the
 // simulations of the step's search when they differ from sims (the tree of the placement is kept: its visits count, so
 // step 1 plays the step the placement's search liked best, after one more simulation)
 async function searchS(S, opt, tell) {
   const s = new Search(game, S, new Set([F.key(S)]), cache);
-  const m1 = await run(s, opt, null), value = s.value(); let d = 0, n = s.root;
+  const m1 = await run(s, opt, tell && (m => tell(m, stepOf(s, m)))), value = s.value(); let d = 0, n = s.root;
   while (n && n.N) { let b = 0; for (let k = 1; k < n.N.length; k++) if (n.N[k] > n.N[b]) b = k; if (!n.N[b]) break; d++; n = n.ch[b]; }
   if (m1 === F.SWAP || m1 === F.PASS) return {m1, value, depth: d, nodes: s.sims};
   s.advance(m1); const L = s.root.moves; let m2;
