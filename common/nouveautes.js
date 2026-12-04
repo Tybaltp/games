@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-04', t: 'fonction', l: 'apropos.html',
+    fr: 'Une page « À propos », dans le menu : le site, ses fonctions, les jeux et leurs auteurs, et ces nouveautés.',
+    en: 'An “About” page, in the menu: the site, its features, the games and their authors, and this news.',
+    es: 'Una página «Acerca de», en el menú: el sitio, sus funciones, los juegos y sus autores, y estas novedades.' },
   { d: '2026-12-04', t: 'jeu', l: 'splits.html',
     fr: 'Nouveau jeu : Splits, de Francesco Rotta. Il se joue en ligne, sur le même écran ou en analyse ; pas encore contre l’ordinateur.',
     en: 'New game: Splits, by Francesco Rotta. Play it online, on the same screen or in analysis; not yet against the computer.',
