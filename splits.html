@@ -190,7 +190,7 @@ ol.log li{align-items:center}
 // The rules engine was written in chat after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/splits-moteur.js,
 // 03.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written around
 // it. No computer opponent yet (common/codes.js: off ai). Phases of a game (st.phase): 0 the board is built, tile by
-// tile (four each, seat 0 first, the first tile laid at 0,0 at the start, except in an odd game) · 1 each seat places its stack of sixteen on the outer
+// tile (four each, seat 0 first; the first tile, at 0,0, is the only move: the page plays it by itself) · 1 each seat places its stack of sixteen on the outer
 // edge · 2 a move splits a stack and slides the part that leaves as far as it goes. A seat that cannot move is skipped;
 // nobody can move: the most cells held wins, then the largest group; the game stops once a seat
 // cannot move while the other already holds more cells.
@@ -222,12 +222,8 @@ const SP=(()=>{
  //      c = le plateau, case « q,r » → null (vide) ou [camp, pions] ; camp 0 : la pile posée la première, qui joue la
  //      première ; camp 1 : l'autre ; col[s] = le camp du siège s (null tant qu'un échange reste à choisir) ;
  //      nt = tuiles posées, np = piles posées ; T, P, swap : les réglages, gardés dans la position.
- //      Sans triangle, la première tuile n'est pas un choix : elle est posée d'office en 0,0 (orientation a), comptée
- //      au siège 0 ; le siège 1 pose la suivante.
  function init(r,g){g=g||reglages(r);const c={};for(const k of g.depart)c[k]=null;
-  const st={phase:0,turn:0,nt:0,np:0,c,T:g.tuiles,P:g.pions,swap:r.swap,col:r.swap?null:[0,1]};
-  if(!g.depart.length){for(const k of tuile(0,0,0))c[k]=null;st.nt=1;st.turn=1;}
-  return st;}
+  return{phase:0,turn:0,nt:0,np:0,c,T:g.tuiles,P:g.pions,swap:r.swap,col:r.swap?null:[0,1]};}
 
  // les quatre cases d'une tuile posée sur (q,r) dans l'orientation k (0, 1, 2)
  function tuile(q,r,k){
@@ -277,6 +273,8 @@ const SP=(()=>{
  //      siège 1 prend le camp 0, la première pile ; « keep » : il garde le camp 1), ou les coups de jeu.
  function legalMoves(st){
   if(st.phase===0){
+   // sans triangle, la première tuile n'est pas un choix : 0,0 orientation a, seul coup (la page le joue d'elle-même)
+   if(!Object.keys(st.c).length)return[{code:'0,0a',cells:tuile(0,0,0)}];
    const ancres=[],vu=new Set(),out=[];
    for(const k in st.c)for(let d=0;d<6;d++){const v=voisin(k,d);for(let e=0;e<6;e++){const w=voisin(v,e);if(!vu.has(w)){vu.add(w);ancres.push(w);}}}
    for(const a of ancres){const[q,r]=lit(a);
@@ -712,7 +710,11 @@ function spBoard({r,d,mine,ms}){const nav=navAt!==null;$('needConfirmWrap').hidd
     if(ui.pending&&ms.phase<2&&SP.legal(ms,ui.pending)===null)resetUi();
     if(ui.sel&&(ms.phase!==2||!movers(ms).has(ui.sel)))resetUi();
     if(ui.tip&&!tipMap(ms).has(ui.tip))resetUi();}
-  shown={st:nav?d.st:r.st,log:nav?d.log:r.log,last:nav?d.last:r.last,mine:mine&&!nav,ms};drawBoard();return {st:ms};}
+  shown={st:nav?d.st:r.st,log:nav?d.log:r.log,last:nav?d.last:r.last,mine:mine&&!nav,ms};drawBoard();
+  // the first tile (no triangle) is no choice: it is played by itself, as a move of its own
+  if(mine&&!nav&&!r.over&&ms.phase===0&&!Object.keys(ms.c).length)setTimeout(()=>{const st=myState();
+    if(st&&st.phase===0&&!Object.keys(st.c).length)send('0,0a');},250);
+  return {st:ms};}
 const blockedNote=(st)=>st.phase===2&&!SP.peut(st,1-SP.camp(st))?(solo()?t('st_blockedN',{name:seatName(1-st.turn)}):t('st_blockedY')):'';
 function spTurnStatus({r,ms,idle,RST}){const st=ms,ph=PHASE(st);let txt,btns=idle;
   if(st.phase===0){txt=t(ui.tip?'st_tip':'st_tile',{ph,n:st.nt+1,m:2*st.T});if(ui.tip)btns=[RST];}
