@@ -533,23 +533,16 @@ function stack(g,x,y,p,h,op){const s=el('g',{transform:`translate(${x.toFixed(2)
   const tx=el('text',{y:(-t/2+.5).toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-family':'var(--f-body)','font-weight':600,'font-size':(R*(h>9?.7:.82)*(BIG?1.35:1)).toFixed(2),fill:INK[p]},s);tx.textContent=h;return s;}
 // a ring that follows a stack's outline (its edge included), 4 units off it: c its colour, w its width
 const ring=(g,k,h,c,w)=>el('path',{d:capsule(SRad()+4,thick(h)),fill:'none',stroke:c,'stroke-width':w},at(g,k));
-// a move: one outline round both stacks (a at height ha, b at hb), their rings joined by a neck whose sides are arcs
-// tangent to both: drawn through a mask (the shapes' wide stroke, less their insides), so that it is one line
-let BONDN=0;
-function bond(g,a,ha,b,hb,c,w){const P=[XY(lit(a)),XY(lit(b))],ro=SRad()+4-w/2,ts=[thick(ha),thick(hb)];
-  const[x1,y1]=P[0],[x2,y2]=P[1],D=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/D,uy=(y2-y1)/D,mx=(x1+x2)/2,my=(y1+y2)/2,f=v=>v.toFixed(2);
-  const n=Math.max(ro*.45,Math.sqrt(Math.max(0,ro*ro-D*D/4))+2),Rb=(n*n-ro*ro+D*D/4)/(2*(ro-n)),hh=n+Rb;
-  // each side of the neck: an arc round B, from circle a to circle b, on the side of the axis
-  const side=sg=>{const bx=mx-uy*hh*sg,by=my+ux*hh*sg,T=[[x1,y1],[x2,y2]].map(([x,y])=>{const d=Math.hypot(bx-x,by-y);return[x+(bx-x)/d*ro,y+(by-y)/d*ro];});
-    let a0=Math.atan2(T[0][1]-by,T[0][0]-bx),a1=Math.atan2(T[1][1]-by,T[1][0]-bx),da=a1-a0;
-    while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-    const pts=[];for(let i=0;i<=24;i++){const t=a0+da*i/24;pts.push([bx+Rb*Math.cos(t),by+Rb*Math.sin(t)]);}return pts;};
-  const s1=side(1),s2=side(-1).reverse(),neck='M'+[...s1,...s2].map(p=>f(p[0])+' '+f(p[1])).join('L')+'Z';
-  const m=Math.max(...ts)+ro+2*w+4,id='bond'+(BONDN++);
-  const mk=el('mask',{id,maskUnits:'userSpaceOnUse',x:f(Math.min(x1,x2)-m),y:f(Math.min(y1,y2)-m),width:f(Math.abs(x2-x1)+2*m),height:f(Math.abs(y2-y1)+2*m)},g);
-  const shapes=(gg)=>{P.forEach(([x,y],i)=>el('path',{d:capsule(ro,ts[i]),transform:`translate(${f(x)} ${f(y)})`},gg));el('path',{d:neck},gg);};
-  shapes(el('g',{fill:'#fff',stroke:'#fff','stroke-width':2*w,'stroke-linejoin':'round'},mk));shapes(el('g',{fill:'#000'},mk));
-  el('rect',{x:mk.getAttribute('x'),y:mk.getAttribute('y'),width:mk.getAttribute('width'),height:mk.getAttribute('height'),fill:c,mask:`url(#${id})`,'pointer-events':'none'},g);}
+// a move: a ring round each stack (a at height ha, b at hb) and a line of the same width from ring to ring, which stops
+// on the rings' lines (none when the rings touch)
+function link(g,a,ha,b,hb,c,w){ring(g,a,ha,c,w);ring(g,b,hb,c,w);
+  const[x1,y1]=XY(lit(a)),[x2,y2]=XY(lit(b)),D=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/D,uy=(y2-y1)/D,ro=SRad()+4;
+  // where a ray from a ring's centre, along (vx,vy), crosses its line: the ring is the capsule round the segment x=0,
+  // |y|<=t/2, at distance ro
+  const out=(t,vx,vy)=>{let lo=0,hi=ro+t;for(let i=0;i<40;i++){const m=(lo+hi)/2,px=vx*m,py=vy*m,cy=Math.max(-t/2,Math.min(t/2,py));
+    if(Math.hypot(px,py-cy)<ro)lo=m;else hi=m;}return lo;};
+  const s=out(thick(ha),ux,uy),e=D-out(thick(hb),-ux,-uy);if(e-s<3)return;
+  el('line',{x1:(x1+ux*s).toFixed(2),y1:(y1+uy*s).toFixed(2),x2:(x1+ux*e).toFixed(2),y2:(y1+uy*e).toFixed(2),stroke:c,'stroke-width':w,'stroke-linecap':'butt','pointer-events':'none'},g);}
 // a cell where a click acts (an arrival, a cell of the edge, a tile's second cell): a dot
 const dot=(g,k)=>el('circle',{r:BIG?R*.28:5,fill:'var(--ac)'},at(g,k));
 // a cell, as a ghost (a tile's first cell, a tile under the mouse): the cell in transparency, outlined in the accent
@@ -563,7 +556,7 @@ let shown=null;   // what the board shows: {st, log, last, mine, ms (position to
 function demo(){let s=9;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,mv=[];let r=REGLES.replay({},mv);
   while(!r.over&&mv.length<22){const lm=SP.legalMoves(r.st);mv.push(lm[Math.floor(rnd()*lm.length)].code);r=REGLES.replay({},mv);}
   return {st:r.st,log:r.log,last:null,mine:false,ms:null};}
-function drawBoard(){const svg=$('svg');svg.textContent='';BONDN=0;svg.setAttribute('aria-label',t('boardLbl'));
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
   const sh=shown||demo(),st=sh.st,mine=!!sh.mine,ms=sh.ms,cells=Object.keys(st.c);
   // tiles: each cell's tile, from the moves that laid them
   const tileOf={};let ti=0;for(const e of sh.log||[])if(e.t==='tuile'){for(const k of tileCells(e.code))tileOf[k]=ti;ti++;}
@@ -613,15 +606,15 @@ function drawBoard(){const svg=$('svg');svg.textContent='';BONDN=0;svg.setAttrib
     for(const r in first){const k=first[r]+','+r,[x,y]=XY(lit(k));
       el('text',{class:'coord',x:(x-R*1.2).toFixed(2),y:y.toFixed(2),'text-anchor':'end','dominant-baseline':'central','font-size':R*(BIG?.62:.42)},pg).textContent=named(k);}}
   // the last move (until a move is being prepared), in ink: a tile's outline; a ring round a stack placed; the two
-  // stacks of a move, in one outline
+  // stacks of a move, ringed, joined from ring to ring
   const hAt=k=>st.c[k]?st.c[k][1]:1;
   if(showLast){const lc=L.cells||[];
     if(lc.length===4)outline(pg,lc,{stroke:'var(--mk)','stroke-width':2.8});
     else if(lc.length===1)ring(pg,lc[0],hAt(lc[0]),'var(--mk)',2.2);
-    else if(lc.length===2)bond(pg,lc[0],hAt(lc[0]),lc[1],hAt(lc[1]),'var(--mk)',2.2);}
+    else if(lc.length===2)link(pg,lc[0],hAt(lc[0]),lc[1],hAt(lc[1]),'var(--mk)',2.2);}
   // the move being prepared, in the accent: a tile's first cell and dots where its second may be; a tile awaiting
   // confirmation (outlined); a stack placed (ringed); dots on the cells of the edge; the stack chosen (ringed) and dots on
-  // its arrivals; a move (both stacks in one outline)
+  // its arrivals; a move (both stacks ringed, joined from ring to ring)
   if(mine&&ms.phase===0&&!ui.tip&&!pend&&!cells.length)for(const k of TM.keys())dot(pg,k);   // the first tile
   if(mine&&ms.phase===0&&ui.tip&&!pend){ghost(pg,ui.tip,.5);for(const x of TM.get(ui.tip)||[])dot(pg,x.o);}
   if(mine&&ms.phase===0&&pend){const cs=tileCells(pend);for(const k of cs){const[x,y]=XY(lit(k));el('polygon',{points:HEX,fill:'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},pg);}
@@ -629,7 +622,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';BONDN=0;svg.setAttrib
   if(mine&&ms.phase===1&&!pend&&!SP.choix(ms))for(const k of click)dot(pg,k);
   if(mine&&ms.phase===1&&pend){const[x,y]=XY(lit(pend));stack(pg,x,y,SP.camp(ms),ms.P);ring(pg,pend,ms.P,'var(--ac)',2.8);}
   if(mine&&ms.phase===2&&ui.sel&&!pm){ring(pg,ui.sel,hAt(ui.sel),'var(--ac)',2.8);for(const a of dests)dot(pg,a);}
-  if(pm){const[x,y]=XY(lit(pm.a));stack(pg,x,y,SP.camp(ms),pm.n);bond(pg,pm.de,hAt(pm.de)-pm.n,pm.a,pm.n,'var(--ac)',2.8);}
+  if(pm){const[x,y]=XY(lit(pm.a));stack(pg,x,y,SP.camp(ms),pm.n);link(pg,pm.de,hAt(pm.de)-pm.n,pm.a,pm.n,'var(--ac)',2.8);}
   el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
 // Under the mouse, in transparency: the tile a click would lay, the stack a click would place, the part that would leave
 function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,k=ui.hover;
