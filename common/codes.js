@@ -10,7 +10,7 @@
 // off: the opponents not offered yet for it ('ai' the computer, 'link' a player online): shown as unavailable (common/accueil.js)
 const CODE_GAMES={pe:{id:'pente',n:'Pente',page:'pente',old:'p'},pd:{id:'pdd',n:'Ponte del Diavolo',page:'pontedeldiavolo',old:'d'},ze:{id:'zertz',n:'Zèrtz',page:'zertz',old:'z'},gy:{id:'gyges',n:'Gygès',page:'gyges',old:'g'},
   ar:{id:'arimaa',n:'Arimaa',page:'arimaa',old:'a'},vo:{id:'volo',n:'Volo',page:'volo',old:'v'},ti:{id:'tintas',n:'Tintas',page:'tintas',old:'t'},db:{id:'dblk',n:'Diagonal Blocks',page:'diagonalblocks',old:'b'},qu:{id:'quarto',n:'Quarto',page:'quarto',old:'q'},py:{id:'pylos',n:'Pylos',page:'pylos',old:'l'},
-  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},en:{id:'entropy',n:'Entropy',page:'entropy',beta:1,off:['ai']},tw:{id:'tumbleweed',n:'Tumbleweed',page:'tumbleweed',old:'w',beta:1,off:['ai']},sp:{id:'splits',n:'Splits',page:'splits',beta:1,off:['ai']},
+  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},en:{id:'entropy',n:'Entropy',page:'entropy',beta:1,off:['ai']},tw:{id:'tumbleweed',n:'Tumbleweed',page:'tumbleweed',old:'w',beta:1,off:['ai']},sp:{id:'splits',n:'Splits',page:'splits',off:['ai']},
   mo:{id:'mochalunt',n:'Mochalunt',page:'mochalunt'}};
 // a game's name in a list of games (a select): with « (beta) » for a game in beta
 const codeNom=g=>g.n+(g.beta?' (beta)':'');
