@@ -190,9 +190,10 @@ ol.log li{align-items:center}
 // The rules engine was written in chat after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/splits-moteur.js,
 // 03.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written around
 // it. No computer opponent yet (common/codes.js: off ai). Phases of a game (st.phase): 0 the board is built, tile by
-// tile (four each, seat 0 first, the first tile imposed at 0,0) · 1 each seat places its stack of sixteen on the outer
+// tile (four each, seat 0 first, the first tile laid at 0,0 at the start, except in an odd game) · 1 each seat places its stack of sixteen on the outer
 // edge · 2 a move splits a stack and slides the part that leaves as far as it goes. A seat that cannot move is skipped;
-// nobody can move: the most cells held wins, then the largest group.
+// nobody can move: the most cells held wins, then the largest group; the game stops once a seat
+// cannot move while the other already holds more cells.
 /*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
 const SP=(()=>{
 
@@ -221,8 +222,12 @@ const SP=(()=>{
  //      c = le plateau, case « q,r » → null (vide) ou [camp, pions] ; camp 0 : la pile posée la première, qui joue la
  //      première ; camp 1 : l'autre ; col[s] = le camp du siège s (null tant qu'un échange reste à choisir) ;
  //      nt = tuiles posées, np = piles posées ; T, P, swap : les réglages, gardés dans la position.
+ //      Sans triangle, la première tuile n'est pas un choix : elle est posée d'office en 0,0 (orientation a), comptée
+ //      au siège 0 ; le siège 1 pose la suivante.
  function init(r,g){g=g||reglages(r);const c={};for(const k of g.depart)c[k]=null;
-  return{phase:0,turn:0,nt:0,np:0,c,T:g.tuiles,P:g.pions,swap:r.swap,col:r.swap?null:[0,1]};}
+  const st={phase:0,turn:0,nt:0,np:0,c,T:g.tuiles,P:g.pions,swap:r.swap,col:r.swap?null:[0,1]};
+  if(!g.depart.length){for(const k of tuile(0,0,0))c[k]=null;st.nt=1;st.turn=1;}
+  return st;}
 
  // les quatre cases d'une tuile posée sur (q,r) dans l'orientation k (0, 1, 2)
  function tuile(q,r,k){
@@ -272,7 +277,6 @@ const SP=(()=>{
  //      siège 1 prend le camp 0, la première pile ; « keep » : il garde le camp 1), ou les coups de jeu.
  function legalMoves(st){
   if(st.phase===0){
-   if(!Object.keys(st.c).length)return[{code:'0,0a',cells:tuile(0,0,0)}];
    const ancres=[],vu=new Set(),out=[];
    for(const k in st.c)for(let d=0;d<6;d++){const v=voisin(k,d);for(let e=0;e<6;e++){const w=voisin(v,e);if(!vu.has(w)){vu.add(w);ancres.push(w);}}}
    for(const a of ancres){const[q,r]=lit(a);
@@ -304,14 +308,18 @@ const SP=(()=>{
   return best;
  }
  // la fin : w = le siège vainqueur ; v = {a, b : cases du vainqueur et du perdant ; ha, hb : leurs plus grands groupes}
- // (siège 0 d'abord si nulle)
- function fin(st){
+ // (siège 0 d'abord si nulle) ; acquise : la partie arrêtée avant le blocage, la victoire étant sûre (why w_stuck)
+ function fin(st,acquise){
   const n=[0,0];for(const k in st.c){const v=st.c[k];if(v)n[v[0]]++;}
   const h=[groupe(st,0),groupe(st,1)];
   const wc=n[0]!==n[1]?(n[0]>n[1]?0:1):h[0]!==h[1]?(h[0]>h[1]?0:1):-1;
   const w=wc<0?-1:st.col.indexOf(wc),g=wc<0?st.col[0]:wc;
-  return{w,why:n[0]!==n[1]?'w_score':wc>=0?'w_group':'w_tie',v:{a:n[g],b:n[1-g],ha:h[g],hb:h[1-g]}};
+  return{w,why:acquise?'w_stuck':n[0]!==n[1]?'w_score':wc>=0?'w_group':'w_tie',v:{a:n[g],b:n[1-g],ha:h[g],hb:h[1-g]}};
  }
+ // la victoire est-elle sûre ? un camp ne peut plus bouger (il ne le pourra plus : les cases ne font que se remplir) et
+ // l'autre occupe déjà plus de cases que lui
+ function acquis(st){const n=[0,0];for(const k in st.c){const v=st.c[k];if(v)n[v[0]]++;}
+  return n[0]>n[1]&&!peut(st,1)||n[1]>n[0]&&!peut(st,0);}
  // le jeu commence : le camp 0 joue le premier (le camp 1 s'il est seul à pouvoir bouger ; personne : fin)
  function debut(n){n.phase=2;const s=peut(n,0)?0:peut(n,1)?1:-1;if(s<0)return fin(n);n.turn=n.col.indexOf(s);return null;}
  // qui joue ensuite : l'autre camp s'il peut, sinon le même s'il peut, sinon personne (-1)
@@ -348,7 +356,7 @@ const SP=(()=>{
   const m=/^(.+)>(.+):(\d+)$/.exec(code),de=m[1],a=m[2],k=+m[3],c=camp(st);
   n.c[de]=[c,st.c[de][1]-k];n.c[a]=[c,k];
   const s=suivant(n,c);let over=null;
-  if(s<0)over=fin(n);else n.turn=n.col.indexOf(s);
+  if(s<0)over=fin(n);else if(acquis(n))over=fin(n,true);else n.turn=n.col.indexOf(s);
   return{st:n,e:{p,code,t:'coup',c,de,a,n:k},last:{cells:[de,a]},over};
  }
 
@@ -359,7 +367,7 @@ function spReplay(rules,moves){
  return replayKept(rules,moves,{init:r=>SP.init(SP.rules(r)),play:(st,code)=>{const c=SP.legal(st,code);return c===null?null:SP.play(st,c);}});
 }
 // Ce que le serveur prend : id = l'identifiant du jeu (minuscules, jamais changé ensuite) ; v = la version du moteur.
-const REGLES={id:'splits',v:1,rules:SP.rules,replay:spReplay,legal:(st,code)=>SP.legal(st,code)};
+const REGLES={id:'splits',v:2,rules:SP.rules,replay:spReplay,legal:(st,code)=>SP.legal(st,code)};
 /*REGLES-FIN*/
 
 // ---------- strings ----------
@@ -368,31 +376,31 @@ const REGLES={id:'splits',v:1,rules:SP.rules,replay:spReplay,legal:(st,code)=>SP
 // du jeu (splits, sp-) ne change jamais
 const SP_TEXTES={
  fr:{nom:'Splits',phrase:'Scindez vos piles pour occuper le plus de cases.',
-  regles:['On construit d’abord le plateau : chacun pose à son tour une tuile de quatre cases qui touche le plateau déjà posé, quatre tuiles chacun (six sur le grand plateau).',
+  regles:['On construit d’abord le plateau : chacun pose à son tour une tuile de quatre cases qui touche le plateau déjà posé, quatre tuiles chacun (six sur le grand plateau). La première, qui n’est pas un choix, est posée d’office pour le premier joueur.',
    'Chacun pose ensuite sa pile sur une case libre du bord extérieur du plateau. Une pile compte la moitié des cases du plateau : seize pions pour 32 cases.',
    'À son tour, on scinde une de ses piles en deux : la partie qui part, au moins un pion, glisse en ligne droite jusqu’à la dernière case libre avant un obstacle (une autre pile, un trou, le bord). Au moins un pion reste sur place.',
-   'Qui ne peut plus bouger passe son tour jusqu’à la fin. Quand personne ne peut plus bouger, le plus de cases occupées gagne ; à égalité, le plus grand groupe de piles qui se touchent.',
+   'Qui ne peut plus bouger passe son tour jusqu’à la fin. Quand personne ne peut plus bouger, le plus de cases occupées gagne ; à égalité, le plus grand groupe de piles qui se touchent. La partie s’arrête dès que la victoire est sûre : l’un ne peut plus bouger et l’autre occupe déjà plus de cases.',
    'Option choisie à la création. Soit le premier joueur pose sa pile et le second choisit de la prendre (il jouera alors le premier, l’autre pose la seconde pile) ou de poser la sienne ; soit le premier joueur pose les deux piles et le second choisit la sienne. La pile posée la première joue toujours la première.',
    'Option choisie à la création. Un triangle de trois cases est posé avant la première tuile, que le premier joueur place où il veut contre lui. Le plateau a alors un nombre impair de cases, 2n − 1, et chaque pile compte n pions (18 pour 35 cases) : un plateau rempli ne peut pas finir à égalité.'],
-  fins:{w_score:'{a} cases contre {b}',w_group:'{a} cases chacun ; plus grand groupe : {ha} contre {hb}',w_tie:'égalité parfaite : {a} cases et un groupe de {ha} chacun'},
+  fins:{w_score:'{a} cases contre {b}',w_group:'{a} cases chacun ; plus grand groupe : {ha} contre {hb}',w_tie:'égalité parfaite : {a} cases et un groupe de {ha} chacun',w_stuck:'{a} cases contre {b}, et l’adversaire ne peut plus bouger'},
   coup:e=>e.t==='choix'?(e.code==='swap'?'prend la première pile':'laisse la première pile'):e.t==='tuile'?'tuile en '+e.code:e.t==='pile'?'pile posée en '+e.code:e.n+(e.n>1?' pions de ':' pion de ')+e.de+' à '+e.a},
  en:{nom:'Splits',phrase:'Split your stacks to occupy the most cells.',
-  regles:['First build the board: in turn, each player adds a four-cell tile touching the board already laid, four tiles each (six on the large board).',
+  regles:['First build the board: in turn, each player adds a four-cell tile touching the board already laid, four tiles each (six on the large board). The first one, which is no choice, is laid at the start for the first player.',
    'Then each player puts their stack on a free cell of the board’s outer edge. A stack holds half as many pieces as the board has cells: sixteen for 32 cells.',
    'On your turn, split one of your stacks in two: the part that leaves, at least one piece, slides in a straight line to the last free cell before an obstacle (another stack, a hole, the edge). At least one piece stays behind.',
-   'A player who cannot move is skipped until the end. When nobody can move, the most occupied cells wins; on a tie, the largest group of touching stacks.',
+   'A player who cannot move is skipped until the end. When nobody can move, the most occupied cells wins; on a tie, the largest group of touching stacks. The game stops as soon as the win is certain: one player cannot move and the other already occupies more cells.',
    'An option chosen when the game is created. Either the first player places their stack and the second chooses whether to take it (they then move first, and the other places the second stack) or to place their own; or the first player places both stacks and the second chooses theirs. The stack placed first always moves first.',
    'An option chosen when the game is created. A three-cell triangle is laid before the first tile, which the first player places wherever they like against it. The board then has an odd number of cells, 2n − 1, and each stack holds n pieces (18 for 35 cells): a full board cannot end in a tie.'],
-  fins:{w_score:'{a} cells to {b}',w_group:'{a} cells each; largest group: {ha} to {hb}',w_tie:'complete tie: {a} cells and a group of {ha} each'},
+  fins:{w_score:'{a} cells to {b}',w_group:'{a} cells each; largest group: {ha} to {hb}',w_tie:'complete tie: {a} cells and a group of {ha} each',w_stuck:'{a} cells to {b}, and the opponent cannot move any more'},
   coup:e=>e.t==='choix'?(e.code==='swap'?'takes the first stack':'leaves the first stack'):e.t==='tuile'?'tile at '+e.code:e.t==='pile'?'stack placed at '+e.code:e.n+(e.n>1?' pieces from ':' piece from ')+e.de+' to '+e.a},
  es:{nom:'Splits',phrase:'Divide tus pilas para ocupar el mayor número de casillas.',
-  regles:['Primero se construye el tablero: por turnos, cada jugador coloca una pieza de cuatro casillas que toque el tablero ya colocado, cuatro piezas cada uno (seis en el tablero grande).',
+  regles:['Primero se construye el tablero: por turnos, cada jugador coloca una pieza de cuatro casillas que toque el tablero ya colocado, cuatro piezas cada uno (seis en el tablero grande). La primera, que no es una elección, se coloca de entrada por el primer jugador.',
    'Después, cada jugador pone su pila en una casilla libre del borde exterior del tablero. Una pila tiene la mitad de fichas que casillas el tablero: dieciséis para 32 casillas.',
    'En tu turno, divide una de tus pilas en dos: la parte que sale, al menos una ficha, se desliza en línea recta hasta la última casilla libre antes de un obstáculo (otra pila, un hueco, el borde). Al menos una ficha se queda.',
-   'Quien no puede moverse pasa hasta el final. Cuando nadie puede moverse, gana quien ocupa más casillas; en caso de empate, el mayor grupo de pilas que se tocan.',
+   'Quien no puede moverse pasa hasta el final. Cuando nadie puede moverse, gana quien ocupa más casillas; en caso de empate, el mayor grupo de pilas que se tocan. La partida termina en cuanto la victoria es segura: uno ya no puede moverse y el otro ya ocupa más casillas.',
    'Opción elegida al crear la partida. O bien el primer jugador coloca su pila y el segundo elige quedársela (entonces juega primero y el otro coloca la segunda pila) o colocar la suya; o el primer jugador coloca las dos pilas y el segundo elige la suya. La pila colocada primero juega siempre primero.',
    'Opción elegida al crear la partida. Un triángulo de tres casillas se coloca antes de la primera pieza, que el primer jugador pone donde quiera junto a él. El tablero tiene entonces un número impar de casillas, 2n − 1, y cada pila tiene n fichas (18 para 35 casillas): un tablero lleno no puede terminar en empate.'],
-  fins:{w_score:'{a} casillas contra {b}',w_group:'{a} casillas cada uno; mayor grupo: {ha} contra {hb}',w_tie:'empate total: {a} casillas y un grupo de {ha} cada uno'},
+  fins:{w_score:'{a} casillas contra {b}',w_group:'{a} casillas cada uno; mayor grupo: {ha} contra {hb}',w_tie:'empate total: {a} casillas y un grupo de {ha} cada uno',w_stuck:'{a} casillas contra {b}, y el rival ya no puede moverse'},
   coup:e=>e.t==='choix'?(e.code==='swap'?'toma la primera pila':'deja la primera pila'):e.t==='tuile'?'pieza en '+e.code:e.t==='pile'?'pila colocada en '+e.code:e.n+(e.n>1?' fichas de ':' ficha de ')+e.de+' a '+e.a},
 };
 const ruleLi=(L,lab,note)=>`<ul>${SP_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[SP_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
@@ -400,7 +408,7 @@ const SP_I18N={fr:{
  title:SP_TEXTES.fr.nom,lede:SP_TEXTES.fr.phrase,by:"Règles d’un jeu de Francesco Rotta.",
  cBlue:"Bleu",cAmber:"Ambre",needConfirm:"Confirmer chaque coup",
  ph0:"Construction du plateau",ph1:"Pose des piles",ph2:"Partie",
- st_tile:"{ph} · posez une tuile ({n}/{m}).",st_tile1:"{ph} · posez la première tuile.",st_pile:"{ph} · posez {pile} ({n} pions) sur le bord extérieur.",
+ st_tile:"{ph} · posez une tuile ({n}/{m}).",st_pile:"{ph} · posez {pile} ({n} pions) sur le bord extérieur.",
  st_pick:"{ph} · choisissez une pile à scinder.",st_split:"{ph} · choisissez où part la moitié de la pile.",st_tip:"{ph} · choisissez la seconde case : l’autre pointe, ou l’autre case du milieu.",
  st_blockedN:" {name} ne peut plus bouger.",st_blockedY:" Votre adversaire ne peut plus bouger.",
  w_tile:"{ph} · {name} pose une tuile ({n}/{m}).",w_pile:"{ph} · {name} pose {pile}.",w_move:"{ph} · au tour de {name}.",
@@ -416,7 +424,7 @@ const SP_I18N={fr:{
  title:SP_TEXTES.en.nom,lede:SP_TEXTES.en.phrase,by:"Rules of a game by Francesco Rotta.",
  cBlue:"Blue",cAmber:"Amber",needConfirm:"Confirm each move",
  ph0:"Building the board",ph1:"Placing the stacks",ph2:"Play",
- st_tile:"{ph} · place a tile ({n}/{m}).",st_tile1:"{ph} · place the first tile.",st_pile:"{ph} · place {pile} ({n} pieces) on the outer edge.",
+ st_tile:"{ph} · place a tile ({n}/{m}).",st_pile:"{ph} · place {pile} ({n} pieces) on the outer edge.",
  st_pick:"{ph} · choose a stack to split.",st_split:"{ph} · choose where half the stack goes.",st_tip:"{ph} · choose the second cell: the other tip, or the other middle cell.",
  st_blockedN:" {name} cannot move any more.",st_blockedY:" Your opponent cannot move any more.",
  w_tile:"{ph} · {name} is placing a tile ({n}/{m}).",w_pile:"{ph} · {name} is placing {pile}.",w_move:"{ph} · {name} to move.",
@@ -432,7 +440,7 @@ const SP_I18N={fr:{
  title:SP_TEXTES.es.nom,lede:SP_TEXTES.es.phrase,by:"Reglas de un juego de Francesco Rotta.",
  cBlue:"Azul",cAmber:"Ámbar",needConfirm:"Confirmar cada jugada",
  ph0:"Construcción del tablero",ph1:"Colocación de las pilas",ph2:"Partida",
- st_tile:"{ph} · coloca una pieza ({n}/{m}).",st_tile1:"{ph} · coloca la primera pieza.",st_pile:"{ph} · coloca {pile} ({n} fichas) en el borde exterior.",
+ st_tile:"{ph} · coloca una pieza ({n}/{m}).",st_pile:"{ph} · coloca {pile} ({n} fichas) en el borde exterior.",
  st_pick:"{ph} · elige una pila para dividir.",st_split:"{ph} · elige adónde va la mitad de la pila.",st_tip:"{ph} · elige la segunda casilla: la otra punta, o la otra casilla central.",
  st_blockedN:" {name} ya no puede moverse.",st_blockedY:" Tu adversario ya no puede moverse.",
  w_tile:"{ph} · {name} coloca una pieza ({n}/{m}).",w_pile:"{ph} · {name} coloca {pile}.",w_move:"{ph} · turno de {name}.",
@@ -628,7 +636,6 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // the move being prepared, in the accent: a tile's first cell and dots where its second may be; a tile awaiting
   // confirmation (outlined, dashed); a stack placed (ringed, dashed); dots on the cells of the edge; the stack chosen (ringed) and dots on
   // its arrivals; a move (both stacks ringed, joined from ring to ring, all dashed)
-  if(mine&&ms.phase===0&&!ui.tip&&!pend&&!cells.length)for(const k of TM.keys())dot(pg,k);   // the first tile
   if(mine&&ms.phase===0&&ui.tip&&!pend){ghost(pg,ui.tip,.5);for(const x of TM.get(ui.tip)||[])dot(pg,x.o);}
   if(mine&&ms.phase===0&&pend){const cs=tileCells(pend);for(const k of cs){const[x,y]=XY(lit(k));el('polygon',{points:HEX,fill:'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},pg);}
     outline(pg,cs,{stroke:'var(--ac)','stroke-width':3.2,...DASHED});}
@@ -708,7 +715,7 @@ function spBoard({r,d,mine,ms}){const nav=navAt!==null;$('needConfirmWrap').hidd
   shown={st:nav?d.st:r.st,log:nav?d.log:r.log,last:nav?d.last:r.last,mine:mine&&!nav,ms};drawBoard();return {st:ms};}
 const blockedNote=(st)=>st.phase===2&&!SP.peut(st,1-SP.camp(st))?(solo()?t('st_blockedN',{name:seatName(1-st.turn)}):t('st_blockedY')):'';
 function spTurnStatus({r,ms,idle,RST}){const st=ms,ph=PHASE(st);let txt,btns=idle;
-  if(st.phase===0){txt=t(ui.tip?'st_tip':Object.keys(st.c).length?'st_tile':'st_tile1',{ph,n:st.nt+1,m:2*st.T});if(ui.tip)btns=[RST];}
+  if(st.phase===0){txt=t(ui.tip?'st_tip':'st_tile',{ph,n:st.nt+1,m:2*st.T});if(ui.tip)btns=[RST];}
   else if(SP.choix(st)){txt=t('st_choose',{ph});btns=[{id:'bTakeB',label:t('takeB'),on:()=>pick('swap')},{id:'bTakeA',label:t('takeA'),on:()=>pick('keep')},...idle];}
   else if(st.phase===1)txt=t('st_pile',{ph,pile:t(SP.camp(st)?'pileA':'pileB'),n:st.P});
   else if(ui.sel){txt=t('st_split',{ph,h:heightAt(st,ui.sel)});btns=[RST];}
