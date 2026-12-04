@@ -532,16 +532,23 @@ function stack(g,x,y,p,h,op){const s=el('g',{transform:`translate(${x.toFixed(2)
   el('circle',{cy:(-t/2).toFixed(2),r:r.toFixed(2),fill:FILL[p],stroke:EDGE[p],'stroke-width':1.5},s);
   const tx=el('text',{y:(-t/2+.5).toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-family':'var(--f-body)','font-weight':600,'font-size':(R*(h>9?.7:.82)*(BIG?1.35:1)).toFixed(2),fill:INK[p]},s);tx.textContent=h;return s;}
 // a ring that follows a stack's outline (its edge included), 4 units off it: c its colour, w its width
-const ring=(g,k,h,c,w)=>el('path',{d:capsule(SRad()+4,thick(h)),fill:'none',stroke:c,'stroke-width':w},at(g,k));
-// a move: a ring round each stack (a at height ha, b at hb) and a line of the same width from ring to ring, which stops
+const ring=(g,k,h,c,w,dash)=>{const r=SRad()+4,t=thick(h),A={d:capsule(r,t),fill:'none',stroke:c,'stroke-width':w};
+  // dashed (a move's departure, as in Volo): dashes of about 2.2w, gaps of 1.6w, as many as close the outline evenly
+  if(dash){const n=Math.max(6,Math.round((2*Math.PI*r+2*t)/(3.8*w)));A.pathLength=n;A['stroke-dasharray']='.58 .42';}
+  return el('path',A,at(g,k));};
+// a move: a ring round each stack (a, the departure, at height ha: dashed; b, the arrival, at hb) and a line of the same width from ring to ring, which stops
 // on the rings' lines (none when the rings touch)
-function link(g,a,ha,b,hb,c,w){ring(g,a,ha,c,w);ring(g,b,hb,c,w);
+function link(g,a,ha,b,hb,c,w){const ra=ring(g,a,ha,c,w,true);ring(g,b,hb,c,w);
   const[x1,y1]=XY(lit(a)),[x2,y2]=XY(lit(b)),D=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/D,uy=(y2-y1)/D,ro=SRad()+4;
   // where a ray from a ring's centre, along (vx,vy), crosses its line: the ring is the capsule round the segment x=0,
   // |y|<=t/2, at distance ro
   const out=(t,vx,vy)=>{let lo=0,hi=ro+t;for(let i=0;i<40;i++){const m=(lo+hi)/2,px=vx*m,py=vy*m,cy=Math.max(-t/2,Math.min(t/2,py));
     if(Math.hypot(px,py-cy)<ro)lo=m;else hi=m;}return lo;};
   const s=out(thick(ha),ux,uy),e=D-out(thick(hb),-ux,-uy);if(e-s<3)return;
+  // the dashed ring: a dash centred where the line leaves it
+  try{const L=ra.getTotalLength(),n=+ra.getAttribute('pathLength'),px=ux*s,py=uy*s;let bl=0,bd=1e9;
+    for(let i=0;i<=120;i++){const q=ra.getPointAtLength(L*i/120),d=Math.hypot(q.x-px,q.y-py);if(d<bd){bd=d;bl=L*i/120;}}
+    ra.setAttribute('stroke-dashoffset',(.29-bl/L*n).toFixed(3));}catch(err){}
   el('line',{x1:(x1+ux*s).toFixed(2),y1:(y1+uy*s).toFixed(2),x2:(x1+ux*e).toFixed(2),y2:(y1+uy*e).toFixed(2),stroke:c,'stroke-width':w,'stroke-linecap':'butt','pointer-events':'none'},g);}
 // a cell where a click acts (an arrival, a cell of the edge, a tile's second cell): a dot
 const dot=(g,k)=>el('circle',{r:BIG?R*.28:5,fill:'var(--ac)'},at(g,k));
