@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Splits</title>
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=64">
+<link rel="stylesheet" href="common/site.css?v=5">
+<style>
+/* Splits: palette (light, dark), tiles and stacks; the shared layout is in common/games.css. Seat 0 blue, seat 1 amber
+   (a dark and a light colour: told apart without the hue) */
+:root{
+  --bg:#f1ede4;--panel:#faf7f0;--ink:#2a2620;--muted:#776f62;--line:#dcd4c4;
+  --accent:#b0306a;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#eae4d7;--board-edge:#ddd5c5;--hex:#fffdf8;--hex-edge:#d6ccb8;--tile-edge:#9d917a;--halo:#9d917a;
+  --s0:#27467a;--s0e:#132443;--s0i:#ffffff;--s0d:#182f58;
+  --s1:#e2992f;--s1e:#8c5a10;--s1i:#2a1a05;--s1d:#b47819;
+  --mk:#2a2620;--ac:#b0306a;--lab:#776f62;
+  --board-ar:1/1;color-scheme:light;   /* set by the page from the board's viewBox */
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1917;--panel:#24211e;--ink:#ece6da;--muted:#a0978a;--line:#38332d;
+  --accent:#f283b4;--accent-ink:#2a0c1a;--danger:#ef8579;
+  --board:#211e1b;--board-edge:#322d28;--hex:#403a34;--hex-edge:#544d44;--tile-edge:#9a907f;--halo:#a0978a;
+  --s0:#7fa3e3;--s0e:#1f3765;--s0i:#0b1424;--s0d:#4a6aa3;
+  --s1:#f0ad4e;--s1e:#7a4e0c;--s1i:#2a1a05;--s1d:#a8732a;
+  --mk:#ece6da;--ac:#f283b4;--lab:#a0978a;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1b1917;--panel:#24211e;--ink:#ece6da;--muted:#a0978a;--line:#38332d;
+  --accent:#f283b4;--accent-ink:#2a0c1a;--danger:#ef8579;
+  --board:#211e1b;--board-edge:#322d28;--hex:#403a34;--hex-edge:#544d44;--tile-edge:#9a907f;--halo:#a0978a;
+  --s0:#7fa3e3;--s0e:#1f3765;--s0i:#0b1424;--s0d:#4a6aa3;
+  --s1:#f0ad4e;--s1e:#7a4e0c;--s1i:#2a1a05;--s1d:#a8732a;
+  --mk:#ece6da;--ac:#f283b4;--lab:#a0978a;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:var(--board);border:1px solid var(--board-edge);border-radius:14px}
+.board [data-k]{cursor:default}
+.board [data-k].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* players' cards: cells held (from the stacks' placing on; the leader's in the accent), tiles laid before */
+.player .pts{display:flex;align-items:baseline;gap:5px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.player .pts b{font-size:1.05rem;font-weight:600}
+.player .pts span{font-size:.72rem;color:var(--muted)}
+.player .pts.lead b{color:var(--accent)}
+/* move list: a small stack or a small tile, then the move */
+.spm{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;font-variant-numeric:tabular-nums}
+.spm .mini{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 2px;border-radius:9px;box-sizing:border-box;flex:none;font-family:var(--f-mono);font-size:.64rem;font-weight:600;line-height:1}
+.spm .mini.s0{background:var(--s0);border:1px solid var(--s0e);color:var(--s0i)}
+.spm .mini.s1{background:var(--s1);border:1px solid var(--s1e);color:var(--s1i)}
+.spm svg{width:15px;height:15px;flex:none}
+.spm .tag{color:var(--muted);font-size:.72rem}
+ol.log li{align-items:center}
+/* players' cards: no colour while a swap is to be chosen */
+.dot.spx{background:transparent;border:1.5px dashed var(--muted)}
+</style>
+<style>
+/* accueil : ce qui est propre à Splits ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
+   (recette : maquettes/final/splits-vignettes.js et splits-partie.json, une partie d’essai, tournée de 120°) ; le plateau touche le bord droit de l'écran (--accRight à 0 ; html:root pour passer devant common/accueil.css) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/splits.svg);--accImgD:url(../img/accueil/splits-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:0.7921;--accTintL:#b0306a;--accTintD:#f283b4}
+html:root{--accRight:0px}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="splits.html"><b id="ttl" style="font-weight:inherit">Splits</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="sp-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cSwap"><span data-i18n="swapOpt">Swap</span><select id="cSwap"></select></label>
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label class="toggle" for="cOdd"><input type="checkbox" id="cOdd"> <span data-i18n="oddOpt">Odd game</span></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSwap"><span data-i18n="swapOpt">Swap</span><select id="aSwap"></select></label>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label class="toggle" for="aOdd"><input type="checkbox" id="aOdd"> <span data-i18n="oddOpt">Odd game</span></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSwap"><span data-i18n="swapOpt">Swap</span><select id="fSwap"></select></label>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label class="toggle" for="fOdd"><input type="checkbox" id="fOdd"> <span data-i18n="oddOpt">Odd game</span></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSwap"><span data-i18n="swapOpt">Swap</span><select id="tSwap"></select></label>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <label class="toggle" for="tOdd"><input type="checkbox" id="tOdd"> <span data-i18n="oddOpt">Odd game</span></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Splits board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm" id="needConfirmWrap"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=9"></script>
+<script src="common/core.js?v=139"></script>
+<script src="common/codes.js?v=13"></script>
+<script src="common/salle.js?v=17"></script>
+<script>
+// ===== Splits =====
+// The rules engine was written in chat after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/splits-moteur.js,
+// 03.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written around
+// it. No computer opponent yet (common/codes.js: off ai). Phases of a game (st.phase): 0 the board is built, tile by
+// tile (four each, seat 0 first; the first tile, at 0,0, is the only move: the page plays it by itself) · 1 each seat places its stack of sixteen on the outer
+// edge · 2 a move splits a stack and slides the part that leaves as far as it goes. A seat that cannot move is skipped;
+// nobody can move: the most cells held wins, then the largest group; the game stops once a seat
+// cannot move while the other already holds more cells.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+const SP=(()=>{
+
+ // les six directions (coordonnées axiales), les orientations des tuiles
+ const D=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],OR='abc';
+ const cle=(q,r)=>q+','+r;
+ const lit=k=>{const i=k.indexOf(',');return[+k.slice(0,i),+k.slice(i+1)];};
+ const voisin=(k,d)=>{const[q,r]=lit(k);return cle(q+D[d][0],r+D[d][1]);};
+
+ // ---- rules(src) : trois options.
+ //      swap (l'échange) : 0 aucun ; 1 le siège 0 pose la première pile, le siège 1 choisit de la prendre ou non ;
+ //        2 le siège 0 pose les deux piles, le siège 1 choisit la sienne ;
+ //      odd (partie impaire, « Odd game ») : un triangle de trois cases est posé avant la première tuile ;
+ //      size : les tuiles de chaque joueur, 4 (plateau normal) ou 6 (grand plateau).
+ function rules(src){src=src||{};const s=+src.swap,z=+src.size;
+  return{swap:s===1||s===2?s:0,odd:src.odd===true||src.odd==='true'||src.odd===1||src.odd==='1',size:z===6?6:4};}
+
+ // ---- les réglages d'une partie, tirés des règles : tuiles par joueur, cases posées au départ, pions d'une pile.
+ //      Le triangle de départ (partie impaire) : 0,0 · 1,0 · 0,1, toujours là ; il fixe le repère.
+ //      Pions : la moitié des cases (32 cases : 16) ; avec le triangle, n pions pour 2n − 1 cases (35 cases : 18).
+ const TRIANGLE=['0,0','1,0','0,1'];
+ function reglages(r){const tuiles=r.size||4,depart=r.odd?TRIANGLE.slice():[],cases=8*tuiles+depart.length;
+  return{tuiles,depart,pions:(cases+(cases%2))/2};}
+
+ // ---- init(r) : phase 0 = construction du plateau, 1 = pose des piles (et le choix d'un échange), 2 = jeu ;
+ //      c = le plateau, case « q,r » → null (vide) ou [camp, pions] ; camp 0 : la pile posée la première, qui joue la
+ //      première ; camp 1 : l'autre ; col[s] = le camp du siège s (null tant qu'un échange reste à choisir) ;
+ //      nt = tuiles posées, np = piles posées ; T, P, swap : les réglages, gardés dans la position.
+ function init(r,g){g=g||reglages(r);const c={};for(const k of g.depart)c[k]=null;
+  return{phase:0,turn:0,nt:0,np:0,c,T:g.tuiles,P:g.pions,swap:r.swap,col:r.swap?null:[0,1]};}
+
+ // les quatre cases d'une tuile posée sur (q,r) dans l'orientation k (0, 1, 2)
+ function tuile(q,r,k){
+  const a=D[k],b=D[(k+5)%6],c=D[k+1];
+  return[cle(q,r),cle(q+a[0],r+a[1]),cle(q+b[0],r+b[1]),cle(q+c[0],r+c[1])];
+ }
+
+ // les cases du plateau sur le bord extérieur (qui touchent une case vide reliée au dehors)
+ function bord(st){
+  const ks=Object.keys(st.c);
+  let q0=1e9,q1=-1e9,r0=1e9,r1=-1e9;
+  for(const k of ks){const[q,r]=lit(k);q0=Math.min(q0,q);q1=Math.max(q1,q);r0=Math.min(r0,r);r1=Math.max(r1,r);}
+  q0--;q1++;r0--;r1++;
+  const dehors=new Set(),pile=[];
+  for(let q=q0;q<=q1;q++)for(let r=r0;r<=r1;r++)if(q===q0||q===q1||r===r0||r===r1){const k=cle(q,r);if(!(k in st.c)&&!dehors.has(k)){dehors.add(k);pile.push(k);}}
+  while(pile.length){const k=pile.pop();for(let d=0;d<6;d++){const v=voisin(k,d),[q,r]=lit(v);
+   if(q>=q0&&q<=q1&&r>=r0&&r<=r1&&!(v in st.c)&&!dehors.has(v)){dehors.add(v);pile.push(v);}}}
+  return ks.filter(k=>{for(let d=0;d<6;d++)if(dehors.has(voisin(k,d)))return true;return false;});
+ }
+
+ // l'arrivée d'une pile qui part de k dans la direction d (aussi loin que possible), ou null si elle ne peut pas partir
+ function glisse(st,k,d){
+  let x=k,pas=0;
+  for(;;){const v=voisin(x,d);if(v in st.c&&st.c[v]===null){x=v;pas++;}else break;}
+  return pas?x:null;
+ }
+
+ // les coups de jeu du camp p
+ function coups(st,p){
+  const out=[];
+  for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p||v[1]<2)continue;
+   for(let d=0;d<6;d++){const a=glisse(st,k,d);if(!a)continue;
+    for(let n=1;n<v[1];n++)out.push({code:k+'>'+a+':'+n,de:k,a,n});}}
+  return out;
+ }
+ // le camp p peut-il encore jouer ?
+ function peut(st,p){
+  for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p||v[1]<2)continue;for(let d=0;d<6;d++)if(glisse(st,k,d))return true;}
+  return false;
+ }
+ // le camp du siège qui joue (pendant la pose des piles : le camp de la pile à poser ; null pendant le choix)
+ function camp(st){if(st.phase===0||choix(st))return null;if(st.phase===1)return st.np;return st.col[st.turn];}
+ // un échange reste-t-il à choisir ? (échange 1 : après la première pile ; échange 2 : après les deux)
+ function choix(st){return st.phase===1&&st.col===null&&st.np===st.swap;}
+
+ // ---- legalMoves(st) : selon la phase, les tuiles possibles, les cases de bord libres, le choix (« swap » : le
+ //      siège 1 prend le camp 0, la première pile ; « keep » : il garde le camp 1), ou les coups de jeu.
+ function legalMoves(st){
+  if(st.phase===0){
+   // sans triangle, la première tuile n'est pas un choix : 0,0 orientation a, seul coup (la page le joue d'elle-même)
+   if(!Object.keys(st.c).length)return[{code:'0,0a',cells:tuile(0,0,0)}];
+   const ancres=[],vu=new Set(),out=[];
+   for(const k in st.c)for(let d=0;d<6;d++){const v=voisin(k,d);for(let e=0;e<6;e++){const w=voisin(v,e);if(!vu.has(w)){vu.add(w);ancres.push(w);}}}
+   for(const a of ancres){const[q,r]=lit(a);
+    for(let o=0;o<3;o++){const cs=tuile(q,r,o);
+     if(cs.some(x=>x in st.c))continue;
+     if(!cs.some(x=>{for(let d=0;d<6;d++)if(voisin(x,d) in st.c)return true;return false;}))continue;
+     out.push({code:a+OR[o],cells:cs});}}
+   return out;
+  }
+  if(st.phase===1){if(choix(st))return[{code:'swap'},{code:'keep'}];return bord(st).filter(k=>st.c[k]===null).map(k=>({code:k}));}
+  return coups(st,camp(st));
+ }
+
+ // ---- legal(st, code) : le code canonique d'un coup légal, ou null (espaces, majuscules, « +1 » ou « 01 » tolérés).
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const s=code.replace(/\s+/g,'').toLowerCase().replace(/[+-]?\d+/g,m=>String(parseInt(m,10)));
+  if(!/^(-?\d+,-?\d+[abc]|-?\d+,-?\d+|-?\d+,-?\d+>-?\d+,-?\d+:\d+|swap|keep)$/.test(s))return null;
+  return legalMoves(st).some(m=>m.code===s)?s:null;
+ }
+
+ // le plus grand groupe de piles du camp p reliées par des côtés
+ function groupe(st,p){
+  const vu=new Set();let best=0;
+  for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p||vu.has(k))continue;
+   let n=0;const pile=[k];vu.add(k);
+   while(pile.length){const x=pile.pop();n++;for(let d=0;d<6;d++){const y=voisin(x,d),w=st.c[y];if(w&&w[0]===p&&!vu.has(y)){vu.add(y);pile.push(y);}}}
+   best=Math.max(best,n);}
+  return best;
+ }
+ // la fin : w = le siège vainqueur ; v = {a, b : cases du vainqueur et du perdant ; ha, hb : leurs plus grands groupes}
+ // (siège 0 d'abord si nulle) ; acquise : la partie arrêtée avant le blocage, la victoire étant sûre (why w_stuck)
+ function fin(st,acquise){
+  const n=[0,0];for(const k in st.c){const v=st.c[k];if(v)n[v[0]]++;}
+  const h=[groupe(st,0),groupe(st,1)];
+  const wc=n[0]!==n[1]?(n[0]>n[1]?0:1):h[0]!==h[1]?(h[0]>h[1]?0:1):-1;
+  const w=wc<0?-1:st.col.indexOf(wc),g=wc<0?st.col[0]:wc;
+  return{w,why:acquise?'w_stuck':n[0]!==n[1]?'w_score':wc>=0?'w_group':'w_tie',v:{a:n[g],b:n[1-g],ha:h[g],hb:h[1-g]}};
+ }
+ // la victoire est-elle sûre ? un camp ne peut plus bouger (il ne le pourra plus : les cases ne font que se remplir) et
+ // l'autre occupe déjà plus de cases que lui
+ function acquis(st){const n=[0,0];for(const k in st.c){const v=st.c[k];if(v)n[v[0]]++;}
+  return n[0]>n[1]&&!peut(st,1)||n[1]>n[0]&&!peut(st,0);}
+ // le jeu commence : le camp 0 joue le premier (le camp 1 s'il est seul à pouvoir bouger ; personne : fin)
+ function debut(n){n.phase=2;const s=peut(n,0)?0:peut(n,1)?1:-1;if(s<0)return fin(n);n.turn=n.col.indexOf(s);return null;}
+ // qui joue ensuite : l'autre camp s'il peut, sinon le même s'il peut, sinon personne (-1)
+ function suivant(st,p){const o=1-p;return peut(st,o)?o:peut(st,p)?p:-1;}
+
+ // ---- play(st, code) : joue un code canonique et légal. Renvoie {st, e, last, over}.
+ //   e : {p, code, t: 'tuile' | 'pile' | 'choix' | 'coup'} et, pour une pile, {c : son camp, n : ses pions}, pour un
+//   coup, {c, de, a, n} ;
+ //   last : {cells : les cases touchées}.
+ function play(st,code){
+  const n={...st,c:{...st.c}},p=st.turn;
+  if(st.phase===0){
+   const[q,r]=lit(code.slice(0,-1)),cs=tuile(q,r,OR.indexOf(code[code.length-1]));
+   for(const x of cs)n.c[x]=null;
+   n.nt++;n.turn=1-p;
+   if(n.nt>=2*st.T){n.phase=1;n.turn=0;}
+   return{st:n,e:{p,code,t:'tuile'},last:{cells:cs},over:null};
+  }
+  if(st.phase===1&&choix(st)){
+   n.col=code==='swap'?[1,0]:[0,1];
+   let over=null;
+   if(n.np<2)n.turn=n.col.indexOf(1);else over=debut(n);
+   return{st:n,e:{p,code,t:'choix'},last:{cells:[]},over};
+  }
+  if(st.phase===1){
+   const c=st.np;n.c[code]=[c,st.P];n.np++;
+   let over=null;
+   // les deux piles posées et les camps connus : on joue ; sinon le siège 1 pose la sienne (sans échange) ou choisit
+   // (échange 1 après la première pile, échange 2 après les deux) ; échange 2 après la première : le siège 0 rejoue
+   if(n.np===2&&n.col)over=debut(n);
+   else if(n.np===2||st.swap!==2)n.turn=1;
+   return{st:n,e:{p,code,t:'pile',c,n:st.P},last:{cells:[code]},over};
+  }
+  const m=/^(.+)>(.+):(\d+)$/.exec(code),de=m[1],a=m[2],k=+m[3],c=camp(st);
+  n.c[de]=[c,st.c[de][1]-k];n.c[a]=[c,k];
+  const s=suivant(n,c);let over=null;
+  if(s<0)over=fin(n);else if(acquis(n))over=fin(n,true);else n.turn=n.col.indexOf(s);
+  return{st:n,e:{p,code,t:'coup',c,de,a,n:k},last:{cells:[de,a]},over};
+ }
+
+ return{rules,reglages,TRIANGLE,init,legalMoves,legal,play,tuile,bord,peut,camp,choix,D};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées
+function spReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>SP.init(SP.rules(r)),play:(st,code)=>{const c=SP.legal(st,code);return c===null?null:SP.play(st,c);}});
+}
+// Ce que le serveur prend : id = l'identifiant du jeu (minuscules, jamais changé ensuite) ; v = la version du moteur.
+const REGLES={id:'splits',v:2,rules:SP.rules,replay:spReplay,legal:(st,code)=>SP.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (splits-moteur.js), kept as they are: the rules in brief, the ends, the moves in words
+// nom : le nom montré au joueur, le seul endroit de la page où il s'écrit (titre, onglet, plateau) ; l'identifiant
+// du jeu (splits, sp-) ne change jamais
+const SP_TEXTES={
+ fr:{nom:'Splits',phrase:'Scindez vos piles pour occuper le plus de cases.',
+  regles:['On construit d’abord le plateau : chacun pose à son tour une tuile de quatre cases qui touche le plateau déjà posé, quatre tuiles chacun (six sur le grand plateau). La première, qui n’est pas un choix, est posée d’office pour le premier joueur.',
+   'Chacun pose ensuite sa pile sur une case libre du bord extérieur du plateau. Une pile compte la moitié des cases du plateau : seize pions pour 32 cases.',
+   'À son tour, on scinde une de ses piles en deux : la partie qui part, au moins un pion, glisse en ligne droite jusqu’à la dernière case libre avant un obstacle (une autre pile, un trou, le bord). Au moins un pion reste sur place.',
+   'Qui ne peut plus bouger passe son tour jusqu’à la fin. Quand personne ne peut plus bouger, le plus de cases occupées gagne ; à égalité, le plus grand groupe de piles qui se touchent. La partie s’arrête dès que la victoire est sûre : l’un ne peut plus bouger et l’autre occupe déjà plus de cases.',
+   'Option choisie à la création. Soit le premier joueur pose sa pile et le second choisit de la prendre (il jouera alors le premier, l’autre pose la seconde pile) ou de poser la sienne ; soit le premier joueur pose les deux piles et le second choisit la sienne. La pile posée la première joue toujours la première.',
+   'Option choisie à la création. Un triangle de trois cases est posé avant la première tuile, que le premier joueur place où il veut contre lui. Le plateau a alors un nombre impair de cases, 2n − 1, et chaque pile compte n pions (18 pour 35 cases) : un plateau rempli ne peut pas finir à égalité.'],
+  fins:{w_score:'{a} cases contre {b}',w_group:'{a} cases chacun ; plus grand groupe : {ha} contre {hb}',w_tie:'égalité parfaite : {a} cases et un groupe de {ha} chacun',w_stuck:'{a} cases contre {b}, et l’adversaire ne peut plus bouger'},
+  coup:e=>e.t==='choix'?(e.code==='swap'?'prend la première pile':'laisse la première pile'):e.t==='tuile'?'tuile en '+e.code:e.t==='pile'?'pile posée en '+e.code:e.n+(e.n>1?' pions de ':' pion de ')+e.de+' à '+e.a},
+ en:{nom:'Splits',phrase:'Split your stacks to occupy the most cells.',
+  regles:['First build the board: in turn, each player adds a four-cell tile touching the board already laid, four tiles each (six on the large board). The first one, which is no choice, is laid at the start for the first player.',
+   'Then each player puts their stack on a free cell of the board’s outer edge. A stack holds half as many pieces as the board has cells: sixteen for 32 cells.',
+   'On your turn, split one of your stacks in two: the part that leaves, at least one piece, slides in a straight line to the last free cell before an obstacle (another stack, a hole, the edge). At least one piece stays behind.',
+   'A player who cannot move is skipped until the end. When nobody can move, the most occupied cells wins; on a tie, the largest group of touching stacks. The game stops as soon as the win is certain: one player cannot move and the other already occupies more cells.',
+   'An option chosen when the game is created. Either the first player places their stack and the second chooses whether to take it (they then move first, and the other places the second stack) or to place their own; or the first player places both stacks and the second chooses theirs. The stack placed first always moves first.',
+   'An option chosen when the game is created. A three-cell triangle is laid before the first tile, which the first player places wherever they like against it. The board then has an odd number of cells, 2n − 1, and each stack holds n pieces (18 for 35 cells): a full board cannot end in a tie.'],
+  fins:{w_score:'{a} cells to {b}',w_group:'{a} cells each; largest group: {ha} to {hb}',w_tie:'complete tie: {a} cells and a group of {ha} each',w_stuck:'{a} cells to {b}, and the opponent cannot move any more'},
+  coup:e=>e.t==='choix'?(e.code==='swap'?'takes the first stack':'leaves the first stack'):e.t==='tuile'?'tile at '+e.code:e.t==='pile'?'stack placed at '+e.code:e.n+(e.n>1?' pieces from ':' piece from ')+e.de+' to '+e.a},
+ es:{nom:'Splits',phrase:'Divide tus pilas para ocupar el mayor número de casillas.',
+  regles:['Primero se construye el tablero: por turnos, cada jugador coloca una pieza de cuatro casillas que toque el tablero ya colocado, cuatro piezas cada uno (seis en el tablero grande). La primera, que no es una elección, se coloca de entrada por el primer jugador.',
+   'Después, cada jugador pone su pila en una casilla libre del borde exterior del tablero. Una pila tiene la mitad de fichas que casillas el tablero: dieciséis para 32 casillas.',
+   'En tu turno, divide una de tus pilas en dos: la parte que sale, al menos una ficha, se desliza en línea recta hasta la última casilla libre antes de un obstáculo (otra pila, un hueco, el borde). Al menos una ficha se queda.',
+   'Quien no puede moverse pasa hasta el final. Cuando nadie puede moverse, gana quien ocupa más casillas; en caso de empate, el mayor grupo de pilas que se tocan. La partida termina en cuanto la victoria es segura: uno ya no puede moverse y el otro ya ocupa más casillas.',
+   'Opción elegida al crear la partida. O bien el primer jugador coloca su pila y el segundo elige quedársela (entonces juega primero y el otro coloca la segunda pila) o colocar la suya; o el primer jugador coloca las dos pilas y el segundo elige la suya. La pila colocada primero juega siempre primero.',
+   'Opción elegida al crear la partida. Un triángulo de tres casillas se coloca antes de la primera pieza, que el primer jugador pone donde quiera junto a él. El tablero tiene entonces un número impar de casillas, 2n − 1, y cada pila tiene n fichas (18 para 35 casillas): un tablero lleno no puede terminar en empate.'],
+  fins:{w_score:'{a} casillas contra {b}',w_group:'{a} casillas cada uno; mayor grupo: {ha} contra {hb}',w_tie:'empate total: {a} casillas y un grupo de {ha} cada uno',w_stuck:'{a} casillas contra {b}, y el rival ya no puede moverse'},
+  coup:e=>e.t==='choix'?(e.code==='swap'?'toma la primera pila':'deja la primera pila'):e.t==='tuile'?'pieza en '+e.code:e.t==='pile'?'pila colocada en '+e.code:e.n+(e.n>1?' fichas de ':' ficha de ')+e.de+' a '+e.a},
+};
+const ruleLi=(L,lab,note)=>`<ul>${SP_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[SP_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const SP_I18N={fr:{
+ title:SP_TEXTES.fr.nom,lede:SP_TEXTES.fr.phrase,by:"Règles d’un jeu de Francesco Rotta.",
+ cBlue:"Bleu",cAmber:"Ambre",needConfirm:"Confirmer chaque coup",
+ ph0:"Construction du plateau",ph1:"Pose des piles",ph2:"Partie",
+ st_tile:"{ph} · posez une tuile ({n}/{m}).",st_pile:"{ph} · posez {pile} ({n} pions) sur le bord extérieur.",
+ st_pick:"{ph} · choisissez une pile à scinder.",st_split:"{ph} · choisissez où part la moitié de la pile.",st_tip:"{ph} · choisissez la seconde case : l’autre pointe, ou l’autre case du milieu.",
+ st_blockedN:" {name} ne peut plus bouger.",st_blockedY:" Votre adversaire ne peut plus bouger.",
+ w_tile:"{ph} · {name} pose une tuile ({n}/{m}).",w_pile:"{ph} · {name} pose {pile}.",w_move:"{ph} · au tour de {name}.",
+ pend_tile:"Tuile en {c}.",
+ pend_pile:"Pile de {n} en {c}.",pend_mv:"{n} de {a} vers {b} ; {k} restent. Un clic sur une pile lui en ajoute un.",pend_mv1:"{n} de {a} vers {b} ; 1 reste. Un clic sur une pile lui en ajoute un.",
+  d_tile:"tuile {c}",d_pile:"pile en {c}",d_mv:"{n} de {a} à {b}",
+ cells:"cases",ptsT:"{n} cases occupées",tiles:"tuiles",
+ swapOpt:"Échange",sizeOpt:"Plateau",size4:"Normal : 4 tuiles chacun",size6:"Grand : 6 tuiles chacun",oddOpt:"Partie impaire : les nulles sont bien plus rares",swap0:"Aucun",swap1:"Après la première pile",swap2:"Le premier pose les deux piles",pileB:"la pile bleue",pileA:"la pile ambre",st_choose:"{ph} · choisissez votre couleur : le Bleu joue le premier, l’Ambre le second.",st_choose1:"{ph} · prenez la pile bleue et jouez le premier, ou laissez-la : vous poserez la pile ambre et jouerez le second.",st_first:" Le Bleu joue le premier.",w_choose:"{ph} · {name} choisit sa couleur ; le Bleu joue le premier.",takeB:"Prendre le Bleu",takeA:"Prendre l’Ambre",d_takeB:"prend le Bleu, joue le premier",d_takeA:"prend l’Ambre, joue le second",
+ boardLbl:"Plateau de "+SP_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Plateau','Piles','Coup','Fin','Échange','Partie impaire','Notation'],'le plateau construit, une case se nomme par sa rangée, une lettre depuis le haut, et sa diagonale, un chiffre depuis la gauche (« c4 » ; les cases d’une diagonale descendent vers la droite). Pendant la construction et dans les fichiers de partie, les coordonnées du moteur : une case « q,r » (la première tuile, ou le triangle de départ, en 0,0), une tuile par une de ses deux cases du milieu et son orientation a, b ou c (« 2,-1c »), un coup « départ>arrivée:pions » (« 3,-2>3,1:7 »), le choix de l’échange « swap » (prendre la première pile) ou « keep » (la laisser).')}
+ <p class="hint" style="margin-top:.6em">Règles d’un jeu de Francesco Rotta (2010), redites ici avec nos mots.</p>`
+},en:{
+ title:SP_TEXTES.en.nom,lede:SP_TEXTES.en.phrase,by:"Rules of a game by Francesco Rotta.",
+ cBlue:"Blue",cAmber:"Amber",needConfirm:"Confirm each move",
+ ph0:"Building the board",ph1:"Placing the stacks",ph2:"Play",
+ st_tile:"{ph} · place a tile ({n}/{m}).",st_pile:"{ph} · place {pile} ({n} pieces) on the outer edge.",
+ st_pick:"{ph} · choose a stack to split.",st_split:"{ph} · choose where half the stack goes.",st_tip:"{ph} · choose the second cell: the other tip, or the other middle cell.",
+ st_blockedN:" {name} cannot move any more.",st_blockedY:" Your opponent cannot move any more.",
+ w_tile:"{ph} · {name} is placing a tile ({n}/{m}).",w_pile:"{ph} · {name} is placing {pile}.",w_move:"{ph} · {name} to move.",
+ pend_tile:"Tile at {c}.",
+ pend_pile:"Stack of {n} on {c}.",pend_mv:"{n} from {a} to {b}; {k} stay. A click on a stack adds one to it.",pend_mv1:"{n} from {a} to {b}; 1 stays. A click on a stack adds one to it.",
+  d_tile:"tile {c}",d_pile:"stack on {c}",d_mv:"{n} from {a} to {b}",
+ cells:"cells",ptsT:"{n} cells held",tiles:"tiles",
+ swapOpt:"Swap",sizeOpt:"Board",size4:"Normal: 4 tiles each",size6:"Large: 6 tiles each",oddOpt:"Odd game: draws are much less likely",swap0:"None",swap1:"After the first stack",swap2:"First player places both stacks",pileB:"the blue stack",pileA:"the amber stack",st_choose:"{ph} · choose your colour: Blue moves first, Amber second.",st_choose1:"{ph} · take the blue stack and move first, or leave it: you will place the amber stack and move second.",st_first:" Blue moves first.",w_choose:"{ph} · {name} is choosing a colour; Blue moves first.",takeB:"Take Blue",takeA:"Take Amber",d_takeB:"takes Blue, moves first",d_takeA:"takes Amber, moves second",
+ boardLbl:"Board of "+SP_TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Board','Stacks','Move','End','Swap','Odd game','Notation'],'once the board is built, a cell is named by its row, a letter from the top, and its diagonal, a number from the left (“c4”; the cells of a diagonal go down to the right). While the board is built and in game files, the engine’s coordinates: a cell “q,r” (the first tile, or the starting triangle, at 0,0), a tile by one of its two middle cells and its orientation a, b or c (“2,-1c”), a move “from>to:pieces” (“3,-2>3,1:7”), the swap choice “swap” (take the first stack) or “keep” (leave it).')}
+ <p class="hint" style="margin-top:.6em">Rules of a game by Francesco Rotta (2010), retold here in our own words.</p>`
+},es:{
+ title:SP_TEXTES.es.nom,lede:SP_TEXTES.es.phrase,by:"Reglas de un juego de Francesco Rotta.",
+ cBlue:"Azul",cAmber:"Ámbar",needConfirm:"Confirmar cada jugada",
+ ph0:"Construcción del tablero",ph1:"Colocación de las pilas",ph2:"Partida",
+ st_tile:"{ph} · coloca una pieza ({n}/{m}).",st_pile:"{ph} · coloca {pile} ({n} fichas) en el borde exterior.",
+ st_pick:"{ph} · elige una pila para dividir.",st_split:"{ph} · elige adónde va la mitad de la pila.",st_tip:"{ph} · elige la segunda casilla: la otra punta, o la otra casilla central.",
+ st_blockedN:" {name} ya no puede moverse.",st_blockedY:" Tu adversario ya no puede moverse.",
+ w_tile:"{ph} · {name} coloca una pieza ({n}/{m}).",w_pile:"{ph} · {name} coloca {pile}.",w_move:"{ph} · turno de {name}.",
+ pend_tile:"Pieza en {c}.",
+ pend_pile:"Pila de {n} en {c}.",pend_mv:"{n} de {a} a {b}; quedan {k}. Un clic en una pila le añade una.",pend_mv1:"{n} de {a} a {b}; queda 1. Un clic en una pila le añade una.",
+  d_tile:"pieza {c}",d_pile:"pila en {c}",d_mv:"{n} de {a} a {b}",
+ cells:"casillas",ptsT:"{n} casillas ocupadas",tiles:"piezas",
+ swapOpt:"Intercambio",sizeOpt:"Tablero",size4:"Normal: 4 piezas cada uno",size6:"Grande: 6 piezas cada uno",oddOpt:"Partida impar: los empates son mucho menos probables",swap0:"Ninguno",swap1:"Tras la primera pila",swap2:"El primero coloca las dos pilas",pileB:"la pila azul",pileA:"la pila ámbar",st_choose:"{ph} · elige tu color: el Azul juega primero, el Ámbar segundo.",st_choose1:"{ph} · toma la pila azul y juega primero, o déjala: colocarás la pila ámbar y jugarás segundo.",st_first:" El Azul juega primero.",w_choose:"{ph} · {name} elige su color; el Azul juega primero.",takeB:"Tomar el Azul",takeA:"Tomar el Ámbar",d_takeB:"toma el Azul, juega primero",d_takeA:"toma el Ámbar, juega segundo",
+ boardLbl:"Tablero de "+SP_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Tablero','Pilas','Jugada','Final','Intercambio','Partida impar','Notación'],'construido el tablero, una casilla se nombra por su fila, una letra desde arriba, y su diagonal, un número desde la izquierda («c4»; las casillas de una diagonal bajan hacia la derecha). Durante la construcción y en los archivos de partida, las coordenadas del motor: una casilla «q,r» (la primera pieza, o el triángulo de salida, en 0,0), una pieza por una de sus dos casillas centrales y su orientación a, b o c («2,-1c»), una jugada «salida>llegada:fichas» («3,-2>3,1:7»), la elección del intercambio «swap» (tomar la primera pila) o «keep» (dejarla).')}
+ <p class="hint" style="margin-top:.6em">Reglas de un juego de Francesco Rotta (2010), contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(SP_I18N[L],SP_TEXTES[L].fins);
+// the end, in words (core shows t(why)): the engine's values put in its sentence
+const finText=(why,v)=>v?t(why,v):t(why);
+function spGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&SP_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+
+// ---------- the position: cells, tiles, groups ----------
+const lit=k=>k.split(',').map(Number);
+const tileCells=code=>{const[q,r]=lit(code.slice(0,-1));return SP.tuile(q,r,'abc'.indexOf(code[code.length-1]));};
+const PHASE=st=>t('ph'+st.phase);
+// the cells of camp p's stacks (0: the stack placed first, blue; 1: amber), their number and the largest group of them
+// touching by a side
+function held(st,p){let n=0,best=0;const seen=new Set();
+  for(const k in st.c){const v=st.c[k];if(!v||v[0]!==p)continue;n++;if(seen.has(k))continue;let c=0;const todo=[k];seen.add(k);
+    while(todo.length){const x=todo.pop(),[q,r]=lit(x);c++;for(const[a,b]of SP.D){const y=(q+a)+','+(r+b),w=st.c[y];if(w&&w[0]===p&&!seen.has(y)){seen.add(y);todo.push(y);}}}
+    best=Math.max(best,c);}
+  return {n,g:best};}
+// the camp of seat s (null while a swap is still to be chosen)
+const campOf=(st,s)=>st.col?st.col[s]:null;
+// tiles laid by seat p (they are laid in turn, seat 0 first)
+const tilesBy=(st,p)=>Math.floor((st.nt+1-p)/2);
+// a tile is laid by two of its cells: its two tips (the ends of its long diagonal) or its two middle cells (SP.tuile
+// gives the middle ones first, then the tips); the first one next to the board (anywhere on an empty board). Every legal
+// tile can be laid so: a cell of it touches the board, and that cell is a tip or a middle one. First cell → the legal
+// tiles it can start, each with the second cell that lays it (the other tip, two cells away, or the other middle cell,
+// next to it: never the same cell for two tiles)
+function tipMap(st){const M=new Map();if(st.phase!==0)return M;const empty=!Object.keys(st.c).length;
+  const near=k=>{const[q,r]=lit(k);return SP.D.some(([a,b])=>((q+a)+','+(r+b)) in st.c);};
+  for(const m of SP.legalMoves(st)){const[m1,m2,a,b]=m.cells;
+    for(const [x,o] of [[a,b],[b,a],[m1,m2],[m2,m1]]){if(!empty&&!near(x))continue;if(!M.has(x))M.set(x,[]);M.get(x).push({o,code:m.code});}}
+  return M;}
+// phase 2: my stacks that can move, and where a stack can go
+const movers=st=>new Set(SP.legalMoves(st).map(m=>m.de));
+const destsOf=(st,k)=>[...new Set(SP.legalMoves(st).filter(m=>m.de===k).map(m=>m.a))];
+const parseMv=code=>{const m=/^(.+)>(.+):(\d+)$/.exec(code);return m?{de:m[1],a:m[2],n:+m[3]}:null;};
+// the names of the cells once the board is built (the engine keeps its codes « q,r »): the row's letter, a from the top,
+// then the diagonal's number (the cells of a diagonal go down to the right), 1 from the left: « c4 »
+const rowL=i=>i<26?String.fromCharCode(97+i):rowL(Math.floor(i/26)-1)+String.fromCharCode(97+i%26);
+const NM={key:null,f:null};
+function namer(st){if(!st||st.phase===0)return null;const ks=Object.keys(st.c),key=ks.join(';');
+  if(NM.key!==key){let q0=1e9,r0=1e9;for(const k of ks){const[q,r]=lit(k);q0=Math.min(q0,q);r0=Math.min(r0,r);}
+    NM.key=key;NM.f=k=>{const[q,r]=lit(k);return rowL(r-r0)+(q-q0+1);};}
+  return NM.f;}
+// a cell's name in the position st (its code while the board is built)
+const nameIn=(st,k)=>{const f=namer(st);return f?f(k):k;};
+// the board of the game on screen (for the move list)
+const boardNow=()=>view?posNow().st:shown?shown.st:null;
+const mvWords=(m,st)=>({n:m.n,a:nameIn(st,m.de),b:nameIn(st,m.a)});   // {n} from {a} to {b}
+// a move (its code) said in words, from the position st it is played from
+function describe(mv,st){const c=String(mv);
+  if(st.phase===0)return t('d_tile',{c});if(c==='swap'||c==='keep')return t(c==='swap'?'d_takeB':'d_takeA');if(st.phase===1)return t('d_pile',{c:nameIn(st,c)});const m=parseMv(c);return m?t('d_mv',mvWords(m,st)):c;}
+// the move list: a small tile or a small stack, then the move
+const tileIco=p=>`<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-5.2-9L0-6 5.2-9 10.4-6V0L5.2 3V9L0 12-5.2 9V3L-10.4 0V-6Z" fill="var(--hex)" stroke="var(--tile-edge)" stroke-width="1.6"/></svg>`;
+function logNode(e){const s=document.createElement('span');s.className='spm';const mini=(p,k)=>`<span class="mini s${p}">${k}</span>`,b=boardNow(),N=k=>nameIn(b,k);
+  if(e.t==='tuile')s.innerHTML=tileIco()+'<span>'+e.code+'</span>';
+  else if(e.t==='pile')s.innerHTML=mini(e.c,e.n)+'<span>'+N(e.code)+'</span>';
+  else if(e.t==='choix'){const c=e.code==='swap'?0:1;s.innerHTML=mini(c,'⇄')+'<span>'+t(c?'cAmber':'cBlue')+'</span>';}
+  else s.innerHTML=mini(e.c,e.n)+'<span>'+N(e.de)+' → '+N(e.a)+'</span>';
+  return s;}
+const logText=e=>{const b=boardNow(),N=k=>nameIn(b,k),x=e.t==='pile'?{...e,code:N(e.code)}:e.t==='coup'?{...e,de:N(e.de),a:N(e.a)}:e;
+  return (SP_TEXTES[lang]||SP_TEXTES.en).coup(x);};
+
+// ---------- drawing ----------
+// Pointy-top hexagons of radius R, axial coordinates (q,r): direction d (SP.D[d]) points at -60·d degrees
+const NS='http://www.w3.org/2000/svg',R=30,SQ3=Math.sqrt(3);
+const XY=([q,r])=>[R*SQ3*(q+r/2),R*1.5*r];
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const hexPts=s=>{const a=[];for(let k=0;k<6;k++){const an=Math.PI/180*(60*k-90);a.push((s*Math.cos(an)).toFixed(2)+','+(s*Math.sin(an)).toFixed(2));}return a.join(' ');};
+const HEX=hexPts(R-1),HIT=hexPts(R+.5);   // a cell drawn; a free cell's click area (no gap between two)
+// the side of a hexagon facing direction d (its two corners)
+const side=d=>{const a=(-60*d-30)*Math.PI/180,b=(-60*d+30)*Math.PI/180,s=R-1;return [s*Math.cos(a),s*Math.sin(a),s*Math.cos(b),s*Math.sin(b)];};
+const SR=R*.6,FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],INK=['var(--s0i)','var(--s1i)'],DEEP=['var(--s0d)','var(--s1d)'];
+// a small board on screen (a long board, a phone): the stacks grow with it, smoothly, so that the numbers stay
+// readable, but never wider than their cells: GROW from 0 (a cell of 26 px of radius or more) to 1 (16 px or less), the
+// stacks' scale Z from 1 to ZMAX (set by drawBoard from the size the board is drawn at)
+let GROW=0;const ZMAX=1.25,Z=()=>1+(ZMAX-1)*GROW;
+// a stack: a token whose edge thickens with its height (flat for one piece), the number of pieces on its top
+const thick=h=>(h<=1?0:Math.min(9,2+1.5*Math.log2(h)))*Z();
+const capsule=(r,t)=>`M${(-r).toFixed(2)} ${(-t/2).toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${r.toFixed(2)} ${(-t/2).toFixed(2)}L${r.toFixed(2)} ${(t/2).toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${(-r).toFixed(2)} ${(t/2).toFixed(2)}Z`;
+const SRad=()=>R*.58*Z();
+const at=(g,k,a)=>{const[x,y]=XY(lit(k));return el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none',...a},g);};
+function stack(g,x,y,p,h,op){const s=el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none'},g);if(op!==undefined)s.setAttribute('opacity',op);
+  const r=SRad(),t=thick(h);
+  if(t)el('path',{d:capsule(r,t),fill:DEEP[p],stroke:EDGE[p],'stroke-width':1.5},s);
+  el('circle',{cy:(-t/2).toFixed(2),r:r.toFixed(2),fill:FILL[p],stroke:EDGE[p],'stroke-width':1.5},s);
+  const tx=el('text',{y:(-t/2+.5).toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-family':'var(--f-body)','font-weight':600,'font-size':(R*(h>9?.7:.82)*Z()).toFixed(2),fill:INK[p]},s);tx.textContent=h;return s;}
+// a ring that follows a stack's outline (its edge included), 4 units off it: c its colour, w its width
+const ring=(g,k,h,c,w,dash)=>{const r=SRad()+4,t=thick(h),A={d:capsule(r,t),fill:'none',stroke:c,'stroke-width':w};
+  // dashed (a move's departure, as in Volo): dashes of about 2.2w, gaps of 1.6w, as many as close the outline evenly
+  if(dash){const n=Math.max(6,Math.round((2*Math.PI*r+2*t)/(3.8*w)));A.pathLength=n;A['stroke-dasharray']='.58 .42';}
+  return el('path',A,at(g,k));};
+// a move: a ring round each stack (a, the departure, at height ha; b, the arrival, at hb) and a line of the same width
+// from ring to ring, which stops on the rings' lines (none when the rings touch). Played: the departure's ring dashed;
+// awaiting confirmation (all): everything dashed, a dash centred where the line meets each ring
+function link(g,a,ha,b,hb,c,w,all){const ra=ring(g,a,ha,c,w,true),rb=ring(g,b,hb,c,w,!!all);
+  const[x1,y1]=XY(lit(a)),[x2,y2]=XY(lit(b)),D=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/D,uy=(y2-y1)/D,ro=SRad()+4;
+  // where a ray from a ring's centre, along (vx,vy), crosses its line: the ring is the capsule round the segment x=0,
+  // |y|<=t/2, at distance ro
+  const out=(t,vx,vy)=>{let lo=0,hi=ro+t;for(let i=0;i<40;i++){const m=(lo+hi)/2,px=vx*m,py=vy*m,cy=Math.max(-t/2,Math.min(t/2,py));
+    if(Math.hypot(px,py-cy)<ro)lo=m;else hi=m;}return lo;};
+  const s=out(thick(ha),ux,uy),e=D-out(thick(hb),-ux,-uy);if(e-s<3)return;
+  // a dashed ring: a dash centred at the point (px,py) of it (relative to its centre)
+  const centre=(r,px,py)=>{try{const L=r.getTotalLength(),n=+r.getAttribute('pathLength');let bl=0,bd=1e9;
+    for(let i=0;i<=120;i++){const q=r.getPointAtLength(L*i/120),d=Math.hypot(q.x-px,q.y-py);if(d<bd){bd=d;bl=L*i/120;}}
+    r.setAttribute('stroke-dashoffset',(.29-bl/L*n).toFixed(3));}catch(err){}};
+  centre(ra,ux*s,uy*s);if(all)centre(rb,-ux*(D-e),-uy*(D-e));
+  const A={x1:(x1+ux*s).toFixed(2),y1:(y1+uy*s).toFixed(2),x2:(x1+ux*e).toFixed(2),y2:(y1+uy*e).toFixed(2),stroke:c,'stroke-width':w,'stroke-linecap':'butt','pointer-events':'none'};
+  if(all){const m=Math.max(1,Math.round((e-s)/(3.8*w)));A.pathLength=m;A['stroke-dasharray']='.58 .42';A['stroke-dashoffset']=.29;}
+  el('line',A,g);}
+// a cell where a click acts (an arrival, a cell of the edge, a tile's second cell): a dot
+const dot=(g,k)=>el('circle',{r:5+3*GROW,fill:'var(--ac)'},at(g,k));
+// a cell, as a ghost (a tile's first cell, a tile under the mouse): the cell in transparency, outlined in the accent
+function ghost(g,k,op,w){const[x,y]=XY(lit(k));return el('polygon',{points:HEX,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none',fill:'var(--hex)',opacity:op,stroke:'var(--ac)','stroke-width':w||3,'stroke-linejoin':'round'},g);}
+// the outline of a set of cells (a tile): the sides that do not face another cell of the set
+function outline(g,cells,attrs){const S=new Set(cells);for(const k of cells){const[q,r]=lit(k),[x,y]=XY([q,r]);
+  for(let d=0;d<6;d++){if(S.has((q+SP.D[d][0])+','+(r+SP.D[d][1])))continue;const[a,b,c,e]=side(d);
+    el('line',{x1:(x+a).toFixed(2),y1:(y+b).toFixed(2),x2:(x+c).toFixed(2),y2:(y+e).toFixed(2),'stroke-linecap':'round','pointer-events':'none',...attrs},g);}}}
+// the same, dashed (a tile awaiting confirmation): on each side, two dashes, the corners in the middle of one
+const DASHED={pathLength:1,'stroke-dasharray':'.2 .3','stroke-dashoffset':.1};
+let shown=null;   // what the board shows: {st, log, last, mine, ms (position to act on)}
+// the demonstration shown on the home page: a few moves of a game drawn by a fixed sequence (no Math.random)
+function demo(){let s=9;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,mv=[];let r=REGLES.replay({},mv);
+  while(!r.over&&mv.length<22){const lm=SP.legalMoves(r.st);mv.push(lm[Math.floor(rnd()*lm.length)].code);r=REGLES.replay({},mv);}
+  return {st:r.st,log:r.log,last:null,mine:false,ms:null};}
+// a frame round cells (axial [q,r]): their bounds, with room for a cell (left: lm cells, for the rows' names) and
+// slack more cells on each side; at least a balanced board for stacks of P; then widened or heightened to the shape of
+// a balanced board (times mul). Returns [x0,y0,x1,y1].
+function fitFrame(F,lm,slack,P,mul){if(!F.length)F=[[0,0]];
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const [q,r] of F){const[x,y]=XY([q,r]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const sx=R*SQ3*slack,sy=R*1.5*slack;x0-=R*lm+sx;x1+=R*1.2+sx;y0-=R*1.25+sy;y1+=R*1.25+sy;
+  {const n=2*(P||16),k=Math.sqrt(n/3),d=(2*k+1+4)*(mul||1),mw=R*SQ3*d,mh=R*1.5*d;
+    if(x1-x0<mw){const c=(x0+x1)/2;x0=c-mw/2;x1=c+mw/2;}if(y1-y0<mh){const c=(y0+y1)/2;y0=c-mh/2;y1=c+mh/2;}}
+  const ar=2/SQ3,w=x1-x0,h=y1-y0;if(w/h<ar){const c=(x0+x1)/2;x0=c-h*ar/2;x1=c+h*ar/2;}else{const c=(y0+y1)/2;y0=c-w/ar/2;y1=c+w/ar/2;}
+  return [x0,y0,x1,y1];}
+// the frame while the board is built, the same for a position whether it is reached in play or by stepping through the
+// game: from the starting cells, tile after tile (log), it is kept while it holds the board and the cells a tile may
+// cover; else it is made anew round them, with 2.5 cells of slack on each side and at least one and a half times a
+// balanced board (on boards built at random: about one change for eight tiles, against one a tile without slack). On
+// an empty board (the first tile, no choice, is played by itself), it is the frame of that first tile: no change then
+let FRAMES={key:'',f:[]};
+function frameAt(st,log){const tiles=log.filter(e=>e.t==='tuile').map(e=>e.code),key=st.P+'|'+tiles.join(' ');
+  if(FRAMES.key===key)return FRAMES.f;
+  const own=new Set(tiles.flatMap(tileCells)),c={};for(const k in st.c)if(!own.has(k))c[k]=null;   // the starting cells
+  const t0=Object.keys(c).length?[]:['0,0a'];if(t0.length&&tiles[0]==='0,0a')tiles.shift();
+  for(const code of t0)for(const k of tileCells(code))c[k]=null;
+  let f=null;
+  const step=()=>{const halo=new Set();for(const m of SP.legalMoves({phase:0,c}))for(const k of m.cells)halo.add(k);
+    const F=[...Object.keys(c),...halo].map(lit),need=fitFrame(F,1.2,0,st.P);
+    if(!f||need[0]<f[0]-.5||need[1]<f[1]-.5||need[2]>f[2]+.5||need[3]>f[3]+.5)f=fitFrame(F,1.2,2.5,st.P,1.5);};
+  step();for(const code of tiles){for(const k of tileCells(code))c[k]=null;step();}
+  FRAMES={key,f};return f;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown||demo(),st=sh.st,mine=!!sh.mine,ms=sh.ms,cells=Object.keys(st.c);
+  // tiles: each cell's tile, from the moves that laid them
+  const tileOf={};let ti=0;for(const e of sh.log||[])if(e.t==='tuile'){for(const k of tileCells(e.code))tileOf[k]=ti;ti++;}
+  // what a click acts on, on my turn: phase 0 the cells of the possible tiles, 1 the free cells of the outer edge,
+  // 2 my stacks that can move, and the arrivals of the one chosen
+  const halo=new Set(),click=new Set();let dests=[];
+  if(st.phase===0)for(const m of SP.legalMoves(st))for(const k of m.cells)halo.add(k);
+  const pm0=mine&&ms.phase===2&&ui.pending?parseMv(ui.pending):null,TM=mine&&ms.phase===0?tipMap(ms):null;
+  if(mine){if(ms.phase===0){if(ui.tip)for(const x of TM.get(ui.tip)||[])click.add(x.o);else for(const k of TM.keys())click.add(k);}
+    else if(ms.phase===1){if(!SP.choix(ms))for(const m of SP.legalMoves(ms))click.add(m.code);}
+    else if(pm0){click.add(pm0.de);click.add(pm0.a);}
+    else{for(const k of movers(ms))click.add(k);if(ui.sel){dests=destsOf(ms,ui.sel);for(const k of dests)click.add(k);}}}
+  // the frame: the board, never smaller than a balanced board of the game's size, of one shape all game long (that of a
+  // balanced board: the board's box never changes size). While the board is built it also holds the cells a tile may
+  // still cover, and it changes only when one of them would leave it; it then takes some room ahead (frameAt). Once the
+  // board is built, it is fitted to the board, once.
+  const named=coordsOn&&namer(st);   // the rows' names, at the left of each row: room for them
+  let [x0,y0,x1,y1]=st.phase===0?frameAt(st,sh.log||[]):fitFrame(cells.map(lit),named?2.2:1.2,0,st.P);
+  const vb=[x0,y0,x1-x0,y1-y0].map(v=>+v.toFixed(2));svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  // the size of a cell on screen: from 26 px of radius down to 16, the stacks grow
+  {const w=svg.getBoundingClientRect().width,px=w>0?R*w/vb[2]:99;GROW=Math.max(0,Math.min(1,(26-px)/10));}
+  // the free cells a tile may cover (my turn, phase 0): clickable but not drawn (no grid: a tip shows under the mouse,
+  // or once touched)
+  const hg=el('g',{},svg);
+  if(mine&&ms.phase===0)for(const k of halo){if(k in st.c)continue;const[x,y]=XY(lit(k)),e=el('g',{'data-k':k,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},hg);
+    if(click.has(k))e.setAttribute('class','pt');el('polygon',{points:HIT,fill:'transparent'},e);}
+  // the board's cells, then the tiles' outlines
+  const bg=el('g',{},svg);
+  for(const k of cells){const[x,y]=XY(lit(k)),e=el('g',{'data-k':k,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},bg);
+    el('polygon',{points:HEX,fill:'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1},e);if(click.has(k))e.setAttribute('class','pt');}
+  const tg=el('g',{'pointer-events':'none'},svg);
+  // the tiles' shapes, while the board is built only (then the board is just its cells)
+  if(st.phase===0){for(let i=0;i<ti;i++)outline(tg,cells.filter(k=>tileOf[k]===i),{stroke:'var(--tile-edge)','stroke-width':2});
+    const start=cells.filter(k=>tileOf[k]===undefined);if(start.length)outline(tg,start,{stroke:'var(--tile-edge)','stroke-width':2});}   // the starting triangle (odd game)
+  const pend=mine?ui.pending:null,pm=mine&&ms.phase===2&&pend?parseMv(pend):null,L=sh.last,showLast=L&&!(mine&&preparing());
+  const pg=el('g',{'pointer-events':'none'},svg);
+  // the stacks (a move awaiting confirmation: the part left behind)
+  for(const k of cells){const v=st.c[k];if(!v)continue;const[x,y]=XY(lit(k));let h=v[1];if(pm&&pm.de===k)h-=pm.n;stack(pg,x,y,v[0],h);}
+  // coordinates (core: coordsOn), once the board is built: the name of each row's first cell, outside it, at its left
+  if(named){const first={};for(const k of cells){const[q,r]=lit(k);if(!(r in first)||q<first[r])first[r]=q;}
+    for(const r in first){const k=first[r]+','+r,[x,y]=XY(lit(k));
+      el('text',{class:'coord',x:(x-R*1.2).toFixed(2),y:y.toFixed(2),'text-anchor':'end','dominant-baseline':'central','font-size':(R*(.42+.2*GROW)).toFixed(2)},pg).textContent=named(k);}}
+  // the last move (until a move is being prepared), in the accent: a tile's outline; a ring round a stack placed; the
+  // two stacks of a move, ringed (the departure's dashed), joined from ring to ring
+  const hAt=k=>st.c[k]?st.c[k][1]:1;
+  if(showLast){const lc=L.cells||[];
+    if(lc.length===4)outline(pg,lc,{stroke:'var(--ac)','stroke-width':2.8});
+    else if(lc.length===1)ring(pg,lc[0],hAt(lc[0]),'var(--ac)',2.2);
+    else if(lc.length===2)link(pg,lc[0],hAt(lc[0]),lc[1],hAt(lc[1]),'var(--ac)',2.2);}
+  // the move being prepared, in the accent: a tile's first cell and dots where its second may be; a tile awaiting
+  // confirmation (outlined, dashed); a stack placed (ringed, dashed); dots on the cells of the edge; the stack chosen (ringed) and dots on
+  // its arrivals; a move (both stacks ringed, joined from ring to ring, all dashed)
+  if(mine&&ms.phase===0&&ui.tip&&!pend){ghost(pg,ui.tip,.5);for(const x of TM.get(ui.tip)||[])dot(pg,x.o);}
+  if(mine&&ms.phase===0&&pend){const cs=tileCells(pend);for(const k of cs){const[x,y]=XY(lit(k));el('polygon',{points:HEX,fill:'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},pg);}
+    outline(pg,cs,{stroke:'var(--ac)','stroke-width':3.2,...DASHED});}
+  if(mine&&ms.phase===1&&!pend&&!SP.choix(ms))for(const k of click)dot(pg,k);
+  if(mine&&ms.phase===1&&pend){const[x,y]=XY(lit(pend));stack(pg,x,y,SP.camp(ms),ms.P);ring(pg,pend,ms.P,'var(--ac)',2.8,true);}
+  if(mine&&ms.phase===2&&ui.sel&&!pm){ring(pg,ui.sel,hAt(ui.sel),'var(--ac)',2.8);for(const a of dests)dot(pg,a);}
+  if(pm){const[x,y]=XY(lit(pm.a));stack(pg,x,y,SP.camp(ms),pm.n);link(pg,pm.de,hAt(pm.de)-pm.n,pm.a,pm.n,'var(--ac)',2.8,true);}
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the tile a click would lay, the stack a click would place, the part that would leave
+function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,k=ui.hover;
+  if(!sh||!sh.mine||!k||ui.pending)return;const ms=sh.ms;
+  // phase 0: a first cell, then the tile the second would lay
+  if(ms.phase===0){const TM=tipMap(ms);
+    if(!ui.tip){if(TM.has(k))ghost(g,k,.5,1.8);return;}
+    const m=(TM.get(ui.tip)||[]).find(x=>x.o===k);if(!m)return;const cs=tileCells(m.code);
+    for(const c of cs){const[x,y]=XY(lit(c));el('polygon',{points:HEX,fill:'var(--hex)',opacity:.55,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},g);}
+    outline(g,cs,{stroke:'var(--ac)','stroke-width':1.8,opacity:.55});return;}
+  if(ms.phase===1){if(SP.choix(ms)||!SP.legalMoves(ms).some(m=>m.code===k))return;const[x,y]=XY(lit(k));stack(g,x,y,SP.camp(ms),ms.P,.5);return;}
+  if(ui.sel&&destsOf(ms,ui.sel).includes(k)){const[x,y]=XY(lit(k));stack(g,x,y,SP.camp(ms),Math.floor(heightAt(ms,ui.sel)/2),.55);}}
+
+// ---------- move preparation ----------
+// ui.pending: the complete move (its code) awaiting confirmation · ui.tip: a tile's first cell (a tip or a middle cell), chosen ·
+// ui.sel: my stack chosen to split · ui.hover: the cell under the mouse
+const newUi=()=>({pending:null,tip:null,sel:null,hover:null});
+const preparing=()=>!!ui.sel||!!ui.pending||!!ui.tip;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+const posNow=()=>replay(view,view.moves,view.result);
+function myState(){if(!view||navAt!==null)return null;const r=posNow();return isMyTurn(r)?meSt(r):null;}
+const heightAt=(st,k)=>st.c[k]?st.c[k][1]:0;
+// a move awaiting confirmation: one more piece in the stack that leaves (d 1) or in the one that stays (d -1), each keeping
+// at least one
+function setN(d){const st=myState(),m=ui.pending&&parseMv(ui.pending);if(!st||!m)return;const n=Math.max(1,Math.min(heightAt(st,m.de)-1,m.n+d));
+  if(n===m.n)return;ui.pending=m.de+'>'+m.a+':'+n;renderGame();}
+// a click on the board (k: the cell, null: the board's background)
+//  · phase 0: a first cell next to the board, then the second (the other tip, or the other middle cell) lays the tile (awaiting confirmation: a click on the tile plays it)
+//  · phase 1: a cell of the outer edge (awaiting confirmation: a second click plays it)
+//  · phase 2: my stack, then an arrival: the stack splits in two halves (the larger one stays); then a click on either
+//    stack moves one piece into it; anywhere else drops the move (a click on another of my stacks chooses it)
+function onCell(k){if(!view||navAt!==null)return;const r=posNow();if(!isMyTurn(r))return;const st=meSt(r);
+  if(!k){if(preparing()&&!(ui.pending&&GAME.again(ui.pending))){resetUi();renderGame();}return;}
+  if(st.phase===0){const TM=tipMap(st);
+    if(ui.pending){if(tileCells(ui.pending).includes(k)){pendAgain();return;}resetUi();}
+    else if(ui.tip){if(k===ui.tip){resetUi();renderGame();return;}
+      const m=(TM.get(ui.tip)||[]).find(x=>x.o===k);
+      if(m){if(!confirmOn()){resetUi();send(m.code);return;}ui.pending=m.code;renderGame();return;}}
+    if(TM.has(k)){ui=newUi();ui.tip=k;}else resetUi();
+    renderGame();return;}
+  if(st.phase===1){if(SP.choix(st)||!SP.legalMoves(st).some(m=>m.code===k)){if(ui.pending){resetUi();renderGame();}return;}
+    if(ui.pending===k){pendAgain();return;}   // the second click plays it
+    if(!confirmOn()){resetUi();send(k);return;}
+    ui.pending=k;renderGame();return;}
+  const pm=ui.pending&&parseMv(ui.pending);
+  if(pm){if(k===pm.a){setN(1);return;}if(k===pm.de){setN(-1);return;}resetUi();}
+  else if(ui.sel){if(k===ui.sel){resetUi();renderGame();return;}
+    if(destsOf(st,ui.sel).includes(k)){ui.pending=ui.sel+'>'+k+':'+Math.floor(heightAt(st,ui.sel)/2);renderGame();return;}}
+  if(movers(st).has(k)){ui=newUi();ui.sel=k;}else resetUi();
+  renderGame();}
+const keyOf=e=>{const g=e.target.closest&&e.target.closest('[data-k]');return g?g.dataset.k:null;};
+$('svg').addEventListener('click',e=>{const k=keyOf(e);if(k)PA.hit=true;onCell(k);});
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const k=keyOf(e);if(k!==ui.hover){ui.hover=k;drawHover();}});
+  $('svg').addEventListener('pointerleave',()=>{ui.hover=null;drawHover();});}
+// keyboard: + and − the number leaving, once a move awaits confirmation
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')))return;
+  if(ui&&ui.pending&&ui.pending.includes('>')&&(e.key==='+'||e.key==='='||e.key==='-'||e.key==='−')){setN(e.key==='-'||e.key==='−'?-1:1);e.preventDefault();}});
+$('needConfirm').checked=LS.get('splits-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('splits-confirm',e.target.checked);if(view)renderGame();};
+
+// ---------- the board and the bar for common/core.js ----------
+function spBoard({r,d,mine,ms}){const nav=navAt!==null;$('needConfirmWrap').hidden=!(mySeat>=0&&!r.over);
+  if(!mine&&preparing())ui=newUi();
+  if(mine&&!nav){   // what was prepared must still hold
+    if(ui.pending&&ms.phase<2&&SP.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel&&(ms.phase!==2||!movers(ms).has(ui.sel)))resetUi();
+    if(ui.tip&&!tipMap(ms).has(ui.tip))resetUi();}
+  shown={st:nav?d.st:r.st,log:nav?d.log:r.log,last:nav?d.last:r.last,mine:mine&&!nav,ms};drawBoard();
+  // the first tile (no triangle) is no choice: it is played by itself, as a move of its own
+  if(mine&&!nav&&!r.over&&ms.phase===0&&!Object.keys(ms.c).length)setTimeout(()=>{const st=myState();
+    if(st&&st.phase===0&&!Object.keys(st.c).length)send('0,0a');},250);
+  return {st:ms};}
+// the first move of play (only the two stacks on the board): who moves first is said again
+const firstMove=st=>st.phase===2&&SP.camp(st)===0&&Object.values(st.c).filter(Boolean).length===2;
+const blockedNote=(st)=>st.phase===2&&!SP.peut(st,1-SP.camp(st))?(solo()?t('st_blockedN',{name:seatName(1-st.turn)}):t('st_blockedY')):'';
+function spTurnStatus({r,ms,idle,RST}){const st=ms,ph=PHASE(st);let txt,btns=idle;
+  if(st.phase===0){txt=t(ui.tip?'st_tip':'st_tile',{ph,n:st.nt+1,m:2*st.T});if(ui.tip)btns=[RST];}
+  else if(SP.choix(st)){txt=t(st.swap===1?'st_choose1':'st_choose',{ph});btns=[{id:'bTakeB',label:t('takeB'),on:()=>pick('swap')},{id:'bTakeA',label:t('takeA'),on:()=>pick('keep')},...idle];}
+  else if(st.phase===1)txt=t('st_pile',{ph,pile:t(SP.camp(st)?'pileA':'pileB'),n:st.P});
+  else if(ui.sel){txt=t('st_split',{ph,h:heightAt(st,ui.sel)});btns=[RST];}
+  else txt=t('st_pick',{ph})+(firstMove(st)?t('st_first'):'')+blockedNote(st);
+  status(solo()?soloWho(st.turn,txt):txt,'turn',btns);}
+function spWaitStatus({r}){const st=r.st,ph=PHASE(st),name=seatName(st.turn);
+  status(st.phase===0?t('w_tile',{ph,name,n:st.nt+1,m:2*st.T}):SP.choix(st)?t('w_choose',{ph,name}):st.phase===1?t('w_pile',{ph,name,pile:t(SP.camp(st)?'pileA':'pileB')}):
+    t('w_move',{ph,name})+(firstMove(st)?t('st_first'):'')+(st.phase===2&&!SP.peut(st,1-SP.camp(st))?t('st_blockedN',{name:seatName(1-st.turn)}):''));return true;}
+// the colour choice (swap): played at once, like a button
+function pick(code){const st=myState();if(!st||!SP.choix(st))return;resetUi();send(code);}
+function pendText(mv,st){
+  if(st.phase===0)return [t('pend_tile',{c:mv}),t('confirmMv')];
+  if(st.phase===1)return [t('pend_pile',{c:nameIn(st,mv),n:st.P}),t('confirmMv')];
+  const m=parseMv(mv),k=heightAt(st,m.de)-m.n;return [t(k===1?'pend_mv1':'pend_mv',{...mvWords(m,st),k}),t('confirmMv')];}
+// players' cards: the dot in the seat's colour; tiles laid while the board is built, then cells held (more than the
+// other's: in the accent, whatever the phase; it changes with the moves played only)
+// (the dot: the camp's colour once known, as core draws the seat's; an empty ring while a swap is to be chosen)
+function playerCard(el,p,d){const st=d.st,x=document.createElement('div'),dot=el.querySelector&&el.querySelector('.dot'),cp=campOf(st,p);x.className='pts';
+  if(dot)dot.className='dot '+(cp===null?'spx':'c'+cp);
+  if(st.phase===0){x.innerHTML=`<b>${tilesBy(st,p)}</b><span>/ ${st.T} ${t('tiles')}</span>`;el.appendChild(x);return;}
+  const c=cp;if(c===null)return;
+  const a=held(st,c),o=held(st,1-c);if(st.phase===1&&!a.n)return;
+  if(a.n>o.n)x.className+=' lead';
+  x.title=t('ptsT',{n:a.n});x.innerHTML=`<b>${a.n}</b><span>${t('cells')}</span>`;el.appendChild(x);}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'splits',size:'splits',i18n:SP_I18N,
+  // a seat is named by its camp's colour once known (Bleu, Ambre), « Joueur 1 / 2 » while a swap is to be chosen
+  seatCol:s=>{if(!view)return null;const c=campOf(replay(view,view.moves,view.result).st,s);return c===null?null:c?'cAmber':'cBlue';},
+  rules:REGLES.rules,
+  // the options of a form (prefix c, a, f, t), remembered for the next game
+  form:p=>{const v=(k,d)=>{const e=$(p+k);return e?(e.type==='checkbox'?e.checked:e.value):LS.get('splits-'+k.toLowerCase(),d);};
+    const r=REGLES.rules({swap:v('Swap',0),size:v('Size',4),odd:v('Odd',false)});for(const k in r)LS.set('splits-'+k,r[k]);return r;},
+  applyStatic:()=>{const d=REGLES.rules({swap:LS.get('splits-swap',0),size:LS.get('splits-size',4),odd:LS.get('splits-odd',false)});
+    for(const p of ['c','a','f','t']){
+      const e=$(p+'Swap');if(e){const v=e.value||String(d.swap);e.innerHTML=[0,1,2].map(n=>`<option value="${n}">${t('swap'+n)}</option>`).join('');e.value=v;}
+      const z=$(p+'Size');if(z){const v=z.value||String(d.size);z.innerHTML=[4,6].map(n=>`<option value="${n}">${t('size'+n)}</option>`).join('');z.value=v;}
+      const o=$(p+'Odd');if(o&&!o.dataset.set){o.checked=d.odd;o.dataset.set=1;}}},
+  replay:spGameReplay,legal:REGLES.legal,whyText:finText,
+  enc:m=>String(m),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&/^-?\d+,-?\d+[abc]?$/.test(mv),   // a tile or a stack placed, awaiting confirmation: a click on it plays it
+  board:spBoard,turnStatus:spTurnStatus,waitStatus:spWaitStatus,pendText,
+  playerCard,logNode,logText,
+  home:()=>{shown=null;drawBoard();}};
+coreStart();
+</script>
+<script src="common/accueil.js?v=5"></script>
+</body></html>
