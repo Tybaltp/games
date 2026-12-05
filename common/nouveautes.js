@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-05', t: 'fonction',
+    fr: 'L’ordinateur montre qu’il réfléchit : trois points près de son nom et, aux niveaux les plus forts, une barre qui avance. Le bouton de suggestion fait de même, et un second appui affiche tout de suite le meilleur coup trouvé.',
+    en: 'The computer shows that it is thinking: three dots by its name and, at the strongest levels, a bar that fills up. The hint button does the same, and a second press shows the best move found so far.',
+    es: 'El ordenador muestra que está pensando: tres puntos junto a su nombre y, en los niveles más fuertes, una barra que avanza. El botón de sugerencia hace lo mismo, y una segunda pulsación muestra enseguida la mejor jugada encontrada.' },
   { d: '2026-12-05', t: 'fonction', l: 'volo.html',
     fr: 'Volo : à son plus haut niveau, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale ; la suggestion vient maintenant de ce niveau.',
     en: 'Volo: at its top level, the computer answers much faster on devices that allow it, with the same strength; hints now come from this level.',
