@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-05', t: 'fonction', l: 'entropy.html',
+    fr: 'Entropy : deux niveaux plus forts pour l’ordinateur, 9 et 10, qui réfléchissent plus longtemps ; la suggestion vient du niveau 10.',
+    en: 'Entropy: two stronger computer levels, 9 and 10, which think for longer; hints come from level 10.',
+    es: 'Entropy: dos niveles más fuertes para el ordenador, 9 y 10, que piensan más tiempo; la sugerencia sale del nivel 10.' },
   { d: '2026-12-05', t: 'fonction',
     fr: 'L’ordinateur montre qu’il réfléchit : trois points près de son nom et, aux niveaux les plus forts, une barre qui avance. Le bouton de suggestion fait de même, et un second appui affiche tout de suite le meilleur coup trouvé.',
     en: 'The computer shows that it is thinking: three dots by its name and, at the strongest levels, a bar that fills up. The hint button does the same, and a second press shows the best move found so far.',
