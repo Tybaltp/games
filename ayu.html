@@ -525,7 +525,7 @@ function play(S, m) {
 // ----- unités et distances (tableaux de travail partagés : un seul fil par processus) -----
 const LAB = new Int16Array(MAXNN), Q = new Int16Array(MAXNN), D = new Int16Array(MAXNN), CMP = new Int8Array(MAXNN);
 const VM = new Int32Array(MAXNN), UM = new Int32Array(MAXNN), TM = new Int32Array(MAXNN);
-let vm = 0, um = 0, tm = 0;
+let vm = 0, um = 0, tm = 0;   // marks: reset before they pass 2^31 (Int32Array; 05.12.2026, hand change)
 const CELLS = new Int16Array(MAXNN), TS = new Int16Array(MAXNN), U2 = new Int16Array(MAXNN);
 // les unités de la couleur c : LAB[i] = numéro d'unité (-1 ailleurs) ; US[k] début dans UC, UL[k] taille
 const UC = new Int16Array(MAXNN), US = new Int16Array(MAXNN), UL = new Int16Array(MAXNN);
@@ -543,7 +543,7 @@ function label(g, b, c) {
 // distance de l'unité (cellules cells[0..nc), marquées UM[] === um) à l'unité amie la plus proche : nombre de points
 // vides du plus court chemin, comme dist de la page ; Infinity s'il n'y en a pas. Arrêt dès limit atteint (rend limit).
 function dist(g, b, c, cells, nc, limit) {
-  const NB = g.NB; vm++; let qh = 0, qt = 0;
+  const NB = g.NB; if (++vm > 2e9) { VM.fill(0); vm = 1; } let qh = 0, qt = 0;
   for (let k = 0; k < nc; k++) { const i = cells[k];
     for (let d = 0; d < 4; d++) { const j = NB[i * 4 + d]; if (j >= 0 && b[j] === -1 && VM[j] !== vm) { VM[j] = vm; D[j] = 1; Q[qt++] = j; } } }
   while (qh < qt) {
@@ -564,21 +564,21 @@ function gen(S, out) {
   const nu = label(g, b, c);
   for (let u = 0; u < nu; u++) {
     const s0 = US[u], L = UL[u];
-    um++; for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
+    if (++um > 2e9) { UM.fill(0); um = 1; } for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
     const d0 = dist(g, b, c, UC.subarray(s0, s0 + L), L, Infinity);
     if (L === 1) {
       const f = UC[s0];
       for (let d = 0; d < 4; d++) { const t = NB[f * 4 + d]; if (t < 0 || b[t] !== -1) continue;
         b[f] = -1; b[t] = c; let ok = false;
         for (let e = 0; e < 4; e++) { const j = NB[t * 4 + e]; if (j >= 0 && b[j] === c) { ok = true; break; } }   // rejoint une autre unité
-        if (!ok) { um++; UM[t] = um; CELLS[0] = t; ok = dist(g, b, c, CELLS, 1, d0) < d0; }
+        if (!ok) { if (++um > 2e9) { UM.fill(0); um = 1; } UM[t] = um; CELLS[0] = t; ok = dist(g, b, c, CELLS, 1, d0) < d0; }
         b[t] = -1; b[f] = c;
         if (ok) out.push(f * NN + t);
       }
       continue;
     }
     // un groupe : les points vides voisins
-    tm++; let nt = 0;
+    if (++tm > 2e9) { TM.fill(0); tm = 1; } let nt = 0;
     for (let k = 0; k < L; k++) { const i = UC[s0 + k];
       for (let d = 0; d < 4; d++) { const j = NB[i * 4 + d]; if (j >= 0 && b[j] === -1 && TM[j] !== tm) { TM[j] = tm; TS[nt++] = j; } } }
     for (let k = 0; k < L; k++) {
@@ -598,7 +598,7 @@ function gen(S, out) {
           if (LAB[j] === u) seen |= 1 << CMP[j]; else other = true; }
         if (seen !== need) continue;              // le groupe ne resterait pas d'un seul tenant (ou t ne le touche pas)
         if (other) { out.push(f * NN + t); continue; }   // rejoint une autre unité
-        b[f] = -1; b[t] = c; um++; let m = 0;
+        b[f] = -1; b[t] = c; if (++um > 2e9) { UM.fill(0); um = 1; } let m = 0;
         for (let q = 0; q < L; q++) { const r = UC[s0 + q]; if (r !== f) { UM[r] = um; U2[m++] = r; } }
         UM[t] = um; U2[m++] = t;
         const ok = dist(g, b, c, U2, m, d0) < d0;
@@ -616,7 +616,7 @@ function gen(S, out) {
 function units(S, c) {
   const g = geo(S.n), nu = label(g, S.b, c), size = new Int16Array(nu), dd = new Float32Array(nu);
   for (let u = 0; u < nu; u++) { const s0 = US[u], L = UL[u]; size[u] = L;
-    um++; for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
+    if (++um > 2e9) { UM.fill(0); um = 1; } for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
     dd[u] = dist(g, S.b, c, UC.subarray(s0, s0 + L), L, Infinity); }
   return {nu, lab: LAB.slice(0, g.NN), size, dist: dd};
 }
@@ -925,13 +925,30 @@ const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 
 // the search on a fast position S (hist: the keys of the game's positions, S included); the move as a fast move
 // the most visited root move so far (index), for « Play now »
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
+// Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
+// (opt.ply, given by search), the move is drawn, in proportion to its visits, among the root moves the search finds
+// nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
+// move); threshold of 50 % (Thibault, 05.12.2026): when the most visited is valued ≥ 0, a move valued < 0 is never drawn; with no
+// visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
+// with temp, or without opt.vary (hints, « Play now »): then pick, as before. The drawing uses Math.random.
+function varyPick(s, opt) {
+  const v = opt.vary, r = s.root, b = s.pick(opt.temp || 0);
+  if (!v || opt.temp > 0 || !(opt.ply < v.plies) || !r.N || (r.ch[b] && r.ch[b].term !== null)) return b;
+  const vis = r.N[b] > 0, w = vis ? r.N : r.P, C = [];
+  const qb = vis ? r.W[b] / r.N[b] : 0;
+  for (let a = 0; a < w.length; a++) { if (w[a] < v.share * w[b]) continue;
+    const q = vis ? r.W[a] / r.N[a] : 0; if (!vis || (q >= qb - v.dq && (qb < 0 || q >= 0))) C.push(a); }
+  let t = 0; for (const a of C) t += w[a]; let u = Math.random() * t;
+  for (const a of C) { u -= w[a]; if (u < 0) return a; }
+  return b;
+}
 // No clock stops the search (16.11.2026): it ends on its sims. tell (optional): given the most visited move so far (a
 // fast move) and the value, every 16 evaluations.
 async function searchS(S, hist, opt, tell) {
   const s = new Search(game, S, hist, cache); s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
   let k = 0;
   while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)], s.value()); } } }
-  const a = s.pick(opt.temp || 0); let d = 0, n = s.root;
+  const a = varyPick(s, opt); let d = 0, n = s.root;
   while (n && n.N) { let b = 0; for (let k = 1; k < n.N.length; k++) if (n.N[k] > n.N[b]) b = k; if (!n.N[b]) break; d++; n = n.ch[b]; }
   return {m: s.root.moves[a], value: s.value(), depth: d, nodes: s.sims};
 }
@@ -940,7 +957,7 @@ async function search(P, opt, tell) {
   const {S, hist} = state(P, opt.codes), L = []; F.gen(S, L); if (!L.length) return null;
   if (L.length === 1) return {move: code(S.n, L[0]), score: 0, depth: 0, forced: true, nn: true};
   await load(opt);
-  const r = await searchS(S, hist, opt, tell && ((m, v) => tell({move: code(S.n, m), score: logit(v), depth: 0})));
+  const r = await searchS(S, hist, {...opt, ply: P.ply}, tell && ((m, v) => tell({move: code(S.n, m), score: logit(v), depth: 0})));
   return {move: code(S.n, r.m), score: logit(r.value), depth: r.depth, forced: false, nn: true, nodes: r.nodes};
 }
 return {search, searchS, state, load, code, X, F, Search};
@@ -957,6 +974,9 @@ return {search, searchS, state, load, code, X, F, Search};
 // n° 112, level with n° 208, 236, 240); the ladder above was measured with n° 112 and is not measured again yet.
 const NN_NET='ayu-net.onnx?v=234';
 const BEAM={algo:'beam',depth:2,widths:[10,8]};
+// Variety of the network's levels (04.12.2026): during the first plies moves, a move drawn among those the search finds
+// nearly as good as the best (share of its visits, value within dq: NN block, varyPick); hints never.
+const VARY={plies:20,share:.2,dq:.03};
 const LEVELS={
   l0:{random:true},
   l1:{algo:'nn',sims:1,temp:4,net:NN_NET},
@@ -965,12 +985,12 @@ const LEVELS={
   l4:{algo:'nn',sims:1,temp:1,net:NN_NET},
   l5:{algo:'nn',sims:1,temp:.7,net:NN_NET},
   l6:{algo:'nn',sims:1,temp:.35,net:NN_NET},
-  l7:{algo:'nn',sims:10,net:NN_NET},
-  l8:{algo:'nn',sims:30,net:NN_NET},
-  l9:{algo:'nn',sims:100,net:NN_NET},
-  l10:{algo:'nn',sims:300,net:NN_NET},
-  l11:{algo:'nn',sims:1000,net:NN_NET},
-  l12:{algo:'nn',sims:3000,net:NN_NET}};
+  l7:{algo:'nn',sims:10,net:NN_NET,vary:VARY},
+  l8:{algo:'nn',sims:30,net:NN_NET,vary:VARY},
+  l9:{algo:'nn',sims:100,net:NN_NET,vary:VARY},
+  l10:{algo:'nn',sims:300,net:NN_NET,vary:VARY},
+  l11:{algo:'nn',sims:1000,net:NN_NET,vary:VARY},
+  l12:{algo:'nn',sims:3000,net:NN_NET,vary:VARY}};
 const HINT={algo:'nn',sims:1200,net:NN_NET};   // the simulations of 5 s at most on the reference Mac
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
