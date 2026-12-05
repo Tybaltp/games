@@ -927,8 +927,9 @@ return {N,LEN,TM,PS,WN,RAYS,fromPos,flocks,count,connected,flights,placements,ar
 // async; opt: {algo:'nn', sims (1: the network's intuition, no search), temp (choice temperature, every move: variety),
 // net (weights URL, relative to the page), cpuct, fpu, lot (04.12.2026: evaluate up to lot positions at a time, lib/mcts.js
 // gather with a virtual loss; absent or 1: one at a time, as before), gpu (05.12.2026: {sims, lot}, the level's batched
-// setting, played instead of sims when common/nn.js finds it faster on this device, sess.lotFaster; the answers then say
-// mode 'lots', else 'simple'; absent: no mode, as before); from the page: oppStuck (the
+// setting, played instead of sims when common/nn.js finds it faster on this device, sess.lotFaster, given the search's
+// own time per simulation measured here; decided once per worker, a game keeps its mode unless the graphics card is
+// lost on the way; the answers say mode 'lots', else 'simple'; absent: no mode, as before); from the page: oppStuck (the
 // opponent had to pass twice running), noProgress (our flocks no fewer than 5 of our moves ago)}. onnxruntime-web (onnxruntime-web@1.20.1, WASM,
 // one thread) and the weights are loaded on the first search of the worker.
 function VoloNN(E, A, base) {
@@ -1501,7 +1502,7 @@ function load(opt) {
     // common/nn.js of the site (20.11.2026): WebGPU when the browser has it and it is faster on a control input, else
     // WASM; any failure there: WASM one thread as below (and in the tests, NN_WASM).
     if (!self.NN_WASM) try { if (!self.NNSession) importScripts(new URL('common/nn.js?v=3', base).href);
-      ({ort: ortLib, sess} = await self.NNSession(bytes, [1, X.C, X.G, X.G], ['policy', 'value'])); return; } catch (e) { sess = null; }
+      ({ort: ortLib, sess} = await self.NNSession(bytes, [1, X.C, X.G, X.G], ['policy', 'value'], {lots: !!(opt.gpu || opt.lot > 1)})); return; } catch (e) { sess = null; }
     let dir = null;
     for (const d of CDN) { try { importScripts(d + 'ort.wasm.min.js'); dir = d; break; } catch (e) {} }
     if (!dir) throw new Error('onnxruntime-web unavailable');
@@ -1533,6 +1534,15 @@ const out = m => m.t === 'x' ? {t: 'x', keep: -1} : m.t === 'p' ? {t: 'p', at: m
 const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 + v) / (1 - v)); };
 // the most visited root move so far (index), for « Play now »
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
+// The search's own time per simulation, the network apart (ms): a dry run of 300 simulations from S, every leaf given
+// the root's outputs (the same tree work: moves, selection, backup), for sess.lotFaster.
+async function jsPerSim(S, opt) {
+  const r = await evalNet(S), lg = Float32Array.from(r.logits), n = 300, now = () => performance.now();
+  const s = new Search(game, S, null, null); s.begin({sims: n, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
+  const t = now(); while (!s.done()) { const leaf = s.step(); if (leaf) s.deliver({logits: lg, value: 0}); }
+  return (now() - t) / n;
+}
+let modeKey = null, modeLots = false;   // the batched setting's verdict, once per worker (and board size)
 // No clock stops the search (16.11.2026): it ends on its sims. tell (optional): given the most visited move so far every
 // 16 evaluations (with the visits behind it in __aiN, out of __aiT, for « Play now »: common/core.js).
 async function search(P, opt, tell) {
@@ -1542,8 +1552,11 @@ async function search(P, opt, tell) {
   await load(opt);
   // the level's two settings (opt.gpu): the batched one when this device computes it faster, else the plain one
   let mode;
-  if (opt.gpu) { const g = opt.gpu, Bg = g.lot | 0, sg = g.sims ?? opt.sims;
-    const fast = Bg > 1 && !!(sess.lotFaster && await sess.lotFaster(Bg, sg, opt.sims).catch(() => false));
+  if (opt.gpu) { const g = opt.gpu, Bg = g.lot | 0, sg = g.sims ?? opt.sims, key = Bg + '|' + sg + '|' + opt.sims;
+    if (modeKey !== key) { modeKey = key; modeLots = false;
+      if (Bg > 1 && sess.lotFaster && sess.gpuOk && sess.gpuOk())
+        try { modeLots = !!(await sess.lotFaster(Bg, sg, opt.sims, await jsPerSim(S, opt))); } catch (e) { modeLots = false; } }
+    const fast = modeLots && !!(sess.gpuOk && sess.gpuOk());   // a graphics card lost since: the plain setting
     mode = fast ? 'lots' : 'simple'; if (fast) opt = {...opt, sims: sg, lot: Bg}; }
   const B = opt.lot > 1 ? opt.lot | 0 : 1;
   const s = new Search(game, S, null, null); s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0, ...(B > 1 && {batch: B})});

@@ -10,19 +10,22 @@
 // any failure (no adapter, an error, a mismatch, a lost device later) leaves WASM, with nothing shown to the player.
 // Without WebGPU in the browser nothing changes from before: ort.wasm.min.js, one thread.
 //
-// Batches (04.12.2026, v2): sess.lot(x, n, B) evaluates n positions at once (x: Float32Array of at least B positions,
-// the first n filled; outputs as sess.run's, rows 0 to n-1 valid). sess.run is as before. When WebGPU's outputs matched
-// WASM's on the control input (even if slower on one position), that session is kept, and the first call for a B
+// Batches (04.12.2026, v2): NNSession(bytes, dims, outs, {lots: true}), for a page with a batched setting (only then:
+// without it, everything is as in v1, step by step). sess.lot(x, n, B) evaluates n positions at once (x: Float32Array
+// of at least B positions, the first n filled; outputs as sess.run's, rows 0 to n-1 valid). sess.run is as before. When
+// WebGPU's outputs matched WASM's on the control input (even if slower on one position), that session is kept (a few
+// MB of the graphics card's memory: the weights and the buffers of a batch), and the first call for a B
 // calibrates: a control batch of B positions, one WASM call (reference, ms per position), 3 WebGPU warm-up calls, the
 // outputs compared row by row, then the median of 5 WebGPU calls. Each call then goes to WebGPU when its B-row call is
 // at least 10 % faster than n positions on WASM (the tensor always padded to B rows: one shape), else to WASM on n rows;
 // both times follow the real calls. An error, a lost device or a call far too slow: WASM for that call and from then on.
-// Two settings for one level (05.12.2026, v3): await sess.lotFaster(B, simsLot, sims) says whether a level's batched
+// Two settings for one level (05.12.2026, v3): await sess.lotFaster(B, simsLot, sims, j) says whether a level's batched
 // setting (simsLot simulations, batches of B) should replace its plain one (sims, one position at a time): only when
-// the WebGPU session matched WASM on the control input and on a B-row batch (calibrated as above), and simsLot/B calls
-// of B rows on WebGPU take at least 10 % less than sims calls on the lane sess.run uses (network time only; the search's
-// own time grows with simsLot, which the level's numbers allow for). Without WebGPU, or after any failure: false, and
-// the level plays as before.
+// the WebGPU session matched WASM on the control input and on a B-row batch (calibrated as above), and the batched move
+// is expected at least 10 % shorter: simsLot·j + ⌈simsLot/B⌉ B-row calls on WebGPU against sims·j + sims calls on the
+// lane sess.run uses, j being the search's own time per simulation (ms, measured by the page; the network apart).
+// Without WebGPU, or after any failure: false, and the level plays as before. sess.gpuOk(): the WebGPU session is still
+// there (a device lost since: false).
 // Diagnostics: self.NN_TEST.lots[B], self.NN_STATS (calls, positions, ms per lane); self.NN_FORCE = 'wasm' (as without
 // WebGPU) or 'webgpu' (whenever its outputs match), for the benches only. onnxruntime-web is loaded once per worker.
 (function () {
@@ -62,7 +65,8 @@ function loadOrt() {
 }
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
 const stat = (k, n, ms) => { const S = self.NN_STATS = self.NN_STATS || {}, e = S[k] = S[k] || {calls: 0, pos: 0, ms: 0}; e.calls++; e.pos += n; e.ms += ms; };
-self.NNSession = async function (bytes, dims, outs) {
+self.NNSession = async function (bytes, dims, outs, o) {
+  const lots = !!(o && o.lots);
   const {ort, dir, gpu} = await loadOrt(), hc = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 1;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, hc - 1)) : 1;
   ort.env.wasm.wasmPaths = dir;
@@ -83,12 +87,12 @@ self.NNSession = async function (bytes, dims, outs) {
       // onnxruntime-web 1.20.1, WebGPU (measured 04.12.2026 on Volo's network, Chromium): the shapes of a worker's first
       // WebGPU call stay in its compiled programs; if that call is on one position, every later batch has wrong policies
       // from its second row on (in any session of the worker; right again in 1.23.2). A first call on two positions
-      // leaves every later call right, one position or a batch. Hence this call, made before any other.
-      await g.run({x: new ort.Tensor('float32', new Float32Array(2 * SZ), [2, ...rest])}, outs);
+      // leaves every later call right, one position or a batch. Hence this call, made before any other (batches only).
+      if (lots) await g.run({x: new ort.Tensor('float32', new Float32Array(2 * SZ), [2, ...rest])}, outs);
       if (same(ref, await g.run(feed(), outs), outs)) {
         const tc = await timed(cpu, feed, outs, 12), tg = await timed(g, feed, outs, 12);
         self.NN_TEST = {wasm: tc, webgpu: tg, lots: (self.NN_TEST && self.NN_TEST.lots) || {}};
-        G = g; g = null; tOne = tc;
+        if (lots || tg < .9 * tc || force === 'webgpu') { G = g; g = null; tOne = tc; }   // no batches: kept only if used, as in v1
         if (tg < .9 * tc || force === 'webgpu') { tOne = tg;
           // a lost GPU device (or any error) later: WASM from then on, and the call is made again there
           best = {ep: 'webgpu', run: f => lost ? cpu.run(f, outs) : G.run(f, outs).catch(() => { lost = true; best.ep = 'wasm'; return cpu.run(f, outs); })};
@@ -119,7 +123,7 @@ self.NNSession = async function (bytes, dims, outs) {
     })();
   }
   best.lot = async (x, n, B) => {
-    if (!G || lost || B < 2) return onCpu(x, n, B);
+    if (!lots || !G || lost || B < 2) return onCpu(x, n, B);
     const c = await (cal[B] = cal[B] || calibrate(B));
     if (c.tg === null || lost || !(force === 'webgpu' || c.tg < .9 * n * tw)) return onCpu(x, n, B);
     const t = now(); let timer = null;
@@ -130,12 +134,14 @@ self.NNSession = async function (bytes, dims, outs) {
     } catch (e) { lost = true; best.ep = 'wasm'; self.NN_EP = 'wasm'; return onCpu(x, n, B); }
     finally { clearTimeout(timer); }
   };
-  best.lotFaster = async (B, simsLot, sims) => {
-    if (!G || lost || !(B >= 2)) return false;
+  best.lotFaster = async (B, simsLot, sims, j) => {
+    if (!lots || !G || lost || !(B >= 2)) return false;
     const c = await (cal[B] = cal[B] || calibrate(B));
     if (c.tg === null || lost) return false;
-    return force === 'webgpu' || Math.ceil(simsLot / B) * c.tg < .9 * sims * tOne;
+    j = j > 0 ? j : 0;
+    return force === 'webgpu' || simsLot * j + Math.ceil(simsLot / B) * c.tg < .9 * sims * (j + tOne);
   };
+  best.gpuOk = () => !!G && !lost;
   return {ort, sess: best, ep: best.ep};
 };
 })();
