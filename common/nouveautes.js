@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-05', t: 'fonction', l: 'volo.html',
+    fr: 'Volo : à son plus haut niveau, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale ; la suggestion vient maintenant de ce niveau.',
+    en: 'Volo: at its top level, the computer answers much faster on devices that allow it, with the same strength; hints now come from this level.',
+    es: 'Volo: en su nivel más alto, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza; la sugerencia sale ahora de este nivel.' },
   { d: '2026-12-05', t: 'fonction',
     fr: 'À Diagonal Blocks, Slither, Ayu, Ponte del Diavolo et Volo, l’ordinateur ne rejoue plus la même partie : il varie ses débuts, parmi des coups aussi bons.',
     en: 'In Diagonal Blocks, Slither, Ayu, Ponte del Diavolo and Volo, the computer no longer replays the same game: it varies its openings, among equally good moves.',
