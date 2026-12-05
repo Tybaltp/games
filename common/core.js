@@ -414,6 +414,7 @@ function status(txt,cls,btns){barLast={txt:txt||'',cls:cls||'',btns:(btns||[]).f
     for(const b of btns){const e=document.createElement('button');e.type='button';e.title=b.label;if(b.primary)e.className='primary';if(b.id)e.id=b.id;e.onclick=b.on;
       // b.short: a shorter label, used only when the buttons don't fit in the bar
       if(b.short){const l=document.createElement('span'),k=document.createElement('span');l.className='bl';l.textContent=b.label;k.className='bs';k.textContent=b.short;e.append(l,k);}else e.textContent=b.label;
+      if(b.think){e.classList.add('thinkBtn');e.appendChild(thinkDots());if(aiBar)e.appendChild(thinkBar());}
       if(b.hover){e.onpointerenter=ev=>{if(ev.pointerType!=='touch')b.hover(true);};e.onpointerleave=()=>b.hover(false);}bx.appendChild(e);}}
   fitBtns();bandSync(true);}
 // Short labels when the full ones overflow the bar; if the buttons still overflow, they wrap onto a second row and the
@@ -1601,13 +1602,14 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   // being prepared), with the game's own commands · move complete: Reset + Confirm · suggestion shown: Play this move +
   // Dismiss · waiting states: the message only.
   const prep=GAME.preparing(),RST={label:t('reset'),on:GAME.cancel};
-  const undoB=canUndo()&&(!A||aiEnd())&&!busy&&undoOk(r)?{label:t('undo'),short:t('undoS'),on:doUndo}:null;
-  const hintB=canHint()&&!busy&&mine&&(!GAME.hintable||GAME.hintable(o))?{label:t('hint'),on:doHint}:null;
+  const hintPre=busy==='hint'&&!aiShow;   // a hint asked for, its sign not shown yet (AI_SHOW_MS): the bar as before the click
+  const undoB=canUndo()&&(!A||aiEnd())&&(!busy||hintPre)&&undoOk(r)?{label:t('undo'),short:t('undoS'),on:hintPre?()=>{hintOff();doUndo();}:doUndo}:null;
+  const hintB=canHint()&&(!busy||hintPre)&&mine&&(!GAME.hintable||GAME.hintable(o))?{label:t('hint'),on:hintPre?()=>{}:doHint}:null;
   const idle=[undoB,hintB];
   if(r.over){const q=GAME.quietWhy&&GAME.quietWhy(r.over.why)?'Q':'';   // the game's own reasons left out (GAME.quietWhy)
     status(r.over.w<0?t('draw'+q,{why:t(r.over.why)}):r.over.w===meS()&&!solo()&&role!=='file'?t('youWin'+q,{why:t(r.over.why)}):t('wins'+q,{n:nm(r.over.w),why:t(r.over.why)}),'win',navAt===null?[undoB]:null);}
-  else if(busy==='hint')status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[aiSlow?{label:t('hintNow'),primary:true,on:playNow}:null,{label:t('dismiss'),on:hintOff}]);
-  else if(role==='ai'&&busy)status(t(aiSlow?'aiSlow':'st_aiThinking'),'',aiSlow?[{label:t('playNow'),primary:true,on:playNow}]:null);
+  else if(busy==='hint'&&aiShow)status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[{label:t('dismiss'),on:hintOff},{label:t('hintNow'),on:playNow,think:true}]);   // the hint's button, where it was: a second press shows the best move so far
+  else if(role==='ai'&&busy==='ai')status(t(aiSlow?'aiSlow':'st_aiThinking'),'',aiSlow?[{label:t('playNow'),primary:true,on:playNow}]:null);
   else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t('st_aiFailed'),'',[undoB]);   // the computer could not play (aiStep)
   else if(!view.started&&(role==='host'||role==='guest'||role==='watch'))status('');   // before the game: the frame over the board says it all
   else if(role==='host'&&!view.names[1-mySeat])status(t(view.match?'m_waitOpp':'st_waitOpp'));
@@ -1649,6 +1651,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
     const h=document.createElement('div');h.className='who';h.innerHTML=`<span class="dot c${p}"></span>`;const sn=srvT()&&!view.anOnly&&view.srv&&view.srv.sieges&&view.srv.sieges[p]&&view.srv.sieges[p].nom,nmx=document.createElement(sn?'a':'span');nmx.textContent=nm(p);h.appendChild(nmx);
     if(sn){nmx.className='nmLink';nmx.href='joueur.html#'+encodeURIComponent(sn);nmx.title=sn;if(COQKIND==='match'||srvT()&&view.started&&!r.over){nmx.target='_blank';nmx.rel='noopener';}}   // an account: its player page (a game on: in a new tab)
     if(V.st==='on'&&p!==seatN()){const vi=document.createElement('span');vi.className='vmic';vi.textContent='🎙';vi.title=t('vOn',{n:nm(p)});h.appendChild(vi);}
+    if(role==='ai'&&busy==='ai'&&aiShow&&p!==mySeat){el.classList.add('thinking');h.appendChild(thinkDots());if(aiBar)el.appendChild(thinkBar());}   // the computer is thinking
     if(role==='test'||role==='file')nameEdit(nmx,p);
     const ck=document.createElement('div');ck.className='clock';ck.id='clock'+p;if(!view.tc)ck.hidden=true;else if(view.tc.inc)ck.dataset.inc=t('tc_inc',{s:view.tc.inc/1e3});
     el.append(h,ck);if(GAME.playerCard)GAME.playerCard(el,p,d);host.appendChild(el);}
@@ -1911,6 +1914,20 @@ const AI_SLOW_MS=10000;
 let worker=null,pool=[],reqId=0,cbs={},prog={},busy='',aiInfo=null,hintMv=null,aiLast=null;   // aiLast: the computer's last search (draw offers)
 let aiErr=-1;   // the computer could not play at this move (two searches without a move): a message, the game left usable
 let aiSlow=false,slowT=0,aiNow=null;   // the search in flight has passed AI_SLOW_MS · its timer · what « Play now » does
+// The sign that the computer is thinking (decision of Thibault, 05.12.2026): past AI_SHOW_MS of a search (nothing before:
+// no blinking at the small levels), three dots in the computer's card, and for a level that counts in simulations
+// (nn, mcts: more than one) a thin bar, the simulations done out of those aimed at (the worker's reports: n out of t,
+// else the level's sims). A search in several stretches (Slither, Ponte: two half-moves) fills the bar once per stretch.
+// A hint: the same on its button, which then shows the best move found so far (playNow); Dismiss drops the search.
+const AI_SHOW_MS=500;
+let aiShow=false,showT=0,aiBar=null;   // the sign is shown · its timer · {n,t} when the search in flight counts simulations
+const thinkPct=()=>aiBar&&aiBar.t>0?Math.max(0,Math.min(100,100*aiBar.n/aiBar.t)):0;
+function thinkOff(){clearTimeout(showT);aiShow=false;aiBar=null;}
+function thinkDots(){const d=document.createElement('span');d.className='thinkDots';d.setAttribute('role','img');d.setAttribute('aria-label',t('st_aiThinking'));d.append(document.createElement('i'),document.createElement('i'),document.createElement('i'));return d;}
+function thinkBar(){const b=document.createElement('span'),i=document.createElement('i');b.className='thinkBar';b.dataset.p=i.style.width=thinkPct()+'%';b.appendChild(i);return b;}
+// a report of the search: the bars follow, without a new render (a bar that goes back, a new stretch: at once, no slide)
+function thinkTell(p){if(!aiBar||!p||typeof p.n!=='number'||!(p.n>=0))return;aiBar.n=p.n;if(typeof p.t==='number'&&p.t>0)aiBar.t=p.t;if(!aiShow)return;
+  const w=thinkPct();for(const b of document.querySelectorAll('.thinkBar')){const i=b.firstChild,back=w<parseFloat(b.dataset.p||'0');if(back){i.style.transition='none';i.style.width=w+'%';void i.offsetWidth;i.style.transition='';}else i.style.width=w+'%';b.dataset.p=w+'%';}}
 // GAME.wasm {id, v}: the game has a precompiled engine, wasm/<id>.wasm with its glue wasm/<id>.js (version v, for the
 // cache). The worker loads it first (synchronously, as Arimaa loads Sharp), with common/wasm.js; the game's aiSrc then
 // searches with self.WASM.search(pos,opt) when it is there and gives a move, else with its own JS engine. Any failure
@@ -1931,7 +1948,7 @@ self.onmessage=e=>{const m=e.data;__aiId=m.id;self.__aiRoot=null;const r=aiSearc
   // a worker that fails (its script, a file missing, memory): the workers are dropped, the searches waiting answer null
   w.onerror=()=>{const c=cbs;killAI();for(const k in c)try{c[k](null);}catch(x){console.error(x);}};return w;}
 function killAI(){if(worker)worker.terminate();worker=null;for(const w of pool)w.terminate();pool=[];cbs={};prog={};}
-function stopAI(){killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;busy='';}
+function stopAI(){killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();busy='';}
 // Several cores (a level's opt.par: a number of workers, or 'auto' for the cores the browser reports less one, at most 8):
 // root parallelism for mcts. Each worker searches the whole budget with its own random numbers (opt.rootOut: common/ai.js
 // leaves its root visits in __aiRoot); the visits are added up by move, the most visited is played (drawn by
@@ -1952,16 +1969,17 @@ function askPar(msg,k,cb,tell){while(pool.length<k)pool.push(makeWorker());const
   for(let i=0;i<k;i++){const id=++reqId;cbs[id]=r=>{R[i]=r;if(--left===0)done();};
     if(tell)prog[id]=p=>{P[i]=p;let b=null;for(const x of P)if(x&&(!b||(x.n||0)>(b.n||0)))b=x;tell(b);};pool[i].postMessage({st:msg.st,opt:o,id});}}
 function ask(st,opt,cb0){const xo=GAME.aiOpt?GAME.aiOpt(view):{};opt={...opt,...xo};const msg={st:GAME.aiPos(st),opt};
-  let best=null,over=false;const cb=(r,f)=>{if(over)return;over=true;clearTimeout(slowT);aiSlow=false;aiNow=null;cb0(r,f);};
+  let best=null,over=false;const cb=(r,f)=>{if(over)return;over=true;clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();cb0(r,f);};
   const num=x=>typeof x==='number'&&x>=0?Math.round(x):undefined,sur=num(opt.sims)!==undefined?num(opt.sims):opt.algo==='mcts'?2000:undefined;
   clearTimeout(slowT);aiSlow=false;slowT=setTimeout(()=>{if(over||!aiNow)return;aiSlow=true;if(view)renderGame();},AI_SLOW_MS);
+  thinkOff();aiBar=(opt.algo==='nn'||opt.algo==='mcts')&&sur>1?{n:0,t:sur}:null;showT=setTimeout(()=>{if(over)return;aiShow=true;if(view)renderGame();},AI_SHOW_MS);
   // « Play now »: the search is dropped; its best move so far, or the first level's answer
-  aiNow=()=>{if(over)return;killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;
+  aiNow=()=>{if(over)return;killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();
     if(best){const n=num(best.n);cb(best,n!==undefined?{n,sur:num(best.t)!==undefined?num(best.t):sur}:{d:num(best.depth),ds:num(opt.depth)});return;}
     const lo=GAME.levels&&Object.values(GAME.levels).find(o=>!o.random&&!o.mix);if(view)renderGame();   // lo: the lowest level that only searches (not the random one, nor those mixed with random moves)
     try{worker=makeWorker();const id=++reqId;cbs[id]=r=>cb(r,{bas:true,n:0,sur});worker.postMessage({st:msg.st,opt:{...lo,...xo},id});}catch(e){worker=null;cb(null);}};
-  const k=parN(opt);if(k>1&&typeof Worker!=='undefined'){try{askPar(msg,k,cb,p=>{best=p;});return;}catch(e){for(const w of pool)w.terminate();pool=[];}}
-  try{if(!worker)worker=makeWorker();msg.id=++reqId;cbs[msg.id]=cb;prog[msg.id]=p=>{best=p;};worker.postMessage(msg);}
+  const k=parN(opt);if(k>1&&typeof Worker!=='undefined'){try{askPar(msg,k,cb,p=>{best=p;thinkTell(p);});return;}catch(e){for(const w of pool)w.terminate();pool=[];}}
+  try{if(!worker)worker=makeWorker();msg.id=++reqId;cbs[msg.id]=cb;prog[msg.id]=p=>{best=p;thinkTell(p);};worker.postMessage(msg);}
   catch(e){worker=null;aiNow=null;setTimeout(()=>{let r=null;try{r=GAME.aiSearch(st,opt);}catch(x){console.error(x);}cb(r);},30);}}   // no worker (some file:// setups): search on the page
 function playNow(){if(aiNow)aiNow();}
 const AK=()=>K('ai-'+SGID);   // this tab's game against the computer, kept across a reload (one save per game)
