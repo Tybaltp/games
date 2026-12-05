@@ -525,7 +525,7 @@ function play(S, m) {
 // ----- unités et distances (tableaux de travail partagés : un seul fil par processus) -----
 const LAB = new Int16Array(MAXNN), Q = new Int16Array(MAXNN), D = new Int16Array(MAXNN), CMP = new Int8Array(MAXNN);
 const VM = new Int32Array(MAXNN), UM = new Int32Array(MAXNN), TM = new Int32Array(MAXNN);
-let vm = 0, um = 0, tm = 0;
+let vm = 0, um = 0, tm = 0;   // marks: reset before they pass 2^31 (Int32Array; 05.12.2026, hand change)
 const CELLS = new Int16Array(MAXNN), TS = new Int16Array(MAXNN), U2 = new Int16Array(MAXNN);
 // les unités de la couleur c : LAB[i] = numéro d'unité (-1 ailleurs) ; US[k] début dans UC, UL[k] taille
 const UC = new Int16Array(MAXNN), US = new Int16Array(MAXNN), UL = new Int16Array(MAXNN);
@@ -543,7 +543,7 @@ function label(g, b, c) {
 // distance de l'unité (cellules cells[0..nc), marquées UM[] === um) à l'unité amie la plus proche : nombre de points
 // vides du plus court chemin, comme dist de la page ; Infinity s'il n'y en a pas. Arrêt dès limit atteint (rend limit).
 function dist(g, b, c, cells, nc, limit) {
-  const NB = g.NB; vm++; let qh = 0, qt = 0;
+  const NB = g.NB; if (++vm > 2e9) { VM.fill(0); vm = 1; } let qh = 0, qt = 0;
   for (let k = 0; k < nc; k++) { const i = cells[k];
     for (let d = 0; d < 4; d++) { const j = NB[i * 4 + d]; if (j >= 0 && b[j] === -1 && VM[j] !== vm) { VM[j] = vm; D[j] = 1; Q[qt++] = j; } } }
   while (qh < qt) {
@@ -564,21 +564,21 @@ function gen(S, out) {
   const nu = label(g, b, c);
   for (let u = 0; u < nu; u++) {
     const s0 = US[u], L = UL[u];
-    um++; for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
+    if (++um > 2e9) { UM.fill(0); um = 1; } for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
     const d0 = dist(g, b, c, UC.subarray(s0, s0 + L), L, Infinity);
     if (L === 1) {
       const f = UC[s0];
       for (let d = 0; d < 4; d++) { const t = NB[f * 4 + d]; if (t < 0 || b[t] !== -1) continue;
         b[f] = -1; b[t] = c; let ok = false;
         for (let e = 0; e < 4; e++) { const j = NB[t * 4 + e]; if (j >= 0 && b[j] === c) { ok = true; break; } }   // rejoint une autre unité
-        if (!ok) { um++; UM[t] = um; CELLS[0] = t; ok = dist(g, b, c, CELLS, 1, d0) < d0; }
+        if (!ok) { if (++um > 2e9) { UM.fill(0); um = 1; } UM[t] = um; CELLS[0] = t; ok = dist(g, b, c, CELLS, 1, d0) < d0; }
         b[t] = -1; b[f] = c;
         if (ok) out.push(f * NN + t);
       }
       continue;
     }
     // un groupe : les points vides voisins
-    tm++; let nt = 0;
+    if (++tm > 2e9) { TM.fill(0); tm = 1; } let nt = 0;
     for (let k = 0; k < L; k++) { const i = UC[s0 + k];
       for (let d = 0; d < 4; d++) { const j = NB[i * 4 + d]; if (j >= 0 && b[j] === -1 && TM[j] !== tm) { TM[j] = tm; TS[nt++] = j; } } }
     for (let k = 0; k < L; k++) {
@@ -598,7 +598,7 @@ function gen(S, out) {
           if (LAB[j] === u) seen |= 1 << CMP[j]; else other = true; }
         if (seen !== need) continue;              // le groupe ne resterait pas d'un seul tenant (ou t ne le touche pas)
         if (other) { out.push(f * NN + t); continue; }   // rejoint une autre unité
-        b[f] = -1; b[t] = c; um++; let m = 0;
+        b[f] = -1; b[t] = c; if (++um > 2e9) { UM.fill(0); um = 1; } let m = 0;
         for (let q = 0; q < L; q++) { const r = UC[s0 + q]; if (r !== f) { UM[r] = um; U2[m++] = r; } }
         UM[t] = um; U2[m++] = t;
         const ok = dist(g, b, c, U2, m, d0) < d0;
@@ -616,7 +616,7 @@ function gen(S, out) {
 function units(S, c) {
   const g = geo(S.n), nu = label(g, S.b, c), size = new Int16Array(nu), dd = new Float32Array(nu);
   for (let u = 0; u < nu; u++) { const s0 = US[u], L = UL[u]; size[u] = L;
-    um++; for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
+    if (++um > 2e9) { UM.fill(0); um = 1; } for (let k = 0; k < L; k++) UM[UC[s0 + k]] = um;
     dd[u] = dist(g, S.b, c, UC.subarray(s0, s0 + L), L, Infinity); }
   return {nu, lab: LAB.slice(0, g.NN), size, dist: dd};
 }
