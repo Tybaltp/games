@@ -173,7 +173,7 @@ html:root{--accRight:0px}
 </div>
 <script src="common/ice.js?v=1"></script>
 <script src="common/entete.js?v=10"></script>
-<script src="common/core.js?v=141"></script>
+<script src="common/core.js?v=142"></script>
 <script src="common/codes.js?v=14"></script>
 <script src="common/salle.js?v=17"></script>
 <script src="common/ai.js?v=6"></script>
@@ -926,7 +926,9 @@ return {N,LEN,TM,PS,WN,RAYS,fromPos,flocks,count,connected,flights,placements,ar
 // The neural network computer (AlphaZero-style PUCT): VoloNN(VoloEngine(), VoloAI(...), page URL).search(pos, opt) is
 // async; opt: {algo:'nn', sims (1: the network's intuition, no search), temp (choice temperature, every move: variety),
 // net (weights URL, relative to the page), cpuct, fpu, lot (04.12.2026: evaluate up to lot positions at a time, lib/mcts.js
-// gather with a virtual loss; absent or 1: one at a time, as before); from the page: oppStuck (the
+// gather with a virtual loss; absent or 1: one at a time, as before), gpu (05.12.2026: {sims, lot}, the level's batched
+// setting, played instead of sims when common/nn.js finds it faster on this device, sess.lotFaster; the answers then say
+// mode 'lots', else 'simple'; absent: no mode, as before); from the page: oppStuck (the
 // opponent had to pass twice running), noProgress (our flocks no fewer than 5 of our moves ago)}. onnxruntime-web (onnxruntime-web@1.20.1, WASM,
 // one thread) and the weights are loaded on the first search of the worker.
 function VoloNN(E, A, base) {
@@ -1498,7 +1500,7 @@ function load(opt) {
     const bytes = new Uint8Array(await r.arrayBuffer());
     // common/nn.js of the site (20.11.2026): WebGPU when the browser has it and it is faster on a control input, else
     // WASM; any failure there: WASM one thread as below (and in the tests, NN_WASM).
-    if (!self.NN_WASM) try { if (!self.NNSession) importScripts(new URL('common/nn.js?v=2', base).href);
+    if (!self.NN_WASM) try { if (!self.NNSession) importScripts(new URL('common/nn.js?v=3', base).href);
       ({ort: ortLib, sess} = await self.NNSession(bytes, [1, X.C, X.G, X.G], ['policy', 'value'])); return; } catch (e) { sess = null; }
     let dir = null;
     for (const d of CDN) { try { importScripts(d + 'ort.wasm.min.js'); dir = d; break; } catch (e) {} }
@@ -1532,20 +1534,25 @@ const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 
 // the most visited root move so far (index), for « Play now »
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
 // No clock stops the search (16.11.2026): it ends on its sims. tell (optional): given the most visited move so far every
-// 16 evaluations.
+// 16 evaluations (with the visits behind it in __aiN, out of __aiT, for « Play now »: common/core.js).
 async function search(P, opt, tell) {
   const S = A.fromPos(P); if (S[A.WN] >= 0) return null;
   const L = A.gen(S); if (!L.length) return null;
   if (L.length === 1) return {move: out(L[0]), score: 0, depth: 0, forced: true, policy: false, nodes: 0};
   await load(opt);
+  // the level's two settings (opt.gpu): the batched one when this device computes it faster, else the plain one
+  let mode;
+  if (opt.gpu) { const g = opt.gpu, Bg = g.lot | 0, sg = g.sims ?? opt.sims;
+    const fast = Bg > 1 && !!(sess.lotFaster && await sess.lotFaster(Bg, sg, opt.sims).catch(() => false));
+    mode = fast ? 'lots' : 'simple'; if (fast) opt = {...opt, sims: sg, lot: Bg}; }
   const B = opt.lot > 1 ? opt.lot | 0 : 1;
   const s = new Search(game, S, null, null); s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0, ...(B > 1 && {batch: B})});
   let k = 0;
   if (B > 1) { let kt = 16;   // by batches: the same number of root visits; tell after every 16 evaluations or more
     while (!s.done()) { const L = s.gather(); if (L.length) s.deliverMany(await evalLot(L, B));
-      if (tell && (k += L.length) >= kt && s.root.N) { kt = k + 16; globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0}); } } }
+      if (tell && (k += L.length) >= kt && s.root.N) { kt = k + 16; globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0, mode}); } } }
   else while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf.S));
-    if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0}); } } }
+    if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0, mode}); } } }
   const a = s.pick(opt.temp || 0); let d = 0, n = s.root;
   while (n && n.N) { let b = 0; for (let k = 1; k < n.N.length; k++) if (n.N[k] > n.N[b]) b = k; if (!n.N[b]) break; d++; n = n.ch[b]; }
   // a blocked game (opt from the page, GAME.aiOpt): the opponent had to pass twice running and our flocks have not got
@@ -1554,7 +1561,7 @@ async function search(P, opt, tell) {
   // The network overrates such positions (a group shut in for good), and a player with flights may not pass: without
   // this, a blocked game could go on for ever.
   const sc = opt.oppStuck && opt.noProgress ? Math.min(0, logit(s.value())) : logit(s.value());
-  return {move: out(s.root.moves[a]), score: sc, depth: d, forced: false, policy: false, nodes: s.sims};
+  return {move: out(s.root.moves[a]), score: sc, depth: d, forced: false, policy: false, nodes: s.sims, mode};
 }
 return {search, load, X, Search};
 }
@@ -1593,6 +1600,12 @@ const SV9={n:4,widen:[1,2,3],budget:16000,ms:800};
 const SV10={n:5,widen:[1,2],budget:30000,ms:1000};
 const SV11={n:5,widen:[1,2,3],budget:30000,ms:2000};
 const SV12={n:5,widen:[1,2,3],budget:30000,ms:5000};
+// Two settings for one level (Thibault, 04.12.2026: the same strength, sooner, where the device allows it): gpu {sims,
+// lot}, a batched search (lot positions per network call, more simulations to make up for it) played instead of sims
+// when the device computes it faster (a graphics card through WebGPU: common/nn.js, sess.lotFaster); else, and on every
+// device without one, the level plays as before. Only past 2 s a move (median, the reference Mac, the plain setting).
+// The pair is measured against the plain setting at equal visits (outils/aitools/res/lots/resultats-volo.md).
+const GPU12={sims:4500,lot:32};   // provisional (05.12.2026): 4500 lot 32 against 3000, match under way
 const LEVELS={
   l0:{random:true},
   l1:{algo:'nn',sims:1,temp:1.5,net:NN_NET},
@@ -1606,7 +1619,7 @@ const LEVELS={
   l9:{algo:'nn',sims:130,net:NN_NET,solve:SV9},
   l10:{algo:'nn',sims:300,net:NN_NET,solve:SV10},
   l11:{algo:'nn',sims:700,net:NN_NET,solve:SV11},
-  l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12}};
+  l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12,gpu:GPU12}};
 const HINT={algo:'nn',sims:2000,net:NN_NET};   // the simulations of 5 s at most on the reference Mac
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
@@ -1706,7 +1719,7 @@ const GAME={howto:{n:3,scene:voHowto,titled:true},id:'volo',seatCol:s=>s?'mq_2':
     '\nconst vNN=k=>VNS[k]||(VNS[k]=VoloNN(vEng(k),VoloAI(vEng(k)),'+JSON.stringify(location.href)+')),NN_FALLBACK='+JSON.stringify(MCTS3)+';'+
     '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
     'const k=vRad(m.st),sv=m.opt.solve&&vAI(k).solve(m.st,m.opt.solve);if(sv&&sv.win){self.postMessage({id:m.id,r:{move:sv.move,score:1000,depth:sv.n,forced:false,policy:false}});return;}'+
-    'vNN(k).search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>vAI(k).search(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy}}));});}});',
+    'vNN(k).search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>vAI(k).search(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy,mode:r.mode}}));});}});',
   aiOpt:voProgress,
   aiPos:st=>Array.from(st),aiSearch:(st,opt)=>{const e=engOfPos(st);pageAI=pageAI||{};return (pageAI[e.RAD]=pageAI[e.RAD]||VoloAI(e)).search(Array.from(st),opt.algo==='nn'?{...MCTS3,solve:opt.solve}:opt);},   // no worker: no network either (the solver still)
   evalInfo:voEvalInfo,

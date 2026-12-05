@@ -1924,8 +1924,8 @@ if(x.status===200&&x.response)self.WASM=WasmMoteur(x.response,Glue[${JSON.string
 `;}
 function makeWorker(){const src=wasmSrc()+GAME.aiSrc()+`
 let __aiId=0;self.aiBest=(r,id)=>{if(r&&r.move!=null){const n=r.n!==undefined?r.n:self.__aiN,t=r.t!==undefined?r.t:self.__aiT;self.__aiN=self.__aiT=undefined;
-  self.postMessage({id:id===undefined?__aiId:id,p:{move:r.move,score:r.score,depth:r.depth,n:typeof n==='number'?n:undefined,t:typeof t==='number'?t:undefined}});}};
-self.onmessage=e=>{const m=e.data;__aiId=m.id;self.__aiRoot=null;const r=aiSearch(m.st,m.opt);self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy,root:self.__aiRoot||undefined}});};`;
+  self.postMessage({id:id===undefined?__aiId:id,p:{move:r.move,score:r.score,depth:r.depth,n:typeof n==='number'?n:undefined,t:typeof t==='number'?t:undefined,mode:typeof r.mode==='string'?r.mode:undefined}});}};
+self.onmessage=e=>{const m=e.data;__aiId=m.id;self.__aiRoot=null;const r=aiSearch(m.st,m.opt);self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy,mode:typeof r.mode==='string'?r.mode:undefined,root:self.__aiRoot||undefined}});};`;
   const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
   w.onmessage=e=>{const d=e.data;if(d.p){if(prog[d.id])prog[d.id](d.p);return;}const cb=cbs[d.id];delete cbs[d.id];delete prog[d.id];if(cb)cb(d.r);};
   // a worker that fails (its script, a file missing, memory): the workers are dropped, the searches waiting answer null
@@ -1977,16 +1977,19 @@ function startAI(seat,rules){stopAI();navAt=null;role='ai';mySeat=seat;C.stop=tr
 // view.ordi.forces (04.12.2026): the computer's moves the player forced with « Play now », [{i (the move's index in
 // view.moves), n, sur, d, ds, bas}] (see ask); a forced move taken back is dropped (doUndo). A game begun before this has
 // no list: nothing is said to the server, which keeps « unknown ».
+// view.ordi.mode (05.12.2026): a level with two settings (a batched one for a fast graphics card, LEVELS gpu) says which
+// played: the mode its searches answered ('lots' or 'simple'), 'mixte' when the game saw both; sent in reglage.mode.
 function ocNew(){let k='';try{k=crypto.randomUUID();}catch(e){k='';}   // (randomUUID: no draw from the generator the computer's moves use)
   return {cle:k,niv:level,t0:Date.now(),repris:0,indices:0,forces:[],envoye:false};}
 function ocForce(i,f){const o=view&&role==='ai'&&view.ordi;if(!o||o.envoye||!f||!Array.isArray(o.forces))return;
   const x={i};for(const k of ['n','sur','d','ds'])if(typeof f[k]==='number')x[k]=f[k];if(f.bas)x.bas=true;o.forces=o.forces.filter(y=>y.i<i).concat([x]);}
+function ocMode(m){const o=view&&role==='ai'&&view.ordi;if(!o||o.envoye||typeof m!=='string')return;o.mode=o.mode===undefined||o.mode===m?m:'mixte';}
 function ocAdd(k){const o=view&&role==='ai'&&view.ordi;if(o&&!o.envoye)o[k]++;}
 function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;
   if(!o.cle||o.mix||o.niv!==level||!GAME.levels||!GAME.levels[level]||regV()===undefined)return;
   try{const res=view.result,me=meS(),lv=GAME.levels[level];
     srvPost('/ordi/partie',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),
-      reglage:JSON.parse(JSON.stringify(lv)),siege:me,coups:view.moves.slice(),abandon:!!res&&res.reason==='resign'&&res.winner!==me,
+      reglage:{...JSON.parse(JSON.stringify(lv)),...(typeof o.mode==='string'&&{mode:o.mode})},siege:me,coups:view.moves.slice(),abandon:!!res&&res.reason==='resign'&&res.winner!==me,
       nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,
       forces:Array.isArray(o.forces)?o.forces.filter(x=>x.i<view.moves.length):undefined,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).catch(()=>{});}catch(e){}}
 // Free play ('test'): one person plays both sides on this device, with take-back and hints, no clock; the seat follows
@@ -2061,7 +2064,7 @@ function aiPlay(code){if(view.result)return;view.draw=null;view.moves=view.moves
 function aiStep(again){if(role!=='ai'||busy||ana()||HT.hold)return;const r=replay(view,view.moves,view.result);if(r.over||r.st.turn===mySeat)return;
   const n=view.moves.length,t0=Date.now();busy='ai';aiErr=-1;renderGame();
   ask(aiView(r.st),GAME.levels[level],(res,forced)=>{const wait=Math.max(0,400-(Date.now()-t0));setTimeout(()=>{if(role!=='ai'||view.moves.length!==n||busy!=='ai')return;busy='';
-    if(!res||!res.move){if(!again){killAI();aiStep(true);return;}aiErr=n;renderGame();return;}ocForce(n,forced);aiInfo=GAME.evalInfo(res,r.st);aiLast=res;view.draw=null;view.moves=view.moves.concat([GAME.enc(res.move)]);renderGame();aiStep();},wait);});}
+    if(!res||!res.move){if(!again){killAI();aiStep(true);return;}aiErr=n;renderGame();return;}ocForce(n,forced);ocMode(res.mode);aiInfo=GAME.evalInfo(res,r.st);aiLast=res;view.draw=null;view.moves=view.moves.concat([GAME.enc(res.move)]);renderGame();aiStep();},wait);});}
 // Undo last move: free play takes back one move; against the computer, back to my last turn before my last move
 // Against the computer, the game over (its analysis, shown at the game's last position): Undo still offered; it leaves the
 // analysis (its variations dropped) and takes back as during the game, or cancels a resignation alone; the game goes on.

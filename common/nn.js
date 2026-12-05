@@ -17,6 +17,12 @@
 // outputs compared row by row, then the median of 5 WebGPU calls. Each call then goes to WebGPU when its B-row call is
 // at least 10 % faster than n positions on WASM (the tensor always padded to B rows: one shape), else to WASM on n rows;
 // both times follow the real calls. An error, a lost device or a call far too slow: WASM for that call and from then on.
+// Two settings for one level (05.12.2026, v3): await sess.lotFaster(B, simsLot, sims) says whether a level's batched
+// setting (simsLot simulations, batches of B) should replace its plain one (sims, one position at a time): only when
+// the WebGPU session matched WASM on the control input and on a B-row batch (calibrated as above), and simsLot/B calls
+// of B rows on WebGPU take at least 10 % less than sims calls on the lane sess.run uses (network time only; the search's
+// own time grows with simsLot, which the level's numbers allow for). Without WebGPU, or after any failure: false, and
+// the level plays as before.
 // Diagnostics: self.NN_TEST.lots[B], self.NN_STATS (calls, positions, ms per lane); self.NN_FORCE = 'wasm' (as without
 // WebGPU) or 'webgpu' (whenever its outputs match), for the benches only. onnxruntime-web is loaded once per worker.
 (function () {
@@ -65,6 +71,7 @@ self.NNSession = async function (bytes, dims, outs) {
   const wrap = (s, ep) => ({ep, run: f => s.run(f, outs)});
   let best = wrap(cpu, 'wasm' + (ort.env.wasm.numThreads > 1 ? '-' + ort.env.wasm.numThreads : ''));
   let G = null, lost = false;   // the WebGPU session, kept when its outputs matched WASM's on the control input
+  let tOne = 0;   // ms per call of one position on the lane sess.run uses (measured with WebGPU's test only)
   const rest = dims.slice(1), SZ = rest.reduce((a, b) => a * b, 1);
   const force = self.NN_FORCE;
   if (gpu) {
@@ -81,8 +88,8 @@ self.NNSession = async function (bytes, dims, outs) {
       if (same(ref, await g.run(feed(), outs), outs)) {
         const tc = await timed(cpu, feed, outs, 12), tg = await timed(g, feed, outs, 12);
         self.NN_TEST = {wasm: tc, webgpu: tg, lots: (self.NN_TEST && self.NN_TEST.lots) || {}};
-        G = g; g = null;
-        if (tg < .9 * tc || force === 'webgpu') {
+        G = g; g = null; tOne = tc;
+        if (tg < .9 * tc || force === 'webgpu') { tOne = tg;
           // a lost GPU device (or any error) later: WASM from then on, and the call is made again there
           best = {ep: 'webgpu', run: f => lost ? cpu.run(f, outs) : G.run(f, outs).catch(() => { lost = true; best.ep = 'wasm'; return cpu.run(f, outs); })};
         }
@@ -122,6 +129,12 @@ self.NNSession = async function (bytes, dims, outs) {
       const ms = now() - t; c.tg = .8 * c.tg + .2 * ms; stat('webgpu', n, ms); return o;
     } catch (e) { lost = true; best.ep = 'wasm'; self.NN_EP = 'wasm'; return onCpu(x, n, B); }
     finally { clearTimeout(timer); }
+  };
+  best.lotFaster = async (B, simsLot, sims) => {
+    if (!G || lost || !(B >= 2)) return false;
+    const c = await (cal[B] = cal[B] || calibrate(B));
+    if (c.tg === null || lost) return false;
+    return force === 'webgpu' || Math.ceil(simsLot / B) * c.tg < .9 * sims * tOne;
   };
   return {ort, sess: best, ep: best.ep};
 };
