@@ -623,9 +623,9 @@ function badSquareAt(b, n, i, c) {
 function valid(b, n, c, p, f, t) { return okAround(b, n, p, c) && (f < 0 || (okAround(b, n, f, c) && okAround(b, n, t, c))); }
 
 // ----- liaison des bords -----
-const Q = new Int16Array(MAXNN), SEEN = new Int32Array(MAXNN); let sm = 0;
+const Q = new Int16Array(MAXNN), SEEN = new Int32Array(MAXNN); let sm = 0;   // reset before it passes 2^31 (05.12.2026, hand change)
 function connected(n, b, c) {
-  sm++; let qh = 0, qt = 0;
+  if (++sm > 2e9) { SEEN.fill(0); sm = 1; } let qh = 0, qt = 0;
   for (let k = 0; k < n; k++) { const i = c === 0 ? k : k * n; if (b[i] === c) { SEEN[i] = sm; Q[qt++] = i; } }
   const NB = geo(n).NB;
   while (qh < qt) { const i = Q[qh++], x = i % n, y = (i - x) / n; if (c === 0 ? y === n - 1 : x === n - 1) return true;
@@ -1028,13 +1028,30 @@ async function evalNet(leaf) {
 const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 + v) / (1 - v)); };
 // the most visited root move so far (index), for « Play now »
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
+// Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
+// (opt.ply, given by search), the move is drawn, in proportion to its visits, among the root moves the search finds
+// nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
+// move); threshold of 50 % (Thibault, 05.12.2026): when the most visited is valued ≥ 0, a move valued < 0 is never drawn; with no
+// visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
+// with temp, or without opt.vary (hints, « Play now »): then pick, as before. The drawing uses Math.random.
+function varyPick(s, opt) {
+  const v = opt.vary, r = s.root, b = s.pick(opt.temp || 0);
+  if (!v || opt.temp > 0 || !(opt.ply < v.plies) || !r.N || (r.ch[b] && r.ch[b].term !== null)) return b;
+  const vis = r.N[b] > 0, w = vis ? r.N : r.P, C = [];
+  const qb = vis ? r.W[b] / r.N[b] : 0;
+  for (let a = 0; a < w.length; a++) { if (w[a] < v.share * w[b]) continue;
+    const q = vis ? r.W[a] / r.N[a] : 0; if (!vis || (q >= qb - v.dq && (qb < 0 || q >= 0))) C.push(a); }
+  let t = 0; for (const a of C) t += w[a]; let u = Math.random() * t;
+  for (const a of C) { u -= w[a]; if (u < 0) return a; }
+  return b;
+}
 // one half-move from the search s's root, until its sims: no clock stops it (16.11.2026). tell (optional): given the most
 // visited move so far, every 16 evaluations.
 async function run(s, opt, tell) {
   s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
   let k = 0;
   while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)]); } } }
-  return s.root.moves[s.pick(opt.temp || 0)];
+  return s.root.moves[varyPick(s, opt)];
 }
 // the step to go with the placement m while the placement is still being searched (« Play now », 04.12.2026; hand change
 // in the page, not in build.js): the most visited in m's subtree, else the one the network prefers, else a legal one
@@ -1065,7 +1082,7 @@ async function search(P, opt, tell) {
   const S = state(P), L = []; F.gen(S, L); if (!L.length) return null;
   if (L.length === 1 && L[0] === F.PASS) return {move: 'pass', score: 0, depth: 0, forced: true, nn: true};
   await load(opt);
-  const r = await searchS(S, opt, tell && ((m1, m2) => tell({move: turnCode(S.n, m1, m2), score: 0, depth: 0})));
+  const r = await searchS(S, {...opt, ply: P.ply}, tell && ((m1, m2) => tell({move: turnCode(S.n, m1, m2), score: 0, depth: 0})));
   return {move: turnCode(S.n, r.m1, r.m2), score: logit(r.value), depth: Math.ceil(r.depth / 2), forced: false, nn: true, nodes: r.nodes};
 }
 return {search, searchS, state, turnCode, load, X, F, Search};
@@ -1082,6 +1099,9 @@ return {search, searchS, state, turnCode, load, X, F, Search};
 // better with its evaluation (depth 3 and 4 against 2: 8 and 4 wins out of 16).
 const NN_NET='slither-net.onnx?v=290';
 const BEAM={algo:'beam',depth:2,widths:[12,10]};
+// Variety of the network's levels (04.12.2026): during the first plies turns (a turn: the placement and its step, both drawn so), a move drawn among those the search finds
+// nearly as good as the best (share of its visits, value within dq: NN block, varyPick); hints never.
+const VARY={plies:6,share:.3,dq:.03};
 const LEVELS={
   l0:{algo:'nn',sims:1,temp:1e9,random:true,net:NN_NET},
   l1:{algo:'nn',sims:1,temp:10,net:NN_NET},
@@ -1095,12 +1115,12 @@ const LEVELS={
   l9:{algo:'nn',sims:1,temp:1,net:NN_NET},
   l10:{algo:'nn',sims:1,temp:.7,net:NN_NET},
   l11:{algo:'nn',sims:1,temp:.35,net:NN_NET},
-  l12:{algo:'nn',sims:10,net:NN_NET},
-  l13:{algo:'nn',sims:50,net:NN_NET},
-  l14:{algo:'nn',sims:130,net:NN_NET},
-  l15:{algo:'nn',sims:300,net:NN_NET},
-  l16:{algo:'nn',sims:700,net:NN_NET},
-  l17:{algo:'nn',sims:2600,step:1,net:NN_NET}};   // what the reference Mac did in the former 10 s of a turn: the placement alone searched (16.11.2026)
+  l12:{algo:'nn',sims:10,net:NN_NET,vary:VARY},
+  l13:{algo:'nn',sims:50,net:NN_NET,vary:VARY},
+  l14:{algo:'nn',sims:130,net:NN_NET,vary:VARY},
+  l15:{algo:'nn',sims:300,net:NN_NET,vary:VARY},
+  l16:{algo:'nn',sims:700,net:NN_NET,vary:VARY},
+  l17:{algo:'nn',sims:2600,step:1,net:NN_NET,vary:VARY}};   // what the reference Mac did in the former 10 s of a turn: the placement alone searched (16.11.2026)
 const HINT={algo:'nn',sims:700,net:NN_NET};   // level 16, the highest that answers within 5 s on the reference Mac
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)

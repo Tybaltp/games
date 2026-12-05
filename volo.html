@@ -1543,6 +1543,23 @@ async function jsPerSim(S, opt) {
   return (now() - t) / n;
 }
 let modeKey = null, modeLots = false;   // the batched setting's verdict, once per worker (and board size)
+// Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
+// (opt.ply: for Volo, from GAME.aiOpt), the move is drawn, in proportion to its visits, among the root moves the search finds
+// nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
+// move); threshold of 50 % (Thibault, 05.12.2026): when the most visited is valued ≥ 0, a move valued < 0 is never drawn; with no
+// visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
+// with temp, or without opt.vary (hints, « Play now »): then pick, as before. The drawing uses Math.random.
+function varyPick(s, opt) {
+  const v = opt.vary, r = s.root, b = s.pick(opt.temp || 0);
+  if (!v || opt.temp > 0 || !(opt.ply < v.plies) || !r.N || (r.ch[b] && r.ch[b].term !== null)) return b;
+  const vis = r.N[b] > 0, w = vis ? r.N : r.P, C = [];
+  const qb = vis ? r.W[b] / r.N[b] : 0;
+  for (let a = 0; a < w.length; a++) { if (w[a] < v.share * w[b]) continue;
+    const q = vis ? r.W[a] / r.N[a] : 0; if (!vis || (q >= qb - v.dq && (qb < 0 || q >= 0))) C.push(a); }
+  let t = 0; for (const a of C) t += w[a]; let u = Math.random() * t;
+  for (const a of C) { u -= w[a]; if (u < 0) return a; }
+  return b;
+}
 // No clock stops the search (16.11.2026): it ends on its sims. tell (optional): given the most visited move so far every
 // 16 evaluations (with the visits behind it in __aiN, out of __aiT, for « Play now »: common/core.js).
 async function search(P, opt, tell) {
@@ -1566,7 +1583,7 @@ async function search(P, opt, tell) {
       if (tell && (k += L.length) >= kt && s.root.N) { kt = k + 16; globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0, mode}); } } }
   else while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf.S));
     if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell({move: out(s.root.moves[topOf(s.root)]), score: logit(s.value()), depth: 0, mode}); } } }
-  const a = s.pick(opt.temp || 0); let d = 0, n = s.root;
+  const a = varyPick(s, opt); let d = 0, n = s.root;
   while (n && n.N) { let b = 0; for (let k = 1; k < n.N.length; k++) if (n.N[k] > n.N[b]) b = k; if (!n.N[b]) break; d++; n = n.ch[b]; }
   // a blocked game (opt from the page, GAME.aiOpt): the opponent had to pass twice running and our flocks have not got
   // fewer in our last 5 moves: no better than even, so a draw offer is accepted. On 1600 self-play games (06.11.2026):
@@ -1620,23 +1637,27 @@ const SV12={n:5,widen:[1,2,3],budget:30000,ms:5000};
 // The pair is measured against the plain setting at equal visits (outils/aitools/res/lots/resultats-volo.md).
 // Not plugged in yet (05.12.2026, Thibault: the architecture goes out switched off, the values are plugged in once
 // measured): no level has gpu, the page plays exactly as before. To plug level 12 in, its line becomes
-//   l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12,gpu:GPU12}
+//   l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12,vary:VARY,gpu:GPU12}
 // with GPU12 set to the pair the matches chose (candidates: {sims:4500,lot:32} or {sims:3000,lot:8}).
 const GPU12={sims:4500,lot:32};
+// Variety of the network's levels (04.12.2026): during the first plies moves, a move drawn among those the search
+// finds nearly as good as the best (share of its visits, value within dq; level 4, no search: share of the prior; NN
+// block, varyPick); a win found by the solver is played as before; hints never.
+const VARY={plies:20,share:.2,dq:.03};
 const LEVELS={
   l0:{random:true},
   l1:{algo:'nn',sims:1,temp:1.5,net:NN_NET},
   l2:{algo:'nn',sims:1,temp:.9,net:NN_NET},
   l3:{algo:'nn',sims:1,temp:.6,net:NN_NET,solve:SV3},
-  l4:{algo:'nn',sims:1,net:NN_NET,solve:SV4},
-  l5:{algo:'nn',sims:6,net:NN_NET,solve:SV5},
-  l6:{algo:'nn',sims:10,net:NN_NET,solve:SV6},
-  l7:{algo:'nn',sims:22,net:NN_NET,solve:SV7},
-  l8:{algo:'nn',sims:50,net:NN_NET,solve:SV8},
-  l9:{algo:'nn',sims:130,net:NN_NET,solve:SV9},
-  l10:{algo:'nn',sims:300,net:NN_NET,solve:SV10},
-  l11:{algo:'nn',sims:700,net:NN_NET,solve:SV11},
-  l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12}};
+  l4:{algo:'nn',sims:1,net:NN_NET,solve:SV4,vary:VARY},
+  l5:{algo:'nn',sims:6,net:NN_NET,solve:SV5,vary:VARY},
+  l6:{algo:'nn',sims:10,net:NN_NET,solve:SV6,vary:VARY},
+  l7:{algo:'nn',sims:22,net:NN_NET,solve:SV7,vary:VARY},
+  l8:{algo:'nn',sims:50,net:NN_NET,solve:SV8,vary:VARY},
+  l9:{algo:'nn',sims:130,net:NN_NET,solve:SV9,vary:VARY},
+  l10:{algo:'nn',sims:300,net:NN_NET,solve:SV10,vary:VARY},
+  l11:{algo:'nn',sims:700,net:NN_NET,solve:SV11,vary:VARY},
+  l12:{algo:'nn',sims:3000,net:NN_NET,solve:SV12,vary:VARY}};
 const HINT={algo:'nn',sims:2000,net:NN_NET};   // the simulations of 5 s at most on the reference Mac
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
@@ -1651,7 +1672,7 @@ function voEvalInfo(r){const s=r.score;if(r.forced)return {k:'ai_forced'};if(r.p
 // the computer accepts a draw (without this, a group shut in for good could make the game go on for ever).
 function voProgress(v){const ms=v.moves||[],n=ms.length,me=n%2,E=eng(rowsOf(v));let st=E.init();const fl=[];
   for(let k=0;k<n;k++){const mv=E.gen(st).find(m=>enc(m)===ms[k]);if(!mv)break;st=E.apply(st,mv).st;if(k%2===me)fl.push(E.flockCount(st,me));}
-  return {oppStuck:n>=3&&ms[n-1]==='x'&&ms[n-3]==='x',noProgress:fl.length>=6&&fl[fl.length-1]>=fl[fl.length-6]};}
+  return {oppStuck:n>=3&&ms[n-1]==='x'&&ms[n-3]==='x',noProgress:fl.length>=6&&fl[fl.length-1]>=fl[fl.length-6],ply:n};}   // ply: the variety (VARY)
 // ---------- « Comment jouer » (GAME.howto; the card itself: common/core.js) ----------
 // Three pages, each a corner of the sky with a mouse pointer that moves and clicks, the same rings and flight marks as in
 // the game: add a bird, fly a bird, fly a line.
