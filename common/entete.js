@@ -3,7 +3,7 @@
 // Son aspect est dans common/site.css (.wh, .wa). Le trait du logo garde la couleur du site, même dans un jeu.
 //
 // Une page hors jeu met <header id="wh" data-page="…"></header> puis ce script, aussitôt : l'en-tête est dessiné avant
-// le reste. data-page : 'accueil' | 'rejoindre' | 'creer' | 'observer' | 'mocha' | 'compte' | 'joueur' (le mot de la
+// le reste. data-page : 'accueil' | 'rejoindre' | 'creer' | 'observer' | 'mocha' | 'apropos' | 'compte' | 'joueur' (le mot de la
 // page est souligné). Une page de jeu appelle WH.build(header, {game: {name, href, on}, …}) depuis common/core.js.
 //
 // Le bouton du compte : « Se connecter », ou le nom et le nombre d'invitations ; son menu : Mes parties, Mon compte,
@@ -22,19 +22,19 @@
 // Le menu des langues reste branché par chaque page ([data-lang]) ; le thème : common/theme.js.
 const WH = (function () {
   const TX = {
-    fr: { rejoindre: 'Rejoindre', creer: 'Créer', observer: 'Observer', mocha: 'Mochalunt', signin: 'Se connecter',
+    fr: { rejoindre: 'Rejoindre', creer: 'Créer', observer: 'Observer', mocha: 'Mochalunt', apropos: 'À propos', signin: 'Se connecter',
       mine: 'Mes parties', acct: 'Mon compte', admin: 'Administration', out: 'Se déconnecter',
       home: 'waya, accueil', site: 'Site', menu: 'Menu du compte', inv: '{n} invitation(s)',
       nW: '{n} table(s) en attente', nL: '{n} partie(s) en cours', who1: '1 joueur en ligne', who: '{n} joueurs en ligne',
       bT: 'Site en construction', bTxt: 'waya.games est en version bêta : certaines fonctions ne sont pas garanties. Libre à vous d’y créer un compte et d’y jouer.', bOk: 'Compris',
       aSit: '{n} s’est assis à votre table de {g}.', aTurn: 'C’est votre tour contre {n} ({g}).', aOpen: 'Ouvrir', aClose: 'Fermer' },
-    en: { rejoindre: 'Join', creer: 'Create', observer: 'Watch', mocha: 'Mochalunt', signin: 'Sign in',
+    en: { rejoindre: 'Join', creer: 'Create', observer: 'Watch', mocha: 'Mochalunt', apropos: 'About', signin: 'Sign in',
       mine: 'My games', acct: 'My account', admin: 'Administration', out: 'Sign out',
       home: 'waya, home', site: 'Site', menu: 'Account menu', inv: '{n} invitation(s)',
       nW: '{n} table(s) waiting', nL: '{n} game(s) in progress', who1: '1 player online', who: '{n} players online',
       bT: 'Site under construction', bTxt: 'waya.games is in beta: some features are not guaranteed. You are welcome to create an account and play.', bOk: 'Got it',
       aSit: '{n} sat down at your {g} table.', aTurn: 'It is your turn against {n} ({g}).', aOpen: 'Open', aClose: 'Close' },
-    es: { rejoindre: 'Unirse', creer: 'Crear', observer: 'Observar', mocha: 'Mochalunt', signin: 'Iniciar sesión',
+    es: { rejoindre: 'Unirse', creer: 'Crear', observer: 'Observar', mocha: 'Mochalunt', apropos: 'Acerca de', signin: 'Iniciar sesión',
       mine: 'Mis partidas', acct: 'Mi cuenta', admin: 'Administración', out: 'Cerrar sesión',
       home: 'waya, inicio', site: 'Sitio', menu: 'Menú de la cuenta', inv: '{n} invitación(es)',
       nW: '{n} mesa(s) en espera', nL: '{n} partida(s) en curso', who1: '1 jugador en línea', who: '{n} jugadores en línea',
@@ -47,6 +47,7 @@ const WH = (function () {
     ['creer', 'creer.html'],
     ['observer', 'salle.html#observer'],
     ['mocha', 'match.html'],
+    ['apropos', 'apropos.html'],
   ];
   const LANGS = '<div class="seg" role="group" aria-label="Langue / Language / Idioma"><div class="langdd">' +
     '<button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button>' +

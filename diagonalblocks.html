@@ -7,7 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
 <link rel="stylesheet" href="common/games.css?v=64">
-<link rel="stylesheet" href="common/site.css?v=4">
+<link rel="stylesheet" href="common/site.css?v=6">
 <style>
 /* Diagonal Blocks palette (light, dark), board and piece tray; the shared layout is in common/games.css */
 :root{
@@ -234,11 +234,11 @@ html:root{--accImgL:url(../img/accueil/dblocks.svg);--accImgD:url(../img/accueil
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/entete.js?v=9"></script>
-<script src="common/core.js?v=139"></script>
-<script src="common/codes.js?v=12"></script>
-<script src="common/salle.js?v=16"></script>
-<script src="common/ai.js?v=5"></script>
+<script src="common/entete.js?v=10"></script>
+<script src="common/core.js?v=141"></script>
+<script src="common/codes.js?v=14"></script>
+<script src="common/salle.js?v=17"></script>
+<script src="common/ai.js?v=6"></script>
 <script>
 /*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
 function DBEngine(){
@@ -1556,7 +1556,7 @@ async function searchS(S, opt, tell) {
   const s = new Search(game, S, new Set(), cache);
   s.begin({sims: Math.max(1, opt.sims), cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
   let k = 0;
-  while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) tell(s.root.moves[topOf(s.root)]); } }
+  while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)]); } } }
   const m = s.root.moves[s.pick(opt.temp || 0)]; let d = 0, n = s.root;
   while (n && n.N) { const b = topOf(n); if (!n.N[b]) break; d++; n = n.ch[b]; }
   return {m, value: s.value(), depth: d, nodes: s.sims};
@@ -1670,7 +1670,7 @@ const aiSrc=()=>AISearch.toString()+'\n'+DiagAI.toString()+'\n'+DBlocksNN.toStri
   // « Play now » during the solver (04.12.2026): it reports nothing until it proves a move, and it holds the worker, so
   // the network's preferred move (its policy, one evaluation, as level 4) is reported before it starts. The evaluation
   // goes into the network's cache with the values the search would get: no move changes when nobody clicks
-  'if(m.opt.solve&&m.st.n>=2&&!m.st.over)NV.search(m.st,{...m.opt,sims:0}).then(r=>{if(r&&r.move)self.aiBest(r,m.id);},()=>{}).then(go);else go();});}});';
+  'if(m.opt.solve&&m.st.n>=2&&!m.st.over)NV.search(m.st,{...m.opt,sims:0}).then(r=>{if(r&&r.move)self.aiBest({...r,n:0},m.id);},()=>{}).then(go);else go();});}});';
 // The computer's opinion: none for the first piece and the swap; the score is in cells
 // (the network's level, r.nn: the score a logit of its winning chances, as Slither)
 function dbEvalInfo(r,st){if(st.es.n<(s2(st.es)?3:2)||r.random)return null;const s=r.score;if(r.forced)return {k:'ai_forced'};

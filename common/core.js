@@ -1279,14 +1279,16 @@ function invAcctRender(){const ib=$('inviteBox');if(!ib||typeof slTx!=='function
   if(ib.lastElementChild!==w)ib.appendChild(w);}
 // a game kept by the server (#partie-<id>: a player's page, the salle), opened for analysis at its first position, as a
 // file is (sgfLoad): read only, a move played anywhere adds a variation
+// #partie-o<id> (id: 'o<id>'): a game against the computer kept by the server, for the administrator alone (his page of
+// games, /admin on the server); p.ordi {siege (the player's), niveau}
 function srvPartie(id){if(!SRV.url)return;salleStop();stopAI();navAt=null;role='file';mySeat=-1;C={stop:true};setHash('partie-'+id);
   view=null;showGame();status(slTx('pa_load',null,lang));
   srvReady(ok=>{if(!ok){status(t('srv_down'),'',[{label:t('retry'),primary:true,on:()=>srvPartie(id)},{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}
-    srvAsk({t:'partie',id}).then(r=>{if(r.t!=='partie'||!r.partie){status(r.erreur==='reseau'||r.erreur==='delai'?t('srv_down'):slTx('pa_gone',null,lang),'',[{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}
+    srvAsk(typeof id==='string'?{t:'partie',ordi:+id.slice(1)}:{t:'partie',id}).then(r=>{if(r.t!=='partie'||!r.partie){status(r.erreur==='reseau'||r.erreur==='delai'?t('srv_down'):slTx('pa_gone',null,lang),'',[{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}
       const p=r.partie;if(p.jeu!==GAME.id){location.replace(slHref('partie',p));return;}
       const rules=GAME.rules(p.regles||{}),codes=p.coups||[],tree={c:[]};let n=tree;for(const m of codes){const x={m,c:[]};n.c.push(x);n=x;}
       const rr=GAME.replay(rules,codes),f=p.fin||{},result=rr.over?null:{winner:f.w,reason:SRV_WHY[f.why]||f.why};
-      const names=(p.joueurs||[]).map(x=>x||t('srv_noName'));
+      const names=(p.joueurs||[]).map((x,i)=>p.ordi&&i!==p.ordi.siege?t('computer')+(GAME.levels&&GAME.levels[p.ordi.niveau]?' ('+lvName(p.ordi.niveau)+')':''):x||t(p.ordi?(i?'p2':'p1'):'srv_noName'));   // (a visitor against the computer has no name)
       view={...soloView(rules,null),names,customNames:[true,true],moves:[],tree,gameResult:result,result:null};navAt=null;
       resetUi();hintMv=null;showGame();renderGame();});});}
 
@@ -1901,6 +1903,10 @@ function pendClear(){C.pending=null;LS.del(netKey('pending',C.code));}
 // the bar says so and offers « Play now » (a suggestion: « Show now »): the best move found so far, which the worker
 // reports as it goes (the game's search calls aiBest({move,score,depth}), defined in the worker below; a message
 // {id,p} to the page), or, when nothing was reported yet, the answer of the game's first level, asked at once.
+// A forced move is told to the search's caller (cb0's second argument), for the copy of the game the server keeps (ocForce):
+// n, the visits behind the move reported (the search leaves them in the worker's __aiN before it calls aiBest: common/ai.js
+// for mcts, the pages' network searches; __aiT: the visits that search aimed at, when it is not the level's sims), out of
+// sur; d, the depth reached, out of ds (a search by depth); bas: nothing was reported, the first level answered.
 const AI_SLOW_MS=10000;
 let worker=null,pool=[],reqId=0,cbs={},prog={},busy='',aiInfo=null,hintMv=null,aiLast=null;   // aiLast: the computer's last search (draw offers)
 let aiErr=-1;   // the computer could not play at this move (two searches without a move): a message, the game left usable
@@ -1917,7 +1923,8 @@ const x=new XMLHttpRequest();x.open('GET',${u('wasm/'+w.id+'.wasm'+q)},false);x.
 if(x.status===200&&x.response)self.WASM=WasmMoteur(x.response,Glue[${JSON.stringify(w.id)}]);}catch(e){self.WASM=null;}
 `;}
 function makeWorker(){const src=wasmSrc()+GAME.aiSrc()+`
-let __aiId=0;self.aiBest=(r,id)=>{if(r&&r.move!=null)self.postMessage({id:id===undefined?__aiId:id,p:{move:r.move,score:r.score,depth:r.depth}});};
+let __aiId=0;self.aiBest=(r,id)=>{if(r&&r.move!=null){const n=r.n!==undefined?r.n:self.__aiN,t=r.t!==undefined?r.t:self.__aiT;self.__aiN=self.__aiT=undefined;
+  self.postMessage({id:id===undefined?__aiId:id,p:{move:r.move,score:r.score,depth:r.depth,n:typeof n==='number'?n:undefined,t:typeof t==='number'?t:undefined}});}};
 self.onmessage=e=>{const m=e.data;__aiId=m.id;self.__aiRoot=null;const r=aiSearch(m.st,m.opt);self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy,root:self.__aiRoot||undefined}});};`;
   const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
   w.onmessage=e=>{const d=e.data;if(d.p){if(prog[d.id])prog[d.id](d.p);return;}const cb=cbs[d.id];delete cbs[d.id];delete prog[d.id];if(cb)cb(d.r);};
@@ -1931,7 +1938,8 @@ function stopAI(){killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;busy='';}
 // visits^(1/temp) when opt.temp); a worker that chose it answers, else one is asked to play it (opt.rootPick). A search
 // that made no single mcts call at its root (opening, forced move, several sub-searches) gives worker 0's answer.
 const parN=o=>o.algo!=='mcts'||!o.par?1:o.par==='auto'?Math.max(1,Math.min(8,((typeof navigator!=='undefined'&&navigator.hardwareConcurrency)||2)-1)):Math.max(1,o.par|0);
-function askPar(msg,k,cb){while(pool.length<k)pool.push(makeWorker());const o={...msg.opt,par:0,rootOut:true},R=[];let left=k;
+// tell (optional): given, as the workers report, the report with the most visits (one worker's tree: its move, its visits)
+function askPar(msg,k,cb,tell){while(pool.length<k)pool.push(makeWorker());const o={...msg.opt,par:0,rootOut:true},R=[],P=[];let left=k;
   const done=()=>{const ok=R.every(r=>r&&r.root&&!r.root.multi);if(!ok){cb(R[0]);return;}
     const M=new Map();for(const r of R)for(const c of r.root.R){const e=M.get(c.k)||{k:c.k,n:0,w:0,pv:0};e.n+=c.n;e.w+=c.w;if(c.pv)e.pv=c.pv;M.set(c.k,e);}
     let L=[...M.values()];if(o.solve){const W=L.filter(c=>c.pv===1);if(W.length)L=W;else{const nl=L.filter(c=>c.pv!==-1);if(nl.length)L=nl;else{cb(R[0]);return;}}}
@@ -1941,15 +1949,18 @@ function askPar(msg,k,cb){while(pool.length<k)pool.push(makeWorker());const o={.
     const depth=Math.max(...R.map(r=>r.depth||0)),r=R.find(r=>r.root.k===x.k);
     if(r){cb({...r,score,depth,root:undefined});return;}
     const id=++reqId;cbs[id]=p=>cb(p&&{...p,score,depth,root:undefined});pool[0].postMessage({st:msg.st,opt:{...o,rootOut:false,rootPick:x.k},id});};
-  for(let i=0;i<k;i++){const id=++reqId;cbs[id]=r=>{R[i]=r;if(--left===0)done();};pool[i].postMessage({st:msg.st,opt:o,id});}}
+  for(let i=0;i<k;i++){const id=++reqId;cbs[id]=r=>{R[i]=r;if(--left===0)done();};
+    if(tell)prog[id]=p=>{P[i]=p;let b=null;for(const x of P)if(x&&(!b||(x.n||0)>(b.n||0)))b=x;tell(b);};pool[i].postMessage({st:msg.st,opt:o,id});}}
 function ask(st,opt,cb0){const xo=GAME.aiOpt?GAME.aiOpt(view):{};opt={...opt,...xo};const msg={st:GAME.aiPos(st),opt};
-  let best=null,over=false;const cb=r=>{if(over)return;over=true;clearTimeout(slowT);aiSlow=false;aiNow=null;cb0(r);};
+  let best=null,over=false;const cb=(r,f)=>{if(over)return;over=true;clearTimeout(slowT);aiSlow=false;aiNow=null;cb0(r,f);};
+  const num=x=>typeof x==='number'&&x>=0?Math.round(x):undefined,sur=num(opt.sims)!==undefined?num(opt.sims):opt.algo==='mcts'?2000:undefined;
   clearTimeout(slowT);aiSlow=false;slowT=setTimeout(()=>{if(over||!aiNow)return;aiSlow=true;if(view)renderGame();},AI_SLOW_MS);
   // « Play now »: the search is dropped; its best move so far, or the first level's answer
-  aiNow=()=>{if(over)return;killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;if(best){cb(best);return;}
+  aiNow=()=>{if(over)return;killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;
+    if(best){const n=num(best.n);cb(best,n!==undefined?{n,sur:num(best.t)!==undefined?num(best.t):sur}:{d:num(best.depth),ds:num(opt.depth)});return;}
     const lo=GAME.levels&&Object.values(GAME.levels).find(o=>!o.random&&!o.mix);if(view)renderGame();   // lo: the lowest level that only searches (not the random one, nor those mixed with random moves)
-    try{worker=makeWorker();const id=++reqId;cbs[id]=cb;worker.postMessage({st:msg.st,opt:{...lo,...xo},id});}catch(e){worker=null;cb(null);}};
-  const k=parN(opt);if(k>1&&typeof Worker!=='undefined'){try{askPar(msg,k,cb);return;}catch(e){for(const w of pool)w.terminate();pool=[];}}
+    try{worker=makeWorker();const id=++reqId;cbs[id]=r=>cb(r,{bas:true,n:0,sur});worker.postMessage({st:msg.st,opt:{...lo,...xo},id});}catch(e){worker=null;cb(null);}};
+  const k=parN(opt);if(k>1&&typeof Worker!=='undefined'){try{askPar(msg,k,cb,p=>{best=p;});return;}catch(e){for(const w of pool)w.terminate();pool=[];}}
   try{if(!worker)worker=makeWorker();msg.id=++reqId;cbs[msg.id]=cb;prog[msg.id]=p=>{best=p;};worker.postMessage(msg);}
   catch(e){worker=null;aiNow=null;setTimeout(()=>{let r=null;try{r=GAME.aiSearch(st,opt);}catch(x){console.error(x);}cb(r);},30);}}   // no worker (some file:// setups): search on the page
 function playNow(){if(aiNow)aiNow();}
@@ -1963,15 +1974,21 @@ function startAI(seat,rules){stopAI();navAt=null;role='ai';mySeat=seat;C.stop=tr
 // each level: view.ordi counts the take-backs and hints of the game (kept with it across a reload); at the game's first
 // end (anaInit: a win, a loss, a draw, a resignation) one message goes, once, without a word on the page whatever the
 // answer (no server, offline, refused). Not sent: a game whose level changed on the way, a game from before this.
+// view.ordi.forces (04.12.2026): the computer's moves the player forced with « Play now », [{i (the move's index in
+// view.moves), n, sur, d, ds, bas}] (see ask); a forced move taken back is dropped (doUndo). A game begun before this has
+// no list: nothing is said to the server, which keeps « unknown ».
 function ocNew(){let k='';try{k=crypto.randomUUID();}catch(e){k='';}   // (randomUUID: no draw from the generator the computer's moves use)
-  return {cle:k,niv:level,t0:Date.now(),repris:0,indices:0,envoye:false};}
+  return {cle:k,niv:level,t0:Date.now(),repris:0,indices:0,forces:[],envoye:false};}
+function ocForce(i,f){const o=view&&role==='ai'&&view.ordi;if(!o||o.envoye||!f||!Array.isArray(o.forces))return;
+  const x={i};for(const k of ['n','sur','d','ds'])if(typeof f[k]==='number')x[k]=f[k];if(f.bas)x.bas=true;o.forces=o.forces.filter(y=>y.i<i).concat([x]);}
 function ocAdd(k){const o=view&&role==='ai'&&view.ordi;if(o&&!o.envoye)o[k]++;}
 function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;
   if(!o.cle||o.mix||o.niv!==level||!GAME.levels||!GAME.levels[level]||regV()===undefined)return;
   try{const res=view.result,me=meS(),lv=GAME.levels[level];
     srvPost('/ordi/partie',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),
       reglage:JSON.parse(JSON.stringify(lv)),siege:me,coups:view.moves.slice(),abandon:!!res&&res.reason==='resign'&&res.winner!==me,
-      nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).catch(()=>{});}catch(e){}}
+      nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,
+      forces:Array.isArray(o.forces)?o.forces.filter(x=>x.i<view.moves.length):undefined,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).catch(()=>{});}catch(e){}}
 // Free play ('test'): one person plays both sides on this device, with take-back and hints, no clock; the seat follows
 // the side to move and the board stays put.
 const TK=()=>K('test');   // the game on this device, kept across a reload
@@ -2043,8 +2060,8 @@ function aiPlay(code){if(view.result)return;view.draw=null;view.moves=view.moves
 // again: the second try (a search without a move, or its worker failing: once more with a new worker, then a message)
 function aiStep(again){if(role!=='ai'||busy||ana()||HT.hold)return;const r=replay(view,view.moves,view.result);if(r.over||r.st.turn===mySeat)return;
   const n=view.moves.length,t0=Date.now();busy='ai';aiErr=-1;renderGame();
-  ask(aiView(r.st),GAME.levels[level],res=>{const wait=Math.max(0,400-(Date.now()-t0));setTimeout(()=>{if(role!=='ai'||view.moves.length!==n||busy!=='ai')return;busy='';
-    if(!res||!res.move){if(!again){killAI();aiStep(true);return;}aiErr=n;renderGame();return;}aiInfo=GAME.evalInfo(res,r.st);aiLast=res;view.draw=null;view.moves=view.moves.concat([GAME.enc(res.move)]);renderGame();aiStep();},wait);});}
+  ask(aiView(r.st),GAME.levels[level],(res,forced)=>{const wait=Math.max(0,400-(Date.now()-t0));setTimeout(()=>{if(role!=='ai'||view.moves.length!==n||busy!=='ai')return;busy='';
+    if(!res||!res.move){if(!again){killAI();aiStep(true);return;}aiErr=n;renderGame();return;}ocForce(n,forced);aiInfo=GAME.evalInfo(res,r.st);aiLast=res;view.draw=null;view.moves=view.moves.concat([GAME.enc(res.move)]);renderGame();aiStep();},wait);});}
 // Undo last move: free play takes back one move; against the computer, back to my last turn before my last move
 // Against the computer, the game over (its analysis, shown at the game's last position): Undo still offered; it leaves the
 // analysis (its variations dropped) and takes back as during the game, or cancels a resignation alone; the game goes on.
@@ -2058,6 +2075,7 @@ function doUndo(){if(!view||!canUndo()||GAME.preparing())return;replayForget();i
   const turnAt=k=>replay(view,m.slice(0,k),null).st.turn;let k=m.length;
   while(k>0){k--;if(turnAt(k)===mySeat&&!tirAt(m,k))break;}   // (a position awaiting a draw is not my turn: GAME.tirage)
   if(turnAt(k)!==mySeat)k=0;
+  if(view.ordi&&Array.isArray(view.ordi.forces))view.ordi.forces=view.ordi.forces.filter(x=>x.i<k);   // a forced move taken back counts no more
   view.moves=m.slice(0,k);view.result=null;view.draw=null;aiLast=null;resetUi();aiInfo=null;hintMv=null;renderGame();aiStep();}
 // Hint: looked for by the computer (GAME.hintLevel), then shown on the board like a move awaiting confirmation; Play
 // this move plays it at once, Dismiss (or a click on the board) drops it.
@@ -2259,7 +2277,7 @@ function init(){GAME.home();saveMigrate();saveRender();
     if((h==='rejouer'||h==='decouvrir')&&GAME.levels&&$('aiForm')&&!(codeMine().off||[]).includes('ai')){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
       if(h==='decouvrir'){level=lvKeys()[0];for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;HT.want=true;startAI(0,GAME.form('a'));}
       else startAI(aiFirst(),GAME.form('a'));return;}}
-  {const mp=/^#partie-(\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(+mp[1]);return;}}
+  {const mp=/^#partie-(o?\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(mp[1][0]==='o'?mp[1]:+mp[1]);return;}}
   // #ai-<id>, #local-<id>: that game; #ai, #local (older addresses): the latest of that mode
   {const m=/^#(ai|local)(?:-([a-z0-9]{6,12}))?$/.exec(location.hash);if(m){const id=m[2]||(saveList().find(e=>e.mode===m[1])||{}).id;if(id&&(m[1]==='ai'?aiResume(id):localResume(id)))return;setHash('');}}
   // #sgf=<file>: a game file of the site (a relative path on this server) opened for analysis, at its first position (24.11.2026)
@@ -2481,7 +2499,7 @@ function reportMail(){const ver=f=>{const e=document.querySelector('[src*="commo
   if(GAME.engine)L.push(engTxt());
   L.push('site: core v'+ver('core.js')+' · css v'+ver('games.css')+' · '+location.pathname.split('/').pop());
   L.push(navigator.userAgent);L.push(innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+' · '+lang+' · '+(document.documentElement.dataset.theme||'auto'));
-  const addr=['tybaltp','games'].join('.')+String.fromCharCode(64)+['gmail','com'].join('.');
+  const addr=['contact','waya.games'].join(String.fromCharCode(64));   // l'adresse du site (décision de Thibault, 04.12.2026)
   const url=b=>'mailto:'+addr+'?subject='+encodeURIComponent(t('rp_subj',{g:t('title')}))+'&body='+encodeURIComponent(b.join('\n'));
   const mv=view&&view.moves&&view.moves.length?view.moves.join(' '):'';
   if(mv){const w=url(L.concat([t('rp_moves')+' ('+view.moves.length+'): '+mv]));if(w.length<=1900)return w;L.push(t('rp_moves')+' ('+view.moves.length+'): '+t('rp_long'));}
