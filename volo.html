@@ -1494,13 +1494,16 @@ const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] 
 // Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
 // (opt.ply: for Volo, from GAME.aiOpt), the move is drawn, in proportion to its visits, among the root moves the search finds
 // nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
-// move); with no visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
+// move); threshold of 50 % (Thibault, 05.12.2026): when the most visited is valued ≥ 0, a move valued < 0 is never drawn; with no
+// visits (the intuition alone), prior ≥ share × the highest. Never when the most visited ends the game,
 // with temp, or without opt.vary (hints, « Play now »): then pick, as before. The drawing uses Math.random.
 function varyPick(s, opt) {
   const v = opt.vary, r = s.root, b = s.pick(opt.temp || 0);
   if (!v || opt.temp > 0 || !(opt.ply < v.plies) || !r.N || (r.ch[b] && r.ch[b].term !== null)) return b;
   const vis = r.N[b] > 0, w = vis ? r.N : r.P, C = [];
-  for (let a = 0; a < w.length; a++) if (w[a] >= v.share * w[b] && (!vis || r.W[a] / r.N[a] >= r.W[b] / r.N[b] - v.dq)) C.push(a);
+  const qb = vis ? r.W[b] / r.N[b] : 0;
+  for (let a = 0; a < w.length; a++) { if (w[a] < v.share * w[b]) continue;
+    const q = vis ? r.W[a] / r.N[a] : 0; if (!vis || (q >= qb - v.dq && (qb < 0 || q >= 0))) C.push(a); }
   let t = 0; for (const a of C) t += w[a]; let u = Math.random() * t;
   for (const a of C) { u -= w[a]; if (u < 0) return a; }
   return b;
