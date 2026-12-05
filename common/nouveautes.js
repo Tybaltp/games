@@ -7,6 +7,14 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-05', t: 'fonction',
+    fr: 'À Diagonal Blocks, Slither, Ayu, Ponte del Diavolo et Volo, l’ordinateur ne rejoue plus la même partie : il varie ses débuts, parmi des coups aussi bons.',
+    en: 'In Diagonal Blocks, Slither, Ayu, Ponte del Diavolo and Volo, the computer no longer replays the same game: it varies its openings, among equally good moves.',
+    es: 'En Diagonal Blocks, Slither, Ayu, Ponte del Diavolo y Volo, el ordenador ya no repite la misma partida: varía sus aperturas, entre jugadas igual de buenas.' },
+  { d: '2026-12-05', t: 'correctif',
+    fr: 'Après un très grand nombre de parties sans recharger la page, l’ordinateur d’Ayu pouvait cesser de répondre, et celui de Ponte del Diavolo jouer moins fort : c’est réparé.',
+    en: 'After a very large number of games without reloading the page, the Ayu computer could stop answering, and the Ponte del Diavolo one play weaker: this is fixed.',
+    es: 'Tras un número muy grande de partidas sin recargar la página, el ordenador de Ayu podía dejar de responder, y el de Ponte del Diavolo jugar más flojo: ya está arreglado.' },
   { d: '2026-12-04', t: 'fonction', l: 'entropy.html',
     fr: 'Entropy : on peut jouer contre l’ordinateur, dans les deux rôles, neuf niveaux.',
     en: 'Entropy: you can play against the computer, in both roles, at nine levels.',
