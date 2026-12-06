@@ -867,8 +867,8 @@ return {search,fromPos,gen,play,copy,evalS,final,score,canP,canB,cellsOf,bridges
 // page's own engine (copied: the worker does not have it) — do not edit here.
 // The neural network computer (AlphaZero-style PUCT): PonteNN(page URL).search(pos, opt, tell) is async; pos: the aiPos()
 // form; opt: {algo:'nn', sims (root visits of each half-move: the first tile, then the second), temp (choice
-// temperature), net (weights URL, relative to the page), cpuct, fpu}. onnxruntime-web (onnxruntime-web@1.20.1, WASM, one thread) and
-// the weights are loaded on the first search.
+// temperature), net (weights URL, relative to the page), cpuct, fpu; gpu and lot, the batches}. onnxruntime-web (onnxruntime-web@1.20.1,
+// WASM, one thread; common/nn.js for a level with gpu or lot) and the weights are loaded on the first search.
 function PonteNN(base) {
 const M = {}, req = p => M[p.split('/').pop().replace(/\.js$/, '')];
 M['ponte.gen'] = (function () {
@@ -1314,6 +1314,15 @@ if (typeof require !== 'undefined' && require.main === module) {
 // coup prouvé gagnant et écarte les coups prouvés perdants ; une racine prouvée finit la recherche. o.skip (facultatif) :
 // des coups de la racine prouvés perdants d'avance (solveur à la racine) : traités comme les enfants prouvés perdants.
 // Sans o.exact ni o.skip, rien ne change.
+// Ajout du 01.12.2026 (Entropy, un tirage du sac avant chaque pose du Chaos) : les nœuds de hasard. Si le jeu a
+// game.chance(S) et qu'elle rend les issues [{m, p}] (null : pas de hasard en S), le nœud est un nœud de hasard : ni
+// priors ni évaluation du réseau, il est développé dès sa création (P = les parts p, qui ne servent qu'à la descente) ;
+// la descente y prend l'issue la plus en retard sur sa part (p_i · (n + 1) − N_i le plus grand, à égalité la plus
+// probable : les visites suivent les parts au plus près) ; la valeur remontée y est la moyenne des valeurs des issues
+// pondérée par leurs visites, sans changement de signe (le siège au trait d'un nœud de hasard est celui qui jouera
+// ensuite, game.side). Seuls les nœuds de décision vont au réseau. Une recherche ne commence pas à un nœud de hasard :
+// le pilote (lib/driver.js) tire avant. Le solveur (o.exact, o.skip) ne connaît pas les nœuds de hasard : ne pas les
+// mêler. Sans game.chance, rien ne change (mêmes coups, mêmes visites).
 // Sans dépendance à Node : le même fichier peut aller dans la page du site (games/volo/site/build.js).
 
 class Node {
@@ -1322,6 +1331,9 @@ class Node {
     this.S = S; this.k = game.key ? game.key(S) : undefined; this.sd = game.side ? game.side(S) : 0;
     const {moves, term} = game.node(S, rep); this.moves = moves; this.term = term;
     this.P = null; this.N = null; this.W = null; this.ch = null; this.n = 0; this.v = 0;
+    if (game.chance) { const c = game.chance(S);   // nœud de hasard : développé tout de suite, P = les parts des issues
+      if (c) { const L = c.length; this.moves = c.map(x => x.m); this.term = null; this.pc = this.P = Float32Array.from(c, x => x.p);
+        this.N = new Int32Array(L); this.W = new Float32Array(L); this.ch = new Array(L).fill(null); } }
   }
 }
 
@@ -1420,6 +1432,7 @@ class Search {
       if (!all) return; p.term = best; }
   }
   select(node) {
+    if (node.pc) return this.selectChance(node);
     if (this.solver) return this.selectS(node);
     const {cpuct, fpu} = this.o, sq = Math.sqrt(Math.max(1, node.n)), q0 = node.v - fpu, L = node.moves.length;
     if (node === this.root && this.o.hint) { const h = this.hintIdx(); if (h >= 0 && node.N[h] < this.o.hint.f * node.n) return h; }   // coup imposé
@@ -1429,6 +1442,12 @@ class Search {
     let best = 0, bv = -Infinity;
     for (let a = 0; a < L; a++) { const n = node.N[a], q = n ? node.W[a] / n : q0, u = q + cpuct * node.P[a] * sq / (1 + n);
       if (u > bv) { bv = u; best = a; } }
+    return best;
+  }
+  // un nœud de hasard : l'issue la plus en retard sur sa part (à égalité, la plus probable)
+  selectChance(node) {
+    const p = node.pc, t = node.n + 1; let best = 0, bv = -Infinity;
+    for (let a = 0; a < p.length; a++) { const d = p[a] * t - node.N[a]; if (d > bv || (d === bv && p[a] > p[best])) { bv = d; best = a; } }
     return best;
   }
   // select() quand le solveur est là : sans les enfants prouvés perdants ni les coups écartés (o.skip) ; s'il n'en reste
@@ -1539,16 +1558,25 @@ function toMove(m1, m2) {
   return {t: 't', cells: m2 === undefined ? [m1] : [m1, m2]};
 }
 const CDN = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/', 'https://unpkg.com/onnxruntime-web@1.20.1/dist/'];
-let sess = null, loading = null, ortLib = null;
+let sess = null, loading = null, ortLib = null, kind = null;
+// The plain levels as before: onnxruntime-web, WASM, one thread. A level with gpu or lot (06.12.2026): common/nn.js of
+// the site (WebGPU or WASM, batches by sess.lot, sess.lotFaster), any failure there: WASM one thread as below. One
+// session per worker, made again if a level of the other kind comes. Tests: NN_WASM (local WASM), and a stand-in
+// NNSession for the batched levels.
 function load(opt) {
-  if (!loading) loading = (async () => {
+  const want = opt.gpu || opt.lot > 1 ? 'lots' : 'plain';
+  if (loading && kind !== want) loading = null;
+  if (!loading) { kind = want; sess = null; loading = (async () => {
+    const r = await fetch(new URL(opt.net, base)); if (!r.ok) throw new Error('weights: HTTP ' + r.status);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (want === 'lots' && (self.NNSession || !self.NN_WASM)) try { if (!self.NNSession) importScripts(new URL('common/nn.js?v=3', base).href);
+      ({ort: ortLib, sess} = await self.NNSession(bytes, [1, X.C, X.G, X.G], ['pol', 'sc', 'wdl'], {lots: true})); return; } catch (e) { sess = null; }
     let dir = null;
     for (const d of CDN) { try { importScripts(d + 'ort.wasm.min.js'); dir = d; break; } catch (e) {} }
     if (!dir) throw new Error('onnxruntime-web unavailable');
     ortLib = self.ort; ortLib.env.wasm.numThreads = 1; ortLib.env.wasm.wasmPaths = self.NN_WASM || dir;   // NN_WASM : tests (Node)
-    const r = await fetch(new URL(opt.net, base)); if (!r.ok) throw new Error('weights: HTTP ' + r.status);
-    sess = await ortLib.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
-  })().catch(e => { loading = null; throw e; });
+    sess = await ortLib.InferenceSession.create(bytes, {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
+  })().catch(e => { loading = null; throw e; }); }
   return loading;
 }
 const xbuf = new Float32Array(X.C * X.HW), cache = new Cache(game, 20000);
@@ -1558,9 +1586,33 @@ async function evalNet(leaf) {
   const o = await sess.run({x: new ortLib.Tensor('float32', xbuf, [1, X.C, X.G, X.G])}), V = o.wdl.data;
   return {pol: o.pol.data, sc: o.sc.data, value: V[0] - V[2]};
 }
+// A batch of positions in one call (opt.lot, 06.12.2026, as Volo and Slither): sess.lot (common/nn.js) when the page has
+// it (WebGPU or WASM, a tensor of B rows of which the first n are filled), else one WASM call on [n, …]; one output per
+// position, in order.
+const SZ = X.C * X.HW; let xlot = null;
+async function evalLot(L, B) {
+  if (!xlot || xlot.length < B * SZ) xlot = new Float32Array(B * SZ);
+  for (let i = 0; i < L.length; i++) X.encode(L[i].S, xlot.subarray(i * SZ, (i + 1) * SZ), L[i].moves);
+  const n = L.length; evals += n;
+  const o = sess.lot ? await sess.lot(xlot, n, B) : await sess.run({x: new ortLib.Tensor('float32', xlot.subarray(0, n * SZ), [n, X.C, X.G, X.G])});
+  const row = t => t.data.length / +t.dims[0], wp = row(o.pol), ws = row(o.sc), ww = row(o.wdl), R = [];
+  for (let b = 0; b < n; b++) { const V = o.wdl.data.subarray(b * ww, (b + 1) * ww);
+    R.push({pol: o.pol.data.subarray(b * wp, (b + 1) * wp), sc: o.sc.data.subarray(b * ws, (b + 1) * ws), value: V[0] - V[2]}); }
+  return R;
+}
 const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 + v) / (1 - v)); };
 const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
-// Variety (04.12.2026, hand change in the page and in build.js): while fewer than opt.vary.plies moves are played
+// The search's own time per simulation, the network apart (ms): a dry run of 300 simulations from S, every leaf given
+// the root's outputs (the same tree work: moves, selection, backup), for sess.lotFaster.
+async function jsPerSim(S) {
+  const L = []; F.gen(S, L); const r = await evalNet({S, moves: L}), o = {pol: Float32Array.from(r.pol), sc: Float32Array.from(r.sc), value: 0};
+  const n = 300, now = () => performance.now(), s = new Search(game, S, new Set(), null);
+  s.begin({sims: n, cpuct: 1.5, fpu: .2, noise: null, forced: 0});
+  const t = now(); while (!s.done()) { const leaf = s.step(); if (leaf) s.deliver(o); }
+  return (now() - t) / n;
+}
+let modeKey = null, modeLots = false;   // the batched setting's verdict, once per worker
+// Variety (04.12.2026): while fewer than opt.vary.plies moves are played
 // (opt.ply, given by search), the move is drawn, in proportion to its visits, among the root moves the search finds
 // nearly as good as the most visited: visits ≥ share × its visits and mean value ≥ its value − dq (−1 … 1, side to
 // move); threshold of 50 % (Thibault, 05.12.2026): when the most visited is valued ≥ 0, a move valued < 0 is never drawn; with no
@@ -1578,16 +1630,22 @@ function varyPick(s, opt) {
   return b;
 }
 // one half-move from the search s's root, until its sims (root visits, those kept from the first half-move included):
-// no clock stops it (16.11.2026). tell (optional): given the most visited move so far, every 16 evaluations.
+// no clock stops it (16.11.2026). tell (optional): given the most visited move so far, every 16 evaluations (with the
+// visits behind it in __aiN, out of __aiT: the progress bar and « Play now », common/core.js). opt.lot > 1: by batches
+// of lot positions per network call (gather / deliverMany); tell after every 16 simulations or more.
 async function run(s, opt, tell) {
-  s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
+  const B = opt.lot > 1 ? opt.lot | 0 : 1;
+  s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0, ...(B > 1 && {batch: B})});
   let k = 0;
-  while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)]); } } }
+  if (B > 1) { let kt = 16;
+    while (!s.done()) { const L = s.gather(); if (L.length) s.deliverMany(await evalLot(L, B));
+      if (tell && s.sims >= kt && s.root.N) { kt = s.sims + 16; globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)]); } } }
+  else while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf)); if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)]); } } }
   return s.root.moves[varyPick(s, opt)];
 }
-// the second tile to go with the first one m while the first is still being searched (« Play now », 04.12.2026; hand
-// change in the page, not in build.js): the most visited in m's subtree, else the one the network prefers, else a legal
-// one; undefined when m ends the turn (bridge, pass, colour, a lone tile)
+// the second tile to go with the first one m while the first is still being searched (« Play now », 04.12.2026): the
+// most visited in m's subtree, else the one the network prefers, else a legal one; undefined when m ends the turn
+// (bridge, pass, colour, a lone tile)
 function secondOf(s, m) {
   const r = s.root, S1 = F.play(r.S, m); if (S1.st !== 2) return undefined;
   const c = r.ch ? r.ch[r.moves.indexOf(m)] : null;
@@ -1608,13 +1666,23 @@ async function searchS(S, opt, tell) {
   if (L.length === 1) m2 = L[0]; else { m2 = await run(s, opt, tell && (m => tell(m1, m))); nodes += s.sims; }
   return {m1, m2, value, depth: d, nodes};
 }
-// the answer in the page's form (as PonteAI().search): the score a logit of the winning chances, nn: true (evalInfo)
+// the answer in the page's form (as PonteAI().search): the score a logit of the winning chances, nn: true (evalInfo).
+// Two settings for one level (opt.gpu {sims, lot}, 06.12.2026, as Volo and Slither): the batched one (lot positions per
+// network call, gpu.sims simulations per half-move) when this device computes it faster (common/nn.js, sess.lotFaster,
+// once per worker), else the plain one; mode: which one played ('lots' or 'simple'; none without gpu).
 async function search(P, opt, tell) {
   const S = state(P), L = []; F.gen(S, L); if (!L.length) return null;
   if (L.length === 1 && F.play(S, L[0]).st !== 2) return {move: toMove(L[0]), score: 0, depth: 0, forced: true, nn: true};
   await load(opt);
-  const r = await searchS(S, {...opt, ply: P.cells.filter(c => c).length}, tell && ((m1, m2) => tell({move: toMove(m1, m2), score: 0, depth: 0})));
-  return {move: toMove(r.m1, r.m2), score: logit(r.value), depth: Math.ceil(r.depth / 2), forced: false, nn: true, nodes: r.nodes};
+  let mode;
+  if (opt.gpu) { const g = opt.gpu, Bg = g.lot | 0, sg = g.sims ?? opt.sims, key = Bg + '|' + sg + '|' + opt.sims;
+    if (modeKey !== key) { modeKey = key; modeLots = false;
+      if (Bg > 1 && sess.lotFaster && sess.gpuOk && sess.gpuOk())
+        try { modeLots = !!(await sess.lotFaster(Bg, sg, opt.sims, await jsPerSim(S))); } catch (e) { modeLots = false; } }
+    const fast = modeLots && !!(sess.gpuOk && sess.gpuOk());   // a graphics card lost since: the plain setting
+    mode = fast ? 'lots' : 'simple'; if (fast) opt = {...opt, sims: sg, lot: Bg}; }
+  const r = await searchS(S, {...opt, ply: P.cells.filter(c => c).length}, tell && ((m1, m2) => tell({move: toMove(m1, m2), score: 0, depth: 0, mode})));
+  return {move: toMove(r.m1, r.m2), score: logit(r.value), depth: Math.ceil(r.depth / 2), forced: false, nn: true, nodes: r.nodes, mode};
 }
 return {search, searchS, state, toMove, load, X, F, Search, evals: () => evals};
 }
@@ -1741,7 +1809,7 @@ const GAME={howto:{off:true,titled:true,n:3,scene:pdHowto},id:'pdd',seatCol:s=>{
     // if the network cannot load (offline, old browser), MC10 answers instead
     '\nconst NV=PonteNN('+JSON.stringify(location.href)+'),NN_FALLBACK='+JSON.stringify(MC10)+';'+
     '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
-    'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>aiSearch(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});',
+    'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>aiSearch(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn,mode:r.mode}}));});}});',
   aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||PonteAI()).search(aiPos(st),opt.algo==='nn'?MC10:opt),   // no worker: no network either
   evalInfo:pdEvalInfo,
   playerCard:pdCard,logText:pdLogText,logDesc:pdLogDesc,
