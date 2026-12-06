@@ -7,6 +7,22 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-06', t: 'fonction', l: 'slither.html',
+    fr: 'Slither : au niveau 16 aussi, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale.',
+    en: 'Slither: at level 16 too, the computer answers much faster on devices that allow it, with the same strength.',
+    es: 'Slither: también en el nivel 16, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza.' },
+  { d: '2026-12-06', t: 'fonction', l: 'slither.html',
+    fr: 'Slither : à son plus haut niveau, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale ; la suggestion vient maintenant de ce niveau.',
+    en: 'Slither: at its top level, the computer answers much faster on devices that allow it, with the same strength; hints now come from this level.',
+    es: 'Slither: en su nivel más alto, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza; la sugerencia sale ahora de este nivel.' },
+  { d: '2026-12-05', t: 'fonction', l: 'entropy.html',
+    fr: 'Entropy : deux niveaux plus forts pour l’ordinateur, 9 et 10, qui réfléchissent plus longtemps ; la suggestion vient du niveau 10.',
+    en: 'Entropy: two stronger computer levels, 9 and 10, which think for longer; hints come from level 10.',
+    es: 'Entropy: dos niveles más fuertes para el ordenador, 9 y 10, que piensan más tiempo; la sugerencia sale del nivel 10.' },
+  { d: '2026-12-05', t: 'fonction',
+    fr: 'L’ordinateur montre qu’il réfléchit : trois points près de son nom et, aux niveaux les plus forts, une barre qui avance. Le bouton de suggestion fait de même, et un second appui affiche tout de suite le meilleur coup trouvé.',
+    en: 'The computer shows that it is thinking: three dots by its name and, at the strongest levels, a bar that fills up. The hint button does the same, and a second press shows the best move found so far.',
+    es: 'El ordenador muestra que está pensando: tres puntos junto a su nombre y, en los niveles más fuertes, una barra que avanza. El botón de sugerencia hace lo mismo, y una segunda pulsación muestra enseguida la mejor jugada encontrada.' },
   { d: '2026-12-05', t: 'fonction', l: 'volo.html',
     fr: 'Volo : à son plus haut niveau, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale ; la suggestion vient maintenant de ce niveau.',
     en: 'Volo: at its top level, the computer answers much faster on devices that allow it, with the same strength; hints now come from this level.',
