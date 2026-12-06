@@ -8,6 +8,10 @@
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
   { d: '2026-12-06', t: 'fonction', l: 'slither.html',
+    fr: 'Slither : au niveau 16 aussi, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale.',
+    en: 'Slither: at level 16 too, the computer answers much faster on devices that allow it, with the same strength.',
+    es: 'Slither: también en el nivel 16, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza.' },
+  { d: '2026-12-06', t: 'fonction', l: 'slither.html',
     fr: 'Slither : à son plus haut niveau, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale ; la suggestion vient maintenant de ce niveau.',
     en: 'Slither: at its top level, the computer answers much faster on devices that allow it, with the same strength; hints now come from this level.',
     es: 'Slither: en su nivel más alto, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza; la sugerencia sale ahora de este nivel.' },
