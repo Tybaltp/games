@@ -999,7 +999,7 @@ function srvOn(d){
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
     if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id,ordi:true});if(OW.code)srvRaw({t:'ordi',code:OW.code});
-    if(SRV.cle)srvRejoin();srvUi();return;}
+    if(SRV.cle&&SRV.note!=='srv_ailleurs')srvRejoin();srvUi();return;}   // a page sent away (« ailleurs »): « Reprendre ici » only
   if(d.t==='erreur'){if(d.quoi==='bonjour'){if(d.erreur==='non_connecte'){LS.del(SRV_JK);srvCompte(null);}
       else if(d.erreur==='protocole'){SRV.block=true;SRV.note='srv_version';try{SRV.ws&&SRV.ws.close();}catch(e){}srvUi();}}return;}
   if(d.t==='compte'){srvCompte(d.compte);return;}
@@ -1638,7 +1638,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai'){LS.set(AK(),{vi
     status(r.over.w<0?t('draw'+q,{why:t(r.over.why)}):r.over.w===meS()&&!solo()&&role!=='file'?t('youWin'+q,{why:t(r.over.why)}):t('wins'+q,{n:nm(r.over.w),why:t(r.over.why)}),'win',navAt===null?[undoB]:null);}
   else if(busy==='hint'&&thinkAny())status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[{label:t('dismiss'),on:hintOff},{label:t('hintNow'),on:hintNowOk,think:true}]);   // the hint's button, where it was: a second press shows the best move so far
   else if(role==='ai'&&busy==='ai')status(t(aiSlow?'aiSlow':'st_aiThinking'),'',aiSlow?[{label:t('playNow'),primary:true,on:playNow}]:null);
-  else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t('st_aiFailed'),'',[undoB]);   // the computer could not play (aiStep)
+  else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t(GAME.levels&&GAME.levels[level]&&GAME.levels[level].algo==='nn'?'st_nnFailed':'st_aiFailed'),'',[{label:t('retry'),primary:true,on:()=>aiStep()},undoB]);   // the computer could not play (aiStep); a network level: its network did not load (the pages no longer fall back on a weaker search)
   else if(!view.started&&(role==='host'||role==='guest'||role==='watch'))status('');   // before the game: the frame over the board says it all
   else if(role==='host'&&!view.names[1-mySeat])status(t(view.match?'m_waitOpp':'st_waitOpp'));
   else if(view.paused&&view.started)status(role==='host'?t('st_pausedHost',{n:nm(1-mySeat)}):mySeat>=0?t('st_pausedGuest'):t('st_pausedWatch'));
@@ -1880,6 +1880,7 @@ function sfRender(r){const sc=$('startCard');if(!sc||!view)return;const net=role
     else if(rd)msg=t('st_waitClick',{n:nm(1-mySeat)});else if(view.ready&&view.ready[1-mySeat])msg=t('sf_clicked',{n:nm(1-mySeat)});}
   else if(goLeft>3000)msg=t('sf_go');else big=String(Math.max(1,Math.ceil(goLeft/1000)));
   const P=stage==='go'||stage==='choose'?null:srvPre();if(P&&P.msg)msg=P.msg;   // a server table: the creator launches, the one seated confirms
+  if(P&&P.lance&&P.start&&htOpen())setTimeout(htClose,0);   // launched while « Comment jouer » is open: the card closes, the confirmation shows
   clearTimeout(sfRender.t);if(P&&P.lance)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},1000);   // (the seconds left to confirm)
   if(stage==='go'&&goLeft>0)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},goLeft%1000+15);   // on the second, not on the next tick
   const set=(id,x)=>{const e=$(id);if(!e)return;if(e.textContent!==x)e.textContent=x;e.hidden=!x;};
@@ -1941,6 +1942,9 @@ function pendClear(){C.pending=null;LS.del(netKey('pending',C.code));}
 const AI_SLOW_MS=10000;
 let worker=null,pool=[],reqId=0,cbs={},prog={},busy='',aiInfo=null,hintMv=null,aiLast=null;   // aiLast: the computer's last search (draw offers)
 let aiErr=-1;   // the computer could not play at this move (two searches without a move): a message, the game left usable
+Object.assign(I18C.fr,{st_nnFailed:"Ce niveau n'a pas pu se charger : vérifiez la connexion, puis réessayez."});
+Object.assign(I18C.en,{st_nnFailed:"This level could not load: check your connection, then try again."});
+Object.assign(I18C.es,{st_nnFailed:"Este nivel no ha podido cargarse: comprueba la conexión y vuelve a intentarlo."});
 let aiSlow=false,slowT=0,aiNow=null;   // the search in flight has passed AI_SLOW_MS · its timer · what « Play now » does
 // The sign that the computer is thinking (decisions of Thibault, 05.12.2026): three dots in the computer's card, and for
 // a level that counts in simulations (nn, mcts: more than one) a thin bar, the simulations done out of those aimed at
