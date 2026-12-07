@@ -2718,7 +2718,9 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
   // the game mode: the modes this game has (no computer without its AI), the last one chosen
   {const ms=$('modeSel'),opts=()=>[...ms.children].map(o=>o.getAttribute('value'));if(!$('aiForm'))for(const o of [...ms.children])if(o.getAttribute('value')==='ai')ms.removeChild(o);
     for(const o of [...ms.children])if((codeMine().off||[]).includes(o.getAttribute('value')))ms.removeChild(o);   // an opponent not offered yet for this game (common/codes.js, off)
-    const lm=LS.get(K('mode'),'link');if(opts().includes(lm))ms.value=lm;
+    // a visitor without an account (with the game server): the computer first, or this screen for a game without one;
+    // a player online needs an account
+    const anon=!!SRV.url&&!acctNom(),lm=anon?(opts().includes('ai')?'ai':'face'):LS.get(K('mode'),'link');if(opts().includes(lm))ms.value=lm;
     ms.onchange=()=>{LS.set(K('mode'),ms.value);homeStep('play');};}
   $('loadForm').addEventListener('submit',e=>{e.preventDefault();const x=$('sgfFile').files&&$('sgfFile').files[0];if(!x){$('sgfErr').textContent=t('sgfNoFile');return;}
     x.text().then(txt=>{const er=sgfLoad(txt);$('sgfErr').textContent=er||'';});});
