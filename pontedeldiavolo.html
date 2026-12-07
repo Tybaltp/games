@@ -1698,8 +1698,7 @@ return {search, searchS, state, toMove, load, X, F, Search, evals: () => evals};
 // evaluating (0: to the end) · scale, evaluation points per logit.
 // The ladder (v1, 17.11.2026, outils/aitools/res/pontedeldiavolo/niveaux.md): each level beats the one below by
 // 74-82 % (draws count half; level 1 beats random play by 94 %), and the one two below by 90 % or more. random = a
-// random legal move. A level is an amount of work, never a time (16.11.2026). Hints: level 9, the highest whose median
-// move stays within 5 s on the reference Mac (1.2 s; level 10: 10 s, outils/aitools/res/budgets-2026-11-16.md).
+// random legal move. A level is an amount of work, never a time (16.11.2026). Hints: level 10 since 07.12.2026 (below).
 // Since 01.12.2026 (Thibault: « garder le 420 et le brancher sur le site »), level 10 is the neural network n° 420 of
 // ~/Jeux/ia (runs/ponte, tournament of 01.12.2026), 800 root visits for each tile or bridge (the two tiles of a turn: two
 // searches in one tree): 2.2 s median, 3.7 s at most on the reference Mac (WASM, one thread, 30 positions; the former
@@ -1710,6 +1709,10 @@ const MC10={...MC,sims:42000,c:.2},NN_NET='ponte-net.onnx?v=420';
 // Variety of the network's levels (04.12.2026): during the first plies tiles on the board (the colour choice included), a move drawn among those the search finds
 // nearly as good as the best (share of its visits, value within dq: NN block, varyPick); hints never.
 const VARY={plies:32,share:.1,dq:.03};
+// Batches (Thibault, 07.12.2026), when the device computes them faster (common/nn.js decides, else the plain setting):
+// level 10, 1200 visits by batches of 32 against 800 plain, 52.0 % ± 7.1 over 200 games, a move in 0.23 s (Chrome) or
+// 0.38 s (Safari) instead of 2.38 s.
+const GPU10={sims:1200,lot:32};
 const LEVELS={
   l0:{random:true},
   l1:{algo:'greedy',cells:20,temp:1000},
@@ -1721,8 +1724,10 @@ const LEVELS={
   l7:{algo:'beam',depth:3,cells:16,widths:[8,6,6]},
   l8:{...MC,sims:2000,c:.35},
   l9:{...MC,sims:5000,c:.2},
-  l10:{algo:'nn',sims:800,net:NN_NET,vary:VARY}};
-const HINT={...LEVELS.l9};
+  l10:{algo:'nn',sims:800,net:NN_NET,vary:VARY,gpu:GPU10}};
+// Hints: the strongest level, never varied (Thibault, 07.12.2026: level 10, batched or plain as the device allows;
+// plain, 2.4 s on the reference Mac); level 9 before.
+const HINT={...LEVELS.l10,vary:null};
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
 const ENGINE={fr:"recherche arborescente Monte-Carlo et réseau de neurones",en:"Monte Carlo tree search and neural network",es:"búsqueda en árbol Monte Carlo y red neuronal"};
