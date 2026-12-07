@@ -284,7 +284,7 @@ function evaluate(c){const o=3-c;
  e+=thr[o]*capGainE(caps[c])*0.55-thr[c]*capGainE(caps[o])*0.3;
  return e;}
 
-let tt=new Map(),nodes=0,maxN=Infinity,EXT=true,KCAP=99,MAXD=30,NOISE=0,TELL=null;const ABORT={abort:1};
+let tt=new Map(),nodes=0,maxN=Infinity,EXT=true,KCAP=99,MAXD=30,NOISE=0,TOL=0,TELL=null;const ABORT={abort:1};
 function uniqPush(arr,src){for(const j of src)if(arr.indexOf(j)<0)arr.push(j);}
 
 function search(c,depth,alpha,beta,ply){
@@ -316,7 +316,11 @@ function search(c,depth,alpha,beta,ply){
 
 // budget: the positions searched at most (none: the depth is completed); no clock is read (16.11.2026), so a level
 // plays the same on every device. TELL (the main search only): the best move so far, for core's « Play now ».
-function think(c,budget,P){P=P||{};EXT=P.ext!==false;KCAP=P.k||99;MAXD=P.maxDepth||30;NOISE=P.noise||0;
+// tol (07.12.2026, the procedure of common/ai.js, as Siam): the root window is lowered by tol below the best value so
+// far, so every root move within tol of the best carries its exact value; at the end, one of them is drawn, weight
+// 1 − (best − v)/tol. No draw for a hint, when the opponent threatens (a four, a fifth pair: the forced root), when a
+// win or a loss is seen, nor when the last depth was cut short and changed the move.
+function think(c,budget,P){P=P||{};EXT=P.ext!==false;KCAP=P.k||99;MAXD=P.maxDepth||30;NOISE=P.noise||0;TOL=P.hint?0:P.tol||0;
  maxN=budget||Infinity;nodes=0;tt=new Map();
  const o=3-c;
  const myF=foursOf(c);if(myF.length)return {move:myF[0],score:WIN,depth:1};
@@ -327,14 +331,14 @@ function think(c,budget,P){P=P||{};EXT=P.ext!==false;KCAP=P.k||99;MAXD=P.maxDept
  else rootMoves=gen(c,Math.min(22,KCAP*2));
  if(!rootMoves.length){if(!board[112])return {move:112,score:0,depth:0};for(let i=0;i<NN;i++)if(!board[i])return {move:i,score:0,depth:0};return {move:-1,score:0,depth:0};}
  if(rootMoves.length===1)return {move:rootMoves[0],score:0,depth:0};
- let best=rootMoves[0],bestScore=0,depthDone=0;
- const scores=new Map();if(TELL)TELL(best,0,0);
+ let best=rootMoves[0],bestScore=0,depthDone=0,done=null;
+ const scores=new Map(),forcedRoot=ow.length>0||oc.length>0;if(TELL)TELL(best,0,0);
  const base=mst.length;
  for(let d=1;d<=MAXD;d++){
   let alpha=-INF,curBest=-1,curScore=-INF;
   try{
    for(const m of rootMoves){doMove(m,c);let v;
-    if(isWinAfter(m,c))v=WIN-1;else v=-search(o,d-1,-INF,NOISE?INF:-alpha,1);
+    if(isWinAfter(m,c))v=WIN-1;else v=-search(o,d-1,-INF,NOISE?INF:-(alpha-TOL),1);
     undoMove();scores.set(m,v);
     if(v>curScore){curScore=v;curBest=m;if(v>alpha)alpha=v;}}
   }catch(e){if(e!==ABORT)throw e;while(mst.length>base)undoMove();
@@ -342,10 +346,14 @@ function think(c,budget,P){P=P||{};EXT=P.ext!==false;KCAP=P.k||99;MAXD=P.maxDept
    break;}
   best=curBest;bestScore=curScore;depthDone=d;if(TELL)TELL(best,bestScore,d);
   rootMoves.sort((p,q)=>(scores.get(q)??-INF)-(scores.get(p)??-INF));
+  if(TOL)done=rootMoves.map(m=>scores.get(m));
   if(Math.abs(curScore)>WIN-1000)break;
   if(nodes>maxN*0.45)break;
  }
  if(NOISE&&depthDone>0){let bv=-INF;for(const m of rootMoves){const v=scores.get(m);if(v===undefined)continue;const nv=Math.abs(v)>WIN-1000?v:v+Math.random()*NOISE;if(nv>bv){bv=nv;best=m;bestScore=v;}}}
+ if(TOL&&done&&!forcedRoot&&best===rootMoves[0]&&Math.abs(done[0])<=WIN-1000){const b=done[0],w=[];let tot=0;
+  for(const v of done){const x=v>b-TOL?1-(b-v)/TOL:0;w.push(x);tot+=x;}
+  if(w[1]>0){let r=Math.random()*tot;for(let i=0;i<done.length;i++){r-=w[i];if(w[i]>0&&r<=0){best=rootMoves[i];bestScore=done[i];break;}}}}
  return {move:best,score:Math.round(bestScore),depth:depthDone,nodes};}
 
 function loadBoard(arr,cp){for(let i=0;i<NN;i++)if(board[i])setCell(i,0);
@@ -390,7 +398,7 @@ function aiSearch(p,o){o=o||{};const n=o.nodes;TELL=null;
  loadBoard(p.B,p.caps);
  // the colour choice, judged with White to move: White if White is not worse, Black otherwise; a suggestion close to
  // the balance adds 2 stones (each placed to keep the balance) and leaves the hard choice to the opponent
- if(p.phase==='choose'||p.phase==='choose1'){const r=think(2,n,Object.assign({},o,{noise:0})),s=r.score;
+ if(p.phase==='choose'||p.phase==='choose1'){const r=think(2,n,Object.assign({},o,{noise:0,tol:0})),s=r.score;
   if(o.hint&&p.phase==='choose'&&Math.abs(s)<=250){const b=suggestPlace(p.B,1,(n||OPEN)/2).move,B2=Array.from(p.B);B2[b]=1;const w=suggestPlace(B2,2,(n||OPEN)/2).move;
    return {move:{t:'a',s:[b,w]},score:s,depth:r.depth};}
   return {move:s>=0?{t:'W',next:r.move}:{t:'B'},score:s,depth:r.depth};}
@@ -423,6 +431,10 @@ const coord=i=>LET[i%N]+(N-((i/N)|0));
 // that makes sense): the levels shown start at 0 with the former level 3; the default stays the same search (key l5).
 // A level is an amount of work, never a time (16.11.2026). Hints: the strongest level (median 1.0 s on the reference
 // Mac, outils/aitools/res/budgets-2026-11-16.md).
+// tol (07.12.2026): levels 9 to 11 played the same move every time in a given position, so a player who replayed the
+// same opening got the same game (a visitor beat level 11 three times so, 06.12.2026). They now draw among the moves
+// within 50 points of the best (common/ai.js's procedure, as Siam; see think), never when a move wins or answers a threat;
+// 100 points narrowed the step 10-9 (68 %, 78.5 % without the draw, same games; outils aitools/res/pente/variete).
 const LEVELS={
  l3:{maxDepth:1,noise:2500,ext:false,k:6,mix:.5},
  l4:{maxDepth:1,noise:2500,ext:false,k:6,mix:.25},
@@ -433,10 +445,10 @@ const LEVELS={
  l9:{maxDepth:3,noise:700,ext:false,k:9},
  l10:{maxDepth:4,noise:700,ext:false,k:10},
  l11:{maxDepth:4,noise:500,k:10},
- l12:{maxDepth:5,k:10},
- l13:{maxDepth:7,k:10},
- l14:{nodes:520000}};
-const HINT={...LEVELS.l14,hint:true};
+ l12:{maxDepth:5,k:10,tol:50},
+ l13:{maxDepth:7,k:10,tol:50},
+ l14:{nodes:520000,tol:50}};
+const HINT={...LEVELS.l14,tol:0,hint:true};   // the hint: always the best move, never the draw
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
 const ENGINE={fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
@@ -785,7 +797,7 @@ const GAME={id:'pente',seatCol:s=>{const m=view?view.moves:[],c1=m[1]==='B'||m[1
   logText:e=>logTxt(e),
   home:()=>{shown=null;drawBoard();},
   levels:LEVELS,levelDefault:'l5',engine:ENGINE,levelDesc,hintLevel:HINT,
-  wasm:{id:'pente',v:2},aiSrc,aiPos,aiSearch:aiSearchPage,
+  wasm:{id:'pente',v:3},aiSrc,aiPos,aiSearch:aiSearchPage,
   evalInfo:res=>evalInfo(res)};
 coreStart();
 </script>
