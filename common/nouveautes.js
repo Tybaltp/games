@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-07', t: 'fonction',
+    fr: 'Ayu, Diagonal Blocks et Ponte del Diavolo : aux plus hauts niveaux, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale. La suggestion de Ponte del Diavolo, et celle d’Ayu sur ces appareils, viennent maintenant du plus haut niveau.',
+    en: 'Ayu, Diagonal Blocks and Ponte del Diavolo: at the top levels, the computer answers much faster on devices that allow it, with the same strength. Hints in Ponte del Diavolo, and in Ayu on these devices, now come from the top level.',
+    es: 'Ayu, Diagonal Blocks y Ponte del Diavolo: en los niveles más altos, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza. La sugerencia de Ponte del Diavolo, y la de Ayu en esos dispositivos, vienen ahora del nivel más alto.' },
   { d: '2026-12-07', t: 'fonction', l: 'pente.html',
     fr: 'Pente : aux niveaux 9 à 11, l’ordinateur varie son jeu entre des coups de même valeur ; rejouer la même ouverture ne redonne plus la même partie.',
     en: 'Pente: at levels 9 to 11, the computer varies its play among moves of equal value; replaying the same opening no longer gives the same game.',
