@@ -1773,7 +1773,12 @@ const SOLVE={endgame:80,solveNodes:100000,endLoss:1};
 // Variety of the network's levels (04.12.2026): during the first plies moves (here pieces placed), a move drawn among those the
 // search finds nearly as good as the best (share of its visits, value within dq: NN block, varyPick); hints never.
 const VARY={plies:20,share:.2,dq:.03};
-const NNL=sims=>({algo:'nn',sims,net:NN_NET,solve:SOLVE,vary:VARY});
+// Batches (Thibault, 07.12.2026), when the device computes them faster (common/nn.js decides, else the plain setting):
+// level 9, 1800 simulations by batches of 32 against 1200 plain, 52.0 % ± 7.1 over 200 games, a move in 0.68 s (Chrome)
+// or 0.92 s (Safari) instead of 3.49 s and 8.14 s; level 8, 1200 by batches of 16 against 800 plain, 52.5 % ± 7.1, 0.55 s
+// or 0.74 s instead of 2.52 s and 5.24 s. The end-game solver answers first, as before.
+const GPU9={sims:1800,lot:32}, GPU8={sims:1200,lot:16};
+const NNL=(sims,gpu)=>({algo:'nn',sims,net:NN_NET,solve:SOLVE,vary:VARY,...(gpu?{gpu}:{})});
 const LEVELS={
   l0:{algo:'greedy',cells:40,temp:1000,openPick:6},
   l1:{algo:'greedy',cells:40,temp:1.5,openPick:6},
@@ -1783,8 +1788,8 @@ const LEVELS={
   l5:NNL(100),
   l6:NNL(200),
   l7:NNL(400),
-  l8:NNL(800),
-  l9:NNL(1200)};
+  l8:NNL(800,GPU8),
+  l9:NNL(1200,GPU9)};
 const HINT={...LEVELS.l9,vary:null};
 // the words of the levels, in the menu (24.11.2026, Thibault): easy, medium, strong, very strong
 const LV_TAG={l1:'lvt_easy',l3:'lvt_mid',l6:'lvt_strong',l9:'lvt_top'};
