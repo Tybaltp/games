@@ -109,7 +109,7 @@ const I18C={fr:{
  join:"Rejoindre une partie avec un code",code:"Code de la partie",play:"Jouer",watch:"Observer",linkHint:"Avec un lien d'invitation, la page se connecte toute seule.",
  pickOpp:"Contre qui ?",back:"Retour",m_link:"Inviter par un lien",m_linkTxt:"Un adversaire sur un autre appareil, avec un lien ou un code.",m_linkS:"En ligne",m_linkTxtS:"Un adversaire sur un autre appareil : par la salle, un lien, un code ou une invitation.",m_ai:"Ordinateur",m_face:"Face à face",m_faceTxt:"Deux joueurs sur le même écran, avec pendule si vous voulez.",localBtn:"Démarrer la partie",
  invitedT:"Vous êtes invité à une partie",invitedTxt:"Choisissez le nom que verra votre adversaire, puis cliquez Jouer.",watchT:"Vous êtes invité à observer une partie",watchTxt:"Choisissez le nom que verront les joueurs, puis cliquez Observer, ou restez anonyme.",anon:"Anonyme",watchersT:"Observateurs ({n})",chat:"Discussion",chatN:"Discussion ({n})",chatPh:"Votre message",chatSend:"Envoyer",chatName:"Choisir un nom pour écrire",chatEmpty:"Aucun message.",chatW:"obs.",chatHintP:"Les messages des observateurs s'affichent à la fin de la partie.",chatHintW:"Les joueurs ne verront vos messages qu'à la fin de la partie.",voice:"Vocal",lg_join:"{n} a rejoint la partie.",lg_watch:"{n} a rejoint la partie en observateur.",lg_left:"{n} s'est déconnecté.",lg_back:"{n} est revenu.",lg_start:"La partie commence.",lg_rematch:"Revanche : la partie recommence, camps échangés.",lg_table:"Table {k} : {g}.",vAsk:"🎙 Proposer le vocal",vOut:"Vocal proposé à {n}…",vInvite:"{n} propose de parler à voix haute.",vConn:"Connexion du vocal…",vOn:"Vocal avec {n}",vMute:"Couper le micro",vUnmute:"Rétablir le micro",vVol:"Volume de la voix",vHang:"Raccrocher",vNo:"{n} a refusé le vocal.",vEnd:"Vocal terminé.",vMic:"Micro inaccessible : le vocal n'a pas démarré.",vFail:"Le vocal n'a pas pu se connecter (réseau).",vRelay:"Vocal indisponible : la partie passe par un relais (réseau restreint).",vRelayNo:"Vocal impossible : la partie passe par un relais (réseau restreint).",vRelayEnd:"Vocal coupé : la liaison passe désormais par un relais (réseau restreint).",
- resumeBtn:"Reprendre",rs_title:"Parties en cours",rs_link:"Par lien",rs_move:"coup {n}",rs_del:"Supprimer",rs_delOk:"Confirmer",
+ resumeBtn:"Reprendre",rs_title:"Parties en cours",rs_link:"Par lien",rs_move:"coup {n}",rs_del:"Supprimer",rs_delOk:"Confirmer",gd_ailleurs:"La partie a avancé sur un autre appareil : la voici où elle en est.",
  cancel:"Annuler",confirmMv:"Confirmer",
  start:"Départ",startBtn:"Démarrer la partie",pass:"Passer",resign:"Abandonner",resignNo:"Continuer",resignYes:"Confirmer l'abandon",
  invite:"Inviter",codes:"Codes d’invitation",copy:"Copier",copied:"Copié",
@@ -144,7 +144,7 @@ const I18C={fr:{
  join:"Join a game with a code",code:"Game code",play:"Play",watch:"Watch",linkHint:"With an invitation link, the page connects on its own.",
  pickOpp:"Against whom?",back:"Back",m_link:"Invite with a link",m_linkTxt:"An opponent on another device, with a link or a code.",m_linkS:"Online",m_linkTxtS:"An opponent on another device: through the lobby, a link, a code or an invitation.",m_ai:"Computer",m_face:"Face to face",m_faceTxt:"Two players on the same screen, with a clock if you like.",localBtn:"Start the game",
  invitedT:"You are invited to a game",invitedTxt:"Choose the name your opponent will see, then click Play.",watchT:"You are invited to watch a game",watchTxt:"Choose the name the players will see, then click Watch, or stay anonymous.",anon:"Anonymous",watchersT:"Spectators ({n})",chat:"Chat",chatN:"Chat ({n})",chatPh:"Your message",chatSend:"Send",chatName:"Choose a name to write",chatEmpty:"No messages yet.",chatW:"spect.",chatHintP:"Spectators' messages are shown once the game is over.",chatHintW:"The players will only see your messages once the game is over.",voice:"Voice",lg_join:"{n} joined the game.",lg_watch:"{n} joined as a spectator.",lg_left:"{n} disconnected.",lg_back:"{n} is back.",lg_start:"The game begins.",lg_rematch:"Rematch: a new game begins, sides swapped.",lg_table:"Table {k}: {g}.",vAsk:"🎙 Offer voice chat",vOut:"Voice chat offered to {n}…",vInvite:"{n} offers to talk out loud.",vConn:"Connecting voice…",vOn:"Voice with {n}",vMute:"Mute the mic",vUnmute:"Unmute the mic",vVol:"Voice volume",vHang:"Hang up",vNo:"{n} declined voice chat.",vEnd:"Voice chat ended.",vMic:"Microphone unavailable: voice chat did not start.",vFail:"Voice chat could not connect (network).",vRelay:"Voice chat unavailable: the game goes through a relay (restricted network).",vRelayNo:"Voice chat impossible: the game goes through a relay (restricted network).",vRelayEnd:"Voice chat cut: the link now goes through a relay (restricted network).",
- resumeBtn:"Resume",rs_title:"Games in progress",rs_link:"By link",rs_move:"move {n}",rs_del:"Delete",rs_delOk:"Confirm",
+ resumeBtn:"Resume",rs_title:"Games in progress",rs_link:"By link",rs_move:"move {n}",rs_del:"Delete",rs_delOk:"Confirm",gd_ailleurs:"The game moved on on another device: here it is where it stands.",
  cancel:"Cancel",confirmMv:"Confirm",
  start:"Start",startBtn:"Start the game",pass:"Pass",resign:"Resign",resignNo:"Keep playing",resignYes:"Confirm resignation",
  invite:"Invite",codes:"Invitation codes",copy:"Copy",copied:"Copied",
@@ -179,7 +179,7 @@ const I18C={fr:{
  join:"Unirse a una partida con un código",code:"Código de la partida",play:"Jugar",watch:"Observar",linkHint:"Con un enlace de invitación, la página se conecta sola.",
  pickOpp:"¿Contra quién?",back:"Volver",m_link:"Invitar con un enlace",m_linkTxt:"Un adversario en otro dispositivo, con un enlace o un código.",m_linkS:"En línea",m_linkTxtS:"Un adversario en otro dispositivo: por la sala, un enlace, un código o una invitación.",m_ai:"Ordenador",m_face:"Cara a cara",m_faceTxt:"Dos jugadores en la misma pantalla, con reloj si quieres.",localBtn:"Empezar la partida",
  invitedT:"Te han invitado a una partida",invitedTxt:"Elige el nombre que verá tu adversario y pulsa Jugar.",watchT:"Te han invitado a observar una partida",watchTxt:"Elige el nombre que verán los jugadores y pulsa Observar, o quédate anónimo.",anon:"Anónimo",watchersT:"Espectadores ({n})",chat:"Chat",chatN:"Chat ({n})",chatPh:"Tu mensaje",chatSend:"Enviar",chatName:"Elige un nombre para escribir",chatEmpty:"Ningún mensaje.",chatW:"esp.",chatHintP:"Los mensajes de los espectadores se muestran al final de la partida.",chatHintW:"Los jugadores solo verán tus mensajes al final de la partida.",voice:"Voz",lg_join:"{n} se ha unido a la partida.",lg_watch:"{n} se ha unido como espectador.",lg_left:"{n} se ha desconectado.",lg_back:"{n} ha vuelto.",lg_start:"Empieza la partida.",lg_rematch:"Revancha: la partida vuelve a empezar, con los bandos cambiados.",lg_table:"Mesa {k}: {g}.",vAsk:"🎙 Proponer hablar por voz",vOut:"Voz propuesta a {n}…",vInvite:"{n} propone hablar por voz.",vConn:"Conectando la voz…",vOn:"Voz con {n}",vMute:"Silenciar el micro",vUnmute:"Activar el micro",vVol:"Volumen de la voz",vHang:"Colgar",vNo:"{n} ha rechazado la voz.",vEnd:"Voz terminada.",vMic:"Micrófono inaccesible: la voz no ha arrancado.",vFail:"La voz no ha podido conectarse (red).",vRelay:"Voz no disponible: la partida pasa por un relé (red restringida).",vRelayNo:"Voz imposible: la partida pasa por un relé (red restringida).",vRelayEnd:"Voz cortada: el enlace pasa ahora por un relé (red restringida).",
- resumeBtn:"Reanudar",rs_title:"Partidas en curso",rs_link:"Por enlace",rs_move:"jugada {n}",rs_del:"Borrar",rs_delOk:"Confirmar",
+ resumeBtn:"Reanudar",rs_title:"Partidas en curso",rs_link:"Por enlace",rs_move:"jugada {n}",rs_del:"Borrar",rs_delOk:"Confirmar",gd_ailleurs:"La partida ha avanzado en otro dispositivo: aquí está tal como va.",
  cancel:"Cancelar",confirmMv:"Confirmar",
  start:"Salida",startBtn:"Empezar la partida",pass:"Pasar",resign:"Abandonar",resignNo:"Continuar",resignYes:"Confirmar el abandono",
  invite:"Invitar",codes:"Códigos de invitación",copy:"Copiar",copied:"Copiado",
@@ -1607,7 +1607,7 @@ function nameEdit(sp,p){sp.className='nmEdit';sp.contentEditable='plaintext-only
   sp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sp.blur();}if(e.key==='Escape'){sp.textContent=seatName(p);sp.blur();}};
   sp.onblur=()=>{const v=sp.textContent.replace(/\s+/g,' ').trim().slice(0,24);if(!view)return;view.names=view.names.slice();view.names[p]=v||t(p?'p2':'p1');
     const c=view.customNames;view.customNames=[0,1].map(q=>q===p?!!v:c===true||role==='file'&&c===undefined||Array.isArray(c)&&!!c[q]);if(role==='test')LS.set(TK(),view);renderGame();};}
-function renderGame(){if(!view)return;pendSeen();if(role==='ai'){LS.set(AK(),{view,mySeat,level,...saveStamp(AK(),view.moves.length)});ocLive();}else if(role==='test')LS.set(TK(),view);else if(role==='local')localSave();
+function renderGame(){if(!view)return;pendSeen();if(role==='ai'||role==='local'){if(!saveWrite())return;ocLive();}else if(role==='test')LS.set(TK(),view);
   if(!view.tree&&(role==='test'||role==='file'||((role==='local'||role==='ai')&&replay(view,view.moves,view.result).over)))anaInit();   // a game on one screen, once over: analysis
   if(ana()&&!anaNode(view.moves)){let n=view.tree;for(const m of view.moves){let x=n.c.find(y=>y.m===m);if(!x){x={m,c:[]};n.c.push(x);}n=x;}}   // a path set from outside: grafted on the tree
   if(tirFill())return;   // a draw due (GAME.tirage): written in the moves, the board drawn by that call
@@ -2052,19 +2052,54 @@ function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;clearTi
       reglage:{...JSON.parse(JSON.stringify(lv)),...(typeof o.mode==='string'&&{mode:o.mode})},siege:me,coups:view.moves.slice(),abandon:!!res&&res.reason==='resign'&&res.winner!==me,
       nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,
       forces:Array.isArray(o.forces)?o.forces.filter(x=>x.i<view.moves.length):undefined,prive:o.prive!==false,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).then(r=>{if(!r||!r.ok)ocDrop(o);}).catch(()=>{});}catch(e){}}
-// The game in progress, to the server at each move (request of Thibault, 06.12.2026): a signed-in player only, at most
-// once every 2 s (the server takes 40 a minute); a public game is then in the salle and can be watched (#ordi-<code>). Nothing more once the game has
-// ended (ocSend), or when it would not be sent at its end (its level changed). Not kept by the server across a restart:
-// the next move sends it again (a reload too).
-const OCL={t:null,at:0,sig:'',q:''};
-function ocLiveOk(o){return !!o&&!o.envoye&&!!o.cle&&!o.mix&&o.niv===level&&!!LS.get(SRV_JK,'')&&regV()!==undefined&&!!GAME.levels&&!!GAME.levels[level];}
-function ocLive(){const o=view&&role==='ai'&&view.ordi;if(!ocLiveOk(o))return;const n=view.moves.length,q=o.cle+n+':'+(n?view.moves[n-1]:'');if(q===OCL.q)return;OCL.q=q;
-  clearTimeout(OCL.t);OCL.t=setTimeout(ocLiveGo,Math.max(0,2000-(Date.now()-OCL.at)));}
-function ocLiveGo(){OCL.t=null;const o=view&&role==='ai'&&view.ordi;if(!ocLiveOk(o))return;const sig=o.cle+'|'+view.moves.join(',');if(sig===OCL.sig)return;OCL.sig=sig;OCL.at=Date.now();
-  try{srvPost('/ordi/cours',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),siege:meS(),coups:view.moves.slice(),prive:o.prive!==false})
-    .then(r=>{if(r&&r.ok&&r.code)o.code=r.code;else if(r&&r.erreur==='trop_vite')OCL.sig='';}).catch(()=>{});}catch(e){}}
-// a game deleted (or that will not be sent): out of the server's games in progress
-function ocDrop(o){if(o&&o.cle&&o.code&&LS.get(SRV_JK,''))srvPost('/ordi/cours',{cle:o.cle,supprime:true}).catch(()=>{});}
+// The game in progress, to the server at each move (requests of Thibault, 06.12.2026 and 07.12.2026): a signed-in player
+// only, against the computer and face to face (view.garde {cle, rev}), at most once every 2 s (the server takes 40 a
+// minute). The server keeps it, with no limit of number or time, until it ends or is deleted (« Supprimer »): « Reprendre »
+// on the site's home opens it on any device (#garde-<code>, gdOpen). Against the computer, a public game is also in the
+// salle and can be watched (#ordi-<code>). rev: the server's count of the game's saves; a save from a tab or device behind
+// it changes nothing and that page takes the server's game (gdAdopt). Nothing more once a game against the computer has
+// ended (ocSend: the server keeps it in the history); a game face to face that ends is deleted from the server.
+const OCL={t:null,at:0,sig:'',q:'',busy:false};
+function gdO(){return (view&&(role==='ai'?view.ordi:role==='local'?view.garde:null))||null;}
+function gdOk(o){if(!o||!o.cle||!LS.get(SRV_JK,'')||regV()===undefined)return false;
+  return role==='ai'?!o.envoye&&!!GAME.levels&&!!GAME.levels[level]:role==='local'&&!o.fini;}
+function ocLive(){const o=gdO();if(!o||!o.cle)return;const n=view.moves.length,q=o.cle+n+':'+(n?view.moves[n-1]:'')+(view.result?':R':'');if(q===OCL.q)return;OCL.q=q;
+  if(role==='local'&&!o.fini&&!unfinished(view)){o.fini=true;clearTimeout(OCL.t);if(o.rev&&LS.get(SRV_JK,''))srvPost('/ordi/cours',{cle:o.cle,supprime:true}).catch(()=>{});return;}
+  if(!gdOk(o))return;clearTimeout(OCL.t);OCL.t=setTimeout(ocLiveGo,Math.max(0,2000-(Date.now()-OCL.at)));}
+// what the page keeps besides the moves, for another device (the server gives it back to this player only, 16 KB at most)
+function gdEtat(){const v={...view},o={...gdO()};for(const k of ['moves','tree','aiGame','ordi','garde','recvAt','elapsed','watchers','analysis'])delete v[k];
+  for(const k of ['cle','code','rev','envoye','fini'])delete o[k];if(role==='local')v.clock=remaining();
+  const e={view:v,o};if(JSON.stringify(e).length>15000)delete v.ct;if(JSON.stringify(e).length>15000)e.view={tc:v.tc||null,clock:v.clock};return e;}
+function ocLiveGo(){OCL.t=null;const o=gdO();if(!gdOk(o))return;if(OCL.busy){OCL.t=setTimeout(ocLiveGo,500);return;}
+  const sig=o.cle+'|'+view.moves.join(',');if(sig===OCL.sig)return;OCL.sig=sig;OCL.at=Date.now();
+  try{const b={cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),coups:view.moves.slice(),etat:gdEtat(),rev:o.rev};
+    if(role==='ai')Object.assign(b,{niveau:String(level),rang:lvKeys().indexOf(level),siege:meS(),prive:o.prive!==false});else b.mode='face';
+    OCL.busy=true;srvPost('/ordi/cours',b).then(r=>{OCL.busy=false;if(gdO()!==o)return;
+      if(r&&r.ok&&r.perime&&r.partie)gdAdopt(r.partie);
+      else if(r&&r.ok){if(r.code)o.code=r.code;if(r.rev){o.rev=r.rev;saveWrite();}}
+      else if(r&&r.erreur==='trop_vite')OCL.sig='';}).catch(()=>{OCL.busy=false;});}catch(e){OCL.busy=false;}}
+// a game deleted (or that will not be sent): out of the server's games
+function ocDrop(o){if(o&&o.cle&&(o.code||o.rev)&&LS.get(SRV_JK,''))srvPost('/ordi/cours',{cle:o.cle,supprime:true}).catch(()=>{});}
+// a game kept by the server, as this device's save under id ('ai' or 'local'); the page's own fields first, the server's
+// moves and its rev
+function gdSave(p,id){const e=p.etat&&typeof p.etat==='object'?p.etat:{},v0=e.view&&typeof e.view==='object'?e.view:{},o0=e.o&&typeof e.o==='object'?e.o:{},
+    g={...o0,cle:p.cle,code:p.code,rev:p.rev};
+  if(p.mode==='face'){const v={...soloView(p.regles,v0.tc||null),...v0,moves:p.coups.slice(),result:null,garde:g,elapsed:0,recvAt:0};
+    LS.set(K('local-'+id),{view:v,at:p.maj,an:p.coups.length});return 'local';}
+  const seat=p.siege===1?1:0,v={size:GAME.size,...p.regles,tc:null,names:seat===0?['me','ai']:['ai','me'],first:seat===0?'me':'ai',clock:[0,0],running:false,elapsed:0,
+    guestOn:true,watchers:0,started:true,ready:[true,true],paused:false,...v0,moves:p.coups.slice(),result:null,recvAt:Date.now(),
+    ordi:{repris:0,indices:0,forces:[],t0:Date.now(),niv:p.niveau,...g,envoye:false,prive:p.prive}};
+  LS.set(K('ai-'+id),{view:v,mySeat:seat,level:p.niveau,at:p.maj,an:p.coups.length});return 'ai';}
+// this page was behind the server (another tab or device played on): the server's game, where it stands
+function gdAdopt(p){OCL.sig=p.cle+'|'+p.coups.join(',');if(gdSave(p,SGID)==='ai')aiResume(SGID);else localResume(SGID);status(t('gd_ailleurs'));}
+// #garde-<code>: a game kept by the server, from the site's home; this device's save of it when it is not behind
+function gdOpen(code){const L=saveList(),cleOf=e=>e.v&&(e.v.ordi||e.v.garde)||{},loc0=L.find(e=>(e.mode==='ai'||e.mode==='local')&&cleOf(e).code===code);
+  const go=(md,id)=>{if(!(md==='ai'?aiResume(id):localResume(id)))setHash('');};
+  if(!LS.get(SRV_JK,'')||!SRV.url){if(loc0)go(loc0.mode,loc0.id);else setHash('');return;}
+  srvPost('/ordi/gardees',{code}).then(r=>{const p=r&&r.ok&&r.partie;
+    if(!p||p.jeu!==GAME.id){if(loc0&&r&&r.erreur==='reseau')go(loc0.mode,loc0.id);else{setHash('');status(t('te_introuvable'));}return;}
+    const loc=L.find(e=>(e.mode==='ai'||e.mode==='local')&&cleOf(e).cle===p.cle),id=loc?loc.id:gidNew();
+    const behind=!loc||(cleOf(loc).rev||0)<p.rev;if(behind)OCL.sig=p.cle+'|'+p.coups.join(',');go(behind?gdSave(p,id):loc.mode,id);});}
 // Free play ('test'): one person plays both sides on this device, with take-back and hints, no clock; the seat follows
 // the side to move and the board stays put.
 const TK=()=>K('test');   // the game on this device, kept across a reload
@@ -2084,9 +2119,9 @@ function testUndo(){if(!view.moves.length)return;stopAI();view.moves=view.moves.
 const LK=()=>K('local-'+SGID);
 const localRuns=st=>!!view.tc&&!view.result&&!(GAME.clockOff&&GAME.clockOff(view,st));
 function startLocal(rules,tc){stopAI();navAt=null;role='local';mySeat=0;C.stop=true;SGID=gidNew();setHash('local-'+SGID);
-  view=soloView(rules,tc);view.running=localRuns(GAME.replay(view,[]).st);
+  view=soloView(rules,tc);view.running=localRuns(GAME.replay(view,[]).st);view.garde={cle:ocNew().cle};
   resetUi();hintMv=null;showGame();renderGame();}
-function localSave(){if(role!=='local'||!view)return;LS.set(LK(),{view:{...view,clock:remaining(),elapsed:0,recvAt:0},...saveStamp(LK(),view.moves.length)});}
+function localSave(){if(role!=='local'||!view||!saveGuard(LK()))return;LS.set(LK(),{view:{...view,clock:remaining(),elapsed:0,recvAt:0},...saveStamp(LK(),view.moves.length)});SV.mine[LK()]=saveSig(view);}
 // stop the clocks where they are (the game ends)
 function localFreeze(){if(!view.tc)return;view.clock=remaining();view.running=false;view.elapsed=0;view.recvAt=Date.now();}
 function localPlay(code){if(view.result)return;const r=replay(view,view.moves,view.result);if(r.over)return;const s=r.st.turn;
@@ -2278,15 +2313,28 @@ function unfinished(g){if(!g||g.result)return false;try{return !GAME.replay(g,g.
 // keeps the single K('p2p-host'), K('p2p-guest'), K('p2p-pending') (its match page reads them) and is not listed; free play
 // and a loaded file keep their single K('test'). at: the time of the last move (an: the number of moves then). The address
 // names the game (#ai-<id>, #local-<id>, #host-<code>, #join-<code>): a reload, Back, two tabs. The home page lists the
-// unfinished ones, the latest first; beyond SAVEMAX the oldest goes without a word. A finished game is not listed; its save
-// stays an hour (a reload shows it), then goes.
-const SAVEMAX=5,SV={on:false,all:false,act:{}};
+// unfinished ones, the latest first, with no limit of number (request of Thibault, 07.12.2026: « on a un serveur
+// maintenant » ; before, five, and the server's tables counted among them). A finished game is not listed; its save stays
+// an hour (a reload shows it), then goes; a game never begun (each side has not played) a week.
+// Two tabs on one game (audit of 07.12.2026, n° 3): a tab writes its save only over what it wrote or read itself
+// (SV.mine, saveGuard); otherwise another tab played on, and this one takes that game (the « storage » event, or at its
+// next save).
+const SV={on:false,all:false,act:{},mine:{}};
 let SGID='';   // this tab's game against the computer or face to face
 const gidNew=()=>Date.now().toString(36);   // (the time: no draw from the random numbers)
 const netKey=(s,c)=>K('p2p-'+s+(MATCH&&MTW&&!MATCH.srv?'':'-'+c));   // the saves of a link game (a Mochalunt table: the single keys)
 // the time of the last move, carried in the save; a new save makes room
 function saveStamp(k,n){clearTimeout(SV.sum);SV.sum=setTimeout(()=>{try{sumPut(k);}catch(e){}},0);let a=SV.act[k];if(!a){const o=LS.get(k,null);a=SV.act[k]={n:o?o.an:-1,at:o&&o.at};if(!o)setTimeout(saveCap,0);}
   if(a.n!==n||!a.at){a.n=n;a.at=Date.now();}return {at:a.at,an:n};}
+const saveSig=v=>JSON.stringify([v.moves,v.result||null]);
+function saveGuard(k){const o=LS.get(k,null),m=SV.mine[k];return !o||!o.view||!Array.isArray(o.view.moves)||m===undefined||saveSig(o.view)===m;}
+// this tab's game against the computer or face to face, saved (false: another tab played on, this one now shows its game)
+function saveWrite(){if(role==='local'){if(!saveGuard(LK())){localResume(SGID);return false;}localSave();return true;}
+  if(role!=='ai')return true;const k=AK();if(!saveGuard(k)){aiResume(SGID);return false;}
+  LS.set(k,{view,mySeat,level,...saveStamp(k,view.moves.length)});SV.mine[k]=saveSig(view);return true;}
+if(typeof addEventListener==='function')addEventListener('storage',e=>{if(!view||!e.key||e.newValue==null||(role!=='ai'&&role!=='local'))return;const k=role==='ai'?AK():LK();if(e.key!==k)return;
+  let o=null;try{o=JSON.parse(e.newValue);}catch(x){}if(!o||!o.view||!Array.isArray(o.view.moves)||saveSig(o.view)===SV.mine[k])return;
+  if(role==='ai')aiResume(SGID);else localResume(SGID);});
 // the saves of this page made before (one per mode): one game each, kept
 function saveMigrate(){const now=Date.now();
   {const o=LS.get(K('ai'),null);if(o&&o.view&&Array.isArray(o.view.moves))LS.set(K('ai-'+gidNew()),{...o,level:LS.get(K('level'),null),at:now,an:o.view.moves.length});LS.del(K('ai'));}
@@ -2312,20 +2360,20 @@ function saveList(){const L=[],by={},pre=GAME.id+'-',ks=[];try{for(let i=0;i<loc
 // game against the computer ({jeu, page, lv}): « Encore une ? » (page#rejouer).
 const PAGE=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
 function sumPut(k){if(!GAME||MATCH||COQKIND==='match'||!view||!PAGE)return;const n=view.moves.length;let x=null;
-  if(role==='ai'&&k===AK())x={mode:'ai',href:'#ai-'+SGID,lv:GAME.levels&&GAME.levels[level]?lvName(level):''};
-  else if(role==='local'&&k===LK())x={mode:'local',href:'#local-'+SGID};
+  if(role==='ai'&&k===AK())x={mode:'ai',href:'#ai-'+SGID,lv:GAME.levels&&GAME.levels[level]?lvName(level):'',cle:view.ordi&&view.ordi.cle||undefined};
+  else if(role==='local'&&k===LK())x={mode:'local',href:'#local-'+SGID,cle:view.garde&&view.garde.cle||undefined};
   else if((role==='host'||role==='guest')&&!srvT()&&(role==='host'?H.code:C.code)){const me=mySeat>=0?mySeat:0;x={mode:'link',href:'#'+(role==='host'?'host-':'join-')+codeShow(role==='host'?H.code:C.code),opp:(view.names&&view.names[1-me])||''};}
   if(!x)return;let L=LS.get('waya-parties',[]);if(!Array.isArray(L))L=[];L=L.filter(e=>e&&e.key!==k);
   if(n>=2)L.unshift({key:k,jeu:GAME.id,page:PAGE,...x,n,at:Date.now(),done:!unfinished(view)});
-  LS.set('waya-parties',L.slice(0,30));}
+  LS.set('waya-parties',L);}
 function sumDel(keys){let L=LS.get('waya-parties',[]);if(!Array.isArray(L))return;const n=L.length;L=L.filter(e=>e&&!keys.includes(e.key));if(L.length!==n)LS.set('waya-parties',L);}
-function saveDel(e){if(e.mode==='ai'&&e.v&&e.v.ordi&&!e.v.ordi.envoye)ocDrop({...e.v.ordi,code:e.v.ordi.code||'?'});for(const k of e.keys)LS.del(k);sumDel(e.keys);if(e.mode==='link')LS.del(K('p2p-pending-'+e.id));}
-function saveCap(){const L=saveList();L.filter(e=>!e.done&&e.begun).slice(SAVEMAX).forEach(saveDel);for(const e of L)if(e.done&&Date.now()-e.at>36e5||!e.done&&!e.begun&&Date.now()-e.at>6048e5)saveDel(e);}
-function aiResume(id){const sv=LS.get(K('ai-'+id),null);if(!sv||!sv.view)return false;stopAI();navAt=null;role='ai';SGID=id;mySeat=sv.mySeat;C.stop=true;setHash('ai-'+id);
+function saveDel(e){if(e.mode==='ai'&&e.v&&e.v.ordi&&!e.v.ordi.envoye)ocDrop({...e.v.ordi,code:e.v.ordi.code||'?'});else if(e.mode==='local'&&e.v&&e.v.garde&&!e.v.garde.fini)ocDrop(e.v.garde);for(const k of e.keys)LS.del(k);sumDel(e.keys);if(e.mode==='link')LS.del(K('p2p-pending-'+e.id));}
+function saveCap(){const L=saveList();for(const e of L)if(e.done&&Date.now()-e.at>36e5||!e.done&&!e.begun&&Date.now()-e.at>6048e5)saveDel(e);}
+function aiResume(id){const sv=LS.get(K('ai-'+id),null);if(!sv||!sv.view||!Array.isArray(sv.view.moves))return false;SV.mine[K('ai-'+id)]=saveSig(sv.view);stopAI();navAt=null;role='ai';SGID=id;mySeat=sv.mySeat;C.stop=true;setHash('ai-'+id);
   if(sv.level&&GAME.levels&&GAME.levels[sv.level]){level=sv.level;for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;}   // the game's own level
   view={...sv.view,recvAt:Date.now()};resetUi();aiInfo=null;hintMv=null;showGame();renderGame();aiStep();return true;}
-function localResume(id){const sv=LS.get(K('local-'+id),null);if(!sv||!sv.view||!Array.isArray(sv.view.moves))return false;stopAI();navAt=null;role='local';SGID=id;C.stop=true;setHash('local-'+id);
-  view={...sv.view,elapsed:0,recvAt:Date.now()};const r=replay(view,view.moves,view.result);mySeat=r.st.turn;view.running=!r.over&&localRuns(r.st);resetUi();hintMv=null;showGame();renderGame();return true;}
+function localResume(id){const sv=LS.get(K('local-'+id),null);if(!sv||!sv.view||!Array.isArray(sv.view.moves))return false;SV.mine[K('local-'+id)]=saveSig(sv.view);stopAI();navAt=null;role='local';SGID=id;C.stop=true;setHash('local-'+id);
+  view={...sv.view,elapsed:0,recvAt:Date.now()};if(!view.garde)view.garde={cle:ocNew().cle};const r=replay(view,view.moves,view.result);mySeat=r.st.turn;view.running=!r.over&&localRuns(r.st);resetUi();hintMv=null;showGame();renderGame();return true;}
 // a link game: as its host (the table again, or the guest of whoever holds it now) or as its guest, the latest save
 function saveResume(e){if(e.mode==='ai')aiResume(e.id);else if(e.mode==='local')localResume(e.id);else if(e.srv)srvLink(e.id,true);else if(e.host)hostStart(e.s);else clientStart(e.id,e.s.name||nickGet()||t('p2'),false);}
 // the list (#resumeCard): folded at first, its heading tells how many games; one line per game, who and when, the rules, the move
@@ -2344,7 +2392,7 @@ function saveRender(){const box=$('resumeCard');if(!box)return;SV.on=true;saveCa
     for(const b of ax.children)b.type='button';li.hidden=i>0&&!SV.all;});}
 function init(){GAME.home();saveMigrate();saveRender();
   status('');
-  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-|ordi-|rejouer|decouvrir)/.test(location.hash))salleStart();   // the salle of this game, on its home
+  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-|ordi-|garde-|rejouer|decouvrir)/.test(location.hash))salleStart();   // the salle of this game, on its home
   // Refonte: the direct addresses of the site's home page (PROPOSITION.md § 3): #creer (the form « En ligne »), #ordi (the
   // form « Ordinateur »), #rejouer (a new game against the computer, with the settings kept), #decouvrir (the same at the
   // lowest level, with « Comment jouer »)
@@ -2355,6 +2403,7 @@ function init(){GAME.home();saveMigrate();saveRender();
       else startAI(aiFirst(),GAME.form('a'));return;}}
   {const mp=/^#partie-(o?\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(mp[1][0]==='o'?mp[1]:+mp[1]);return;}}
   {const mo=/^#ordi-([0-9a-f]{12})$/.exec(location.hash);if(mo&&SRV.url){ordiWatch(mo[1]);return;}}
+  {const mg=/^#garde-([0-9a-f]{12})$/.exec(location.hash);if(mg){gdOpen(mg[1]);return;}}
   // #ai-<id>, #local-<id>: that game; #ai, #local (older addresses): the latest of that mode
   {const m=/^#(ai|local)(?:-([a-z0-9]{6,12}))?$/.exec(location.hash);if(m){const id=m[2]||(saveList().find(e=>e.mode===m[1])||{}).id;if(id&&(m[1]==='ai'?aiResume(id):localResume(id)))return;setHash('');}}
   // #sgf=<file>: a game file of the site (a relative path on this server) opened for analysis, at its first position (24.11.2026)

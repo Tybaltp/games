@@ -19,8 +19,15 @@ if(window.COQ_SHELL)document.documentElement.classList.add('coqsite');
 <link rel="stylesheet" href="common/cards.css?v=13">
 <style>
 /* l'accueil : « Pour vous », « En ce moment », les cartes des jeux (common/cards.css), le pied */
-.pv .more{display:inline-block;margin-top:8px;font-size:.9rem;font-weight:600}
-.pv .more:hover{color:var(--accent)}
+.pv .pvH{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.pv .pvH h2{min-width:0}
+.pv .pvTog{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+.pv .pvTog:disabled{cursor:default}
+.pv .pvTog:not(:disabled):hover{color:var(--accent)}
+.pv #pvN{color:var(--muted);font-weight:inherit}
+.pv .pvAll{flex:none;font:inherit;font-size:.85rem;font-weight:600;color:var(--muted);background:none;border:0;padding:4px 0;cursor:pointer}
+.pv .pvAll:hover{color:var(--accent)}
+.pv .pvAll[hidden]{display:none}
 .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:16px 14px}
 .cards li{display:flex;flex-direction:column;gap:6px}
 .cards .cap{margin:0 2px;font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:6px}
@@ -51,7 +58,7 @@ footer a:hover{color:var(--accent)}
 <header id="wh" data-page="accueil"></header>
 <script src="common/entete.js?v=10"></script>
 <h1 id="intro" data-i18n="h1v"></h1>
-<section class="pv" id="pv" hidden><h2 data-i18n="pvT"></h2><ul class="tks" id="pvL"></ul><a class="more" id="pvMore" hidden></a><p class="err" id="pvErr"></p></section>
+<section class="pv" id="pv" hidden><div class="pvH"><h2><button type="button" id="pvTog" class="pvTog" aria-controls="pvL"><span data-i18n="pvT"></span> <span id="pvN"></span></button></h2><button type="button" class="pvAll" id="pvAll" hidden></button></div><ul class="tks" id="pvL"></ul><p class="err" id="pvErr"></p></section>
 <section id="now" hidden><h2 data-i18n="nowT"></h2><ul class="tks" id="nowL"></ul></section>
 <h2 id="jeux" data-i18n="gamesT"></h2>
 <ul class="cards" id="cards">
@@ -83,18 +90,15 @@ footer a:hover{color:var(--accent)}
 // cours), seulement quand il y en a ; les cartes des jeux ; le pied. Rien n'est proposé que le joueur n'ait demandé :
 // la phrase d'un jeu ne paraît qu'au survol de sa carte.
 const I18N = {
-  fr: { title: 'Waya.games', h1v: 'Jeux de stratégie à deux.', pvT: 'Pour vous', nowT: 'En ce moment', gamesT: 'Les jeux',
-    pvMore: 'Mes parties ({n})', pvDevice: 'sur cet appareil', pvAi: "contre l'ordinateur", pvFace: 'face à face', pvMove: 'coup {n}', pvDel: 'Supprimer', pvDelOk: 'Confirmer',
+  fr: { title: 'Waya.games', h1v: 'Jeux de stratégie à deux.', pvT: 'Parties en attente', pvAll: 'Tout voir', pvFold: 'Replier', pvAMoi: 'à vous de jouer', pvAssis: 'quelqu’un s’est assis', nowT: 'En ce moment', gamesT: 'Les jeux', pvDevice: 'sur cet appareil', pvAi: "contre l'ordinateur", pvFace: 'face à face', pvMove: 'coup {n}', pvDel: 'Supprimer', pvDelOk: 'Confirmer', pvLv: 'niveau {n}',
     lvWait: '{n} tables en attente', lvWait1: '1 table en attente', lvLive: '{n} parties en cours', lvLive1: '1 partie en cours',
     report: 'Signaler un problème ou faire une suggestion', dataA: 'Ce que le site garde',
     rp_subj: 'waya (accueil) : problème ou suggestion', rp_body: 'Décrivez le problème ou la suggestion ici :', rp_info: 'Renseignements ajoutés par la page' },
-  en: { title: 'Waya.games', h1v: 'Two-player strategy games.', pvT: 'For you', nowT: 'Right now', gamesT: 'The games',
-    pvMore: 'My games ({n})', pvDevice: 'on this device', pvAi: 'against the computer', pvFace: 'face to face', pvMove: 'move {n}', pvDel: 'Delete', pvDelOk: 'Confirm',
+  en: { title: 'Waya.games', h1v: 'Two-player strategy games.', pvT: 'Games waiting', pvAll: 'See all', pvFold: 'Show less', pvAMoi: 'your move', pvAssis: 'someone sat down', nowT: 'Right now', gamesT: 'The games', pvDevice: 'on this device', pvAi: 'against the computer', pvFace: 'face to face', pvMove: 'move {n}', pvDel: 'Delete', pvDelOk: 'Confirm', pvLv: 'level {n}',
     lvWait: '{n} tables waiting', lvWait1: '1 table waiting', lvLive: '{n} games in progress', lvLive1: '1 game in progress',
     report: 'Report a problem or make a suggestion', dataA: 'What the site keeps',
     rp_subj: 'waya (home page): problem or suggestion', rp_body: 'Describe the problem or the suggestion here:', rp_info: 'Details added by the page' },
-  es: { title: 'Waya.games', h1v: 'Juegos de estrategia para dos.', pvT: 'Para ti', nowT: 'Ahora mismo', gamesT: 'Los juegos',
-    pvMore: 'Mis partidas ({n})', pvDevice: 'en este dispositivo', pvAi: 'contra el ordenador', pvFace: 'cara a cara', pvMove: 'jugada {n}', pvDel: 'Borrar', pvDelOk: 'Confirmar',
+  es: { title: 'Waya.games', h1v: 'Juegos de estrategia para dos.', pvT: 'Partidas pendientes', pvAll: 'Ver todo', pvFold: 'Ver menos', pvAMoi: 'te toca jugar', pvAssis: 'alguien se ha sentado', nowT: 'Ahora mismo', gamesT: 'Los juegos', pvDevice: 'en este dispositivo', pvAi: 'contra el ordenador', pvFace: 'cara a cara', pvMove: 'jugada {n}', pvDel: 'Borrar', pvDelOk: 'Confirmar', pvLv: 'nivel {n}',
     lvWait: '{n} mesas en espera', lvWait1: '1 mesa en espera', lvLive: '{n} partidas en curso', lvLive1: '1 partida en curso',
     report: 'Informar de un problema o hacer una sugerencia', dataA: 'Lo que guarda el sitio',
     rp_subj: 'waya (inicio): problema o sugerencia', rp_body: 'Describe el problema o la sugerencia aquí:', rp_info: 'Datos añadidos por la página' },
@@ -108,8 +112,7 @@ const T = (k, v) => {
 };
 const SRVON = typeof WAYA !== 'undefined' && !!WAYA.url;
 const BETA = true;   // « (beta) » dans le titre, sur waya.games aussi (décision de Thibault, 01.12.2026)
-const PVMAX = 5;                       // « Pour vous » : cinq lignes, le reste dans « Mes parties »
-const D = { salle: null, inv: [], compte: SRVON && WAYA.jeton() ? WAYA.get('waya-compte') : null, X: null };
+const D = { salle: null, inv: [], gardees: [], tout: false, compte: SRVON && WAYA.jeton() ? WAYA.get('waya-compte') : null, X: null };
 
 // les anciennes adresses des feuilles « Jouer » et « Créer »
 if (location.hash === '#creer') location.replace('creer.html');
@@ -182,43 +185,66 @@ function draw() {
   const enCours = ((s && s.enCours) || []).filter((x) => !moi || !x.joueurs.includes(moi));
   $e('intro').hidden = !!c;
 
-  // Pour vous : les invitations, puis les parties à reprendre (l'adversaire en ligne d'abord)
+  // « Parties en attente (N) » (décision de Thibault, 07.12.2026) : d'abord les invitations et mes tables où quelqu'un
+  // vient de s'asseoir ; puis mes parties en ligne dont l'adversaire est là, celles où c'est à moi d'abord ; puis les
+  // autres (en ligne, contre l'ordinateur, face à face, les parties gardées par le serveur et celles de cet appareil), les
+  // plus récentes d'abord. Repliée : les deux premiers groupes, ou à défaut les trois plus récentes ; le titre déplie
+  // tout. N compte tout. Un visiteur : les parties de cet appareil.
+  const miennes = c && s && s.miennes ? s.miennes : [];
+  const dev = partiesAppareil(), G = c ? D.gardees.filter((g) => g.n >= 2) : [], gk = new Set(G.map((g) => g.cle));
+  const assis = (x) => x.phase === 'attente' && !!x.adversaire, present = (x) => !assis(x) && !!x.enLigne && x.phase === 'jeu';
+  const A = (c ? D.inv : []).map((x) => ({ inv: x })).concat(miennes.filter(assis).map((x) => ({ srv: x })));
+  const B = miennes.filter(present).sort((x, y) => (!!y.aMoi - !!x.aMoi) || (y.maj - x.maj)).map((x) => ({ srv: x }));
+  const C = miennes.filter((x) => !assis(x) && !present(x)).map((x) => ({ srv: x, at: x.maj || 0 }))
+    .concat(G.map((g) => ({ garde: g, dev: dev.find((x) => x.cle === g.cle), at: g.maj || 0 })))
+    .concat(dev.filter((x) => !x.cle || !gk.has(x.cle)).map((x) => ({ dev: x, at: x.at || 0 })))
+    .sort((x, y) => y.at - x.at);
+  const R = A.concat(B, C), court = A.length + B.length ? A.length + B.length : Math.min(3, C.length);
   const ul = $e('pvL');
   ul.textContent = '';
-  for (const x of c ? D.inv : []) {
-    const match = x.jeu === 'mochalunt';
-    const cle = match ? (x.quoi === 'jouer' ? 'sl_invMatch' : 'sl_invMatchW') : x.reprise ? 'sl_invReprise' : x.quoi === 'jouer' ? 'sl_invJouer' : x.quoi === 'analyse' ? 'sl_invAnalyse' : 'sl_invRegarder';
-    slLine(ul, { jeu: x.jeu, cls: 'inv', title: slTx(cle, { n: x.de }, lang), sub: [slGame(x.jeu).n, ilya(x.a)],
-      btns: [{ label: slTx('sl_accept', null, lang), primary: true, on: () => repondre(x, 'oui') }, { label: slTx('sl_decline', null, lang), on: () => repondre(x, 'non') }] });
-  }
-  const miennes = c && s && s.miennes ? s.miennes : [];
-  const R = miennes.map((x) => ({ srv: x, on: !!x.enLigne, at: x.maj || 0 }))
-    .concat(partiesAppareil().map((x) => ({ dev: x, on: false, at: x.at || 0 })))
-    .sort((a, b) => (b.on - a.on) || (b.at - a.at));
-  for (const r of R.slice(0, PVMAX)) {
-    if (r.srv) {
+  const quand = (at) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(at));
+  for (const r of D.tout ? R : R.slice(0, court)) {
+    if (r.inv) {
+      const x = r.inv, match = x.jeu === 'mochalunt';
+      const cle = match ? (x.quoi === 'jouer' ? 'sl_invMatch' : 'sl_invMatchW') : x.reprise ? 'sl_invReprise' : x.quoi === 'jouer' ? 'sl_invJouer' : x.quoi === 'analyse' ? 'sl_invAnalyse' : 'sl_invRegarder';
+      slLine(ul, { jeu: x.jeu, cls: 'inv', title: slTx(cle, { n: x.de }, lang), sub: [slGame(x.jeu).n, ilya(x.a)],
+        btns: [{ label: slTx('sl_accept', null, lang), primary: true, on: () => repondre(x, 'oui') }, { label: slTx('sl_decline', null, lang), on: () => repondre(x, 'non') }] });
+    } else if (r.garde) {
+      const g = r.garde, lv = r.dev && r.dev.lv ? r.dev.lv : g.rang != null ? T('pvLv', { n: g.rang }) : '';
+      const quoi = g.mode === 'face' ? T('pvFace') : T('pvAi') + (lv ? ', ' + minuscule(lv) : '');
+      slLine(ul, { jeu: g.jeu, title: (b) => { slGameTitle(b, g.jeu); b.append(' · ' + quoi); },
+        sub: [T('pvMove', { n: g.n }), quand(g.maj)],
+        btns: [{ label: slTx('sl_resume', null, lang), primary: true, href: slGame(g.jeu).page + '.html#garde-' + g.code },
+          { label: T('pvDel'), on: (e) => supprimer(r.dev, e.currentTarget, g) }] });
+    } else if (r.srv) {
+      // une partie en ligne : pas de « Supprimer » (absence, ajournement et forfait la règlent)
       const x = r.srv, match = x.jeu === 'mochalunt';
       slLine(ul, { jeu: x.jeu,
         title: (b) => { slGameTitle(b, x.jeu); b.append(x.adversaire ? ' · ' + slTx('sl_vs', { n: x.adversaire }, lang) : ''); },
         sub: [x.enLigne ? mk('span', 'on', slTx('sl_online', null, lang)) : null,
+          x.aMoi ? T('pvAMoi') : null,
           match && x.id ? slMid(x.id, lang) : null,
-          x.phase === 'attente' ? slTx('sl_waiting', null, lang) : x.ajournee ? slTx('sl_adj', null, lang) : match ? slTx('sl_mtable', { k: x.table, n: x.n }, lang) : slMoves(x.coups, lang),
+          x.phase === 'attente' ? (x.adversaire ? T('pvAssis') : slTx('sl_waiting', null, lang)) : x.ajournee ? slTx('sl_adj', null, lang) : match ? slTx('sl_mtable', { k: x.table, n: x.n }, lang) : slMoves(x.coups, lang),
           match ? '' : slTc(x.tc, lang)],
         btns: [{ label: slTx('sl_resume', null, lang), primary: true, href: slHref('mienne', x) }] });
     } else {
       const x = r.dev;
       const quoi = x.mode === 'ai' ? T('pvAi') + (x.lv ? ', ' + minuscule(x.lv) : '') : x.mode === 'local' ? T('pvFace') : x.opp ? slTx('sl_vs', { n: x.opp }, lang) : '';
-      const quand = new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(x.at));
       slLine(ul, { jeu: x.jeu, title: (b) => { slGameTitle(b, x.jeu); b.append(' · ' + quoi); },
-        sub: [T('pvDevice'), T('pvMove', { n: x.n }), quand],
+        sub: [T('pvDevice'), T('pvMove', { n: x.n }), quand(x.at)],
         btns: [{ label: slTx('sl_resume', null, lang), primary: true, href: x.page + '.html' + x.href },
-          ...(x.mode === 'ai' ? [{ label: T('pvDel'), on: (e) => supprimer(x, e.currentTarget) }] : [])] });
+          ...(x.mode === 'ai' || x.mode === 'local' ? [{ label: T('pvDel'), on: (e) => supprimer(x, e.currentTarget) }] : [])] });
     }
   }
-  $e('pv').hidden = !ul.children.length;
-  const plus = $e('pvMore');
-  plus.hidden = !(c && R.length > PVMAX);
-  if (c) { plus.textContent = T('pvMore', { n: R.length }); plus.href = slPlayer(c.nom); }
+  $e('pv').hidden = !R.length;
+  // le titre déplie ou replie ; « Tout voir » (ou « Replier ») à sa droite, quand il y a plus que ce qui est montré
+  const tog = $e('pvTog'), all = $e('pvAll'), plus = R.length > court;
+  $e('pvN').textContent = '(' + R.length + ')';
+  tog.setAttribute('aria-expanded', D.tout && plus ? 'true' : 'false');
+  tog.disabled = !plus;
+  all.hidden = !plus;
+  all.textContent = T(D.tout ? 'pvFold' : 'pvAll');
+  tog.onclick = all.onclick = () => { D.tout = !D.tout; draw(); };
 
   // En ce moment : les tables en attente, puis les parties en cours ; trois lignes ; rien quand il n'y a rien
   const nl = $e('nowL');
@@ -234,25 +260,37 @@ function draw() {
   });
 }
 
-// Supprimer une partie contre l'ordinateur gardée sur cet appareil (demande de Thibault, 06.12.2026) : un second clic
-// confirme (le bouton le dit quelques secondes, comme sur la page du jeu) ; le serveur l'oublie aussi, si elle y était
-// en cours (common/core.js, ocLive)
-function supprimer(x, b) {
+// Supprimer une partie contre l'ordinateur ou face à face (demandes de Thibault, 06 et 07.12.2026) : un second clic
+// confirme (le bouton le dit quelques secondes, comme sur la page du jeu) ; le serveur l'oublie aussi (g : sa ligne
+// ; common/core.js, ocLive) ; x : la sauvegarde de cet appareil, s'il en a une
+function supprimer(x, b, g) {
   if (!b.classList.contains('rsSure')) {
     b.classList.add('rsSure'); b.textContent = T('pvDelOk');
     setTimeout(() => { if (b.isConnected) { b.classList.remove('rsSure'); b.textContent = T('pvDel'); } }, 4000);
     return;
   }
   let sv = null;
-  try { sv = JSON.parse(localStorage.getItem(x.key)); } catch (e) { /* rien */ }
-  const o = sv && sv.view && sv.view.ordi;
-  if (o && o.cle && !o.envoye && SRVON && WAYA.jeton()) WAYA.post('/ordi/cours', { cle: o.cle, supprime: true }).catch(() => {});
-  try {
+  try { sv = x ? JSON.parse(localStorage.getItem(x.key)) : null; } catch (e) { /* rien */ }
+  const o = sv && sv.view && (sv.view.ordi || sv.view.garde), cle = g ? g.cle : o && !o.envoye ? o.cle : null;
+  if (cle && SRVON && WAYA.jeton()) WAYA.post('/ordi/cours', { cle, supprime: true }).then(gardees).catch(() => {});
+  if (g) D.gardees = D.gardees.filter((y) => y.cle !== g.cle);
+  if (x) try {
     localStorage.removeItem(x.key);
     const L = JSON.parse(localStorage.getItem('waya-parties')) || [];
     localStorage.setItem('waya-parties', JSON.stringify(L.filter((e) => e && e.key !== x.key)));
   } catch (e) { /* rien */ }
   draw();
+}
+
+// les parties interrompues gardées par le serveur pour ce compte (/ordi/gardees) : à la connexion, puis quand une partie
+// de cet appareil change, ou que la page revient au premier plan (une partie jouée sur un autre appareil)
+let gdT = null;
+function gardees() {
+  clearTimeout(gdT);
+  gdT = setTimeout(() => {
+    if (!SRVON || !WAYA.jeton()) { D.gardees = []; return; }
+    WAYA.post('/ordi/gardees', {}).then((r) => { if (r && r.ok && Array.isArray(r.parties)) { D.gardees = r.parties; draw(); } }).catch(() => {});
+  }, 300);
 }
 
 function repondre(x, op) {
@@ -271,7 +309,7 @@ apply();
 if (!SRVON) { const w = document.querySelector('#wh .wa'); if (w) w.hidden = true; }
 else if (!window.COQ_SHELL) {
   D.X = WAYA.connect({
-    hello: (d) => { D.compte = d.compte || null; if (!d.compte) D.inv = []; D.X.send({ t: 'salle', ordi: true }); draw(); },
+    hello: (d) => { D.compte = d.compte || null; if (!d.compte) { D.inv = []; D.gardees = []; } else gardees(); D.X.send({ t: 'salle', ordi: true }); draw(); },
     on: (d) => {
       if (d.t === 'invitations') D.inv = d.liste || [];
       else if (d.t === 'salle') D.salle = d;
@@ -284,7 +322,8 @@ else if (!window.COQ_SHELL) {
   });
   setInterval(draw, 30000);   // les âges (« depuis 4 min »)
 }
-addEventListener('storage', (e) => { if (e.key === 'waya-parties') draw(); });
+addEventListener('storage', (e) => { if (e.key === 'waya-parties') { draw(); if (D.compte) gardees(); } });
+addEventListener('visibilitychange', () => { if (!document.hidden && D.compte) gardees(); });
 
 // « Signaler un problème ou faire une suggestion » : un e-mail prérempli (la page, sa version, l'appareil) ; l'adresse est assemblée au clic
 $e('reportLink').onclick = (e) => {
