@@ -1880,6 +1880,7 @@ function sfRender(r){const sc=$('startCard');if(!sc||!view)return;const net=role
     else if(rd)msg=t('st_waitClick',{n:nm(1-mySeat)});else if(view.ready&&view.ready[1-mySeat])msg=t('sf_clicked',{n:nm(1-mySeat)});}
   else if(goLeft>3000)msg=t('sf_go');else big=String(Math.max(1,Math.ceil(goLeft/1000)));
   const P=stage==='go'||stage==='choose'?null:srvPre();if(P&&P.msg)msg=P.msg;   // a server table: the creator launches, the one seated confirms
+  if(P&&P.lance&&P.start&&htOpen())setTimeout(htClose,0);   // launched while « Comment jouer » is open: the card closes, the confirmation shows
   clearTimeout(sfRender.t);if(P&&P.lance)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},1000);   // (the seconds left to confirm)
   if(stage==='go'&&goLeft>0)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},goLeft%1000+15);   // on the second, not on the next tick
   const set=(id,x)=>{const e=$(id);if(!e)return;if(e.textContent!==x)e.textContent=x;e.hidden=!x;};
