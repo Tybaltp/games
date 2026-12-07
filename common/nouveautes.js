@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-06', t: 'fonction', l: 'arimaa.html',
+    fr: 'Arimaa : les niveaux faibles de l’ordinateur ne jouent plus de tours au hasard. Ce sont trois nouveaux niveaux où l’ordinateur joue toujours de vrais tours, mais juge plus ou moins mal les positions. L’échelle passe de neuf à six niveaux.',
+    en: 'Arimaa: the computer’s weak levels no longer play random turns. They are replaced by three new levels where the computer always plays real turns but misjudges positions more or less. The ladder goes from nine levels to six.',
+    es: 'Arimaa: los niveles débiles del ordenador ya no juegan turnos al azar. Los sustituyen tres niveles nuevos en los que el ordenador siempre juega turnos de verdad, pero juzga peor las posiciones. La escala pasa de nueve a seis niveles.' },
   { d: '2026-12-06', t: 'fonction', l: 'slither.html',
     fr: 'Slither : au niveau 16 aussi, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale.',
     en: 'Slither: at level 16 too, the computer answers much faster on devices that allow it, with the same strength.',
