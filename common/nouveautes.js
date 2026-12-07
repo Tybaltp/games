@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-07', t: 'fonction',
+    fr: 'Parties contre l’ordinateur : une fois connecté, vos parties finies figurent dans votre historique et dans celui du site ; cochez « Partie privée » pour qu’elles ne soient visibles que de vous. Une partie publique en cours peut être observée par les autres joueurs. Sur l’accueil, une partie commencée peut être supprimée.',
+    en: 'Games against the computer: when you are signed in, your finished games appear in your history and in the site’s; tick “Private game” to keep them visible to you only. Other players can watch a public game in progress. On the home page, a game you have started can be deleted.',
+    es: 'Partidas contra el ordenador: con la sesión iniciada, tus partidas terminadas aparecen en tu historial y en el del sitio; marca «Partida privada» para que solo las veas tú. Los demás jugadores pueden observar una partida pública en curso. En la página de inicio, una partida empezada se puede borrar.' },
   { d: '2026-12-06', t: 'fonction', l: 'arimaa.html',
     fr: 'Arimaa : les niveaux faibles de l’ordinateur ne jouent plus de tours au hasard. Ce sont trois nouveaux niveaux où l’ordinateur joue toujours de vrais tours, mais juge plus ou moins mal les positions. L’échelle passe de neuf à six niveaux.',
     en: 'Arimaa: the computer’s weak levels no longer play random turns. They are replaced by three new levels where the computer always plays real turns but misjudges positions more or less. The ladder goes from nine levels to six.',
