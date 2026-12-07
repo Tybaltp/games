@@ -414,7 +414,7 @@ function status(txt,cls,btns){barLast={txt:txt||'',cls:cls||'',btns:(btns||[]).f
     for(const b of btns){const e=document.createElement('button');e.type='button';e.title=b.label;if(b.primary)e.className='primary';if(b.id)e.id=b.id;e.onclick=b.on;
       // b.short: a shorter label, used only when the buttons don't fit in the bar
       if(b.short){const l=document.createElement('span'),k=document.createElement('span');l.className='bl';l.textContent=b.label;k.className='bs';k.textContent=b.short;e.append(l,k);}else e.textContent=b.label;
-      if(b.think){e.classList.add('thinkBtn');e.appendChild(thinkDots());if(aiBar)e.appendChild(thinkBar());}
+      if(b.think){e.classList.add('thinkBtn');if(aiShow)e.appendChild(thinkDots());if(aiBar&&aiBarOn)e.appendChild(thinkBar());}
       if(b.hover){e.onpointerenter=ev=>{if(ev.pointerType!=='touch')b.hover(true);};e.onpointerleave=()=>b.hover(false);}bx.appendChild(e);}}
   fitBtns();bandSync(true);}
 // Short labels when the full ones overflow the bar; if the buttons still overflow, they wrap onto a second row and the
@@ -1602,13 +1602,13 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
   // being prepared), with the game's own commands · move complete: Reset + Confirm · suggestion shown: Play this move +
   // Dismiss · waiting states: the message only.
   const prep=GAME.preparing(),RST={label:t('reset'),on:GAME.cancel};
-  const hintPre=busy==='hint'&&!aiShow;   // a hint asked for, its sign not shown yet (AI_SHOW_MS): the bar as before the click
+  const hintPre=busy==='hint'&&!thinkAny();   // a hint asked for, its sign not shown yet (AI_SHOW_MS): the bar as before the click
   const undoB=canUndo()&&(!A||aiEnd())&&(!busy||hintPre)&&undoOk(r)?{label:t('undo'),short:t('undoS'),on:hintPre?()=>{hintOff();doUndo();}:doUndo}:null;
   const hintB=canHint()&&(!busy||hintPre)&&mine&&(!GAME.hintable||GAME.hintable(o))?{label:t('hint'),on:hintPre?()=>{}:doHint}:null;
   const idle=[undoB,hintB];
   if(r.over){const q=GAME.quietWhy&&GAME.quietWhy(r.over.why)?'Q':'';   // the game's own reasons left out (GAME.quietWhy)
     status(r.over.w<0?t('draw'+q,{why:t(r.over.why)}):r.over.w===meS()&&!solo()&&role!=='file'?t('youWin'+q,{why:t(r.over.why)}):t('wins'+q,{n:nm(r.over.w),why:t(r.over.why)}),'win',navAt===null?[undoB]:null);}
-  else if(busy==='hint'&&aiShow)status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[{label:t('dismiss'),on:hintOff},{label:t('hintNow'),on:playNow,think:true}]);   // the hint's button, where it was: a second press shows the best move so far
+  else if(busy==='hint'&&thinkAny())status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[{label:t('dismiss'),on:hintOff},{label:t('hintNow'),on:hintNowOk,think:true}]);   // the hint's button, where it was: a second press shows the best move so far
   else if(role==='ai'&&busy==='ai')status(t(aiSlow?'aiSlow':'st_aiThinking'),'',aiSlow?[{label:t('playNow'),primary:true,on:playNow}]:null);
   else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t('st_aiFailed'),'',[undoB]);   // the computer could not play (aiStep)
   else if(!view.started&&(role==='host'||role==='guest'||role==='watch'))status('');   // before the game: the frame over the board says it all
@@ -1651,7 +1651,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
     const h=document.createElement('div');h.className='who';h.innerHTML=`<span class="dot c${p}"></span>`;const sn=srvT()&&!view.anOnly&&view.srv&&view.srv.sieges&&view.srv.sieges[p]&&view.srv.sieges[p].nom,nmx=document.createElement(sn?'a':'span');nmx.textContent=nm(p);h.appendChild(nmx);
     if(sn){nmx.className='nmLink';nmx.href='joueur.html#'+encodeURIComponent(sn);nmx.title=sn;if(COQKIND==='match'||srvT()&&view.started&&!r.over){nmx.target='_blank';nmx.rel='noopener';}}   // an account: its player page (a game on: in a new tab)
     if(V.st==='on'&&p!==seatN()){const vi=document.createElement('span');vi.className='vmic';vi.textContent='🎙';vi.title=t('vOn',{n:nm(p)});h.appendChild(vi);}
-    if(role==='ai'&&busy==='ai'&&aiShow&&p!==mySeat){el.classList.add('thinking');h.appendChild(thinkDots());if(aiBar)el.appendChild(thinkBar());}   // the computer is thinking
+    if(role==='ai'&&busy==='ai'&&thinkAny()&&p!==mySeat){el.classList.add('thinking');if(aiShow)h.appendChild(thinkDots());if(aiBar&&aiBarOn)el.appendChild(thinkBar());}   // the computer is thinking
     if(role==='test'||role==='file')nameEdit(nmx,p);
     const ck=document.createElement('div');ck.className='clock';ck.id='clock'+p;if(!view.tc)ck.hidden=true;else if(view.tc.inc)ck.dataset.inc=t('tc_inc',{s:view.tc.inc/1e3});
     el.append(h,ck);if(GAME.playerCard)GAME.playerCard(el,p,d);host.appendChild(el);}
@@ -1914,19 +1914,33 @@ const AI_SLOW_MS=10000;
 let worker=null,pool=[],reqId=0,cbs={},prog={},busy='',aiInfo=null,hintMv=null,aiLast=null;   // aiLast: the computer's last search (draw offers)
 let aiErr=-1;   // the computer could not play at this move (two searches without a move): a message, the game left usable
 let aiSlow=false,slowT=0,aiNow=null;   // the search in flight has passed AI_SLOW_MS · its timer · what « Play now » does
-// The sign that the computer is thinking (decision of Thibault, 05.12.2026): past AI_SHOW_MS of a search (nothing before:
-// no blinking at the small levels), three dots in the computer's card, and for a level that counts in simulations
-// (nn, mcts: more than one) a thin bar, the simulations done out of those aimed at (the worker's reports: n out of t,
-// else the level's sims). A search in several stretches (Slither, Ponte: two half-moves) fills the bar once per stretch.
-// A hint: the same on its button, which then shows the best move found so far (playNow); Dismiss drops the search.
-const AI_SHOW_MS=500;
-let aiShow=false,showT=0,aiBar=null;   // the sign is shown · its timer · {n,t} when the search in flight counts simulations
+// The sign that the computer is thinking (decisions of Thibault, 05.12.2026): three dots in the computer's card, and for
+// a level that counts in simulations (nn, mcts: more than one) a thin bar, the simulations done out of those aimed at
+// (the worker's reports: n out of t, else the level's sims). A search in several stretches (Slither, Ponte: two
+// half-moves) fills the bar once per stretch. A hint: the same on its button, which then shows the best move found so
+// far (playNow); Dismiss drops the search.
+// When it shows: by the time the answer is expected to take, the mean time of the searches of the same setting on this
+// device (a sliding mean, kept per game: K('ai-ms')). Expected past AI_DOTS_MS: the dots from the start of the search;
+// past AI_SHOW_MS: the bar too, from the start. Expected sooner: nothing (no blinking at the small levels), unless the
+// search does pass AI_SHOW_MS. Not measured yet (the first search of a setting on this device): the search itself is
+// the measure, the dots once it passes AI_DOTS_MS, the bar once it passes AI_SHOW_MS. The first search of a page also
+// starts the worker and loads the network: its time counts only past AI_COLD_MS, and until another is measured ([ms], then ms).
+const AI_SHOW_MS=500,AI_DOTS_MS=200,AI_COLD_MS=2000;
+let aiShow=false,aiBarOn=false,showT=0,barT=0,aiT0=0,aiWarm=false,aiBar=null;   // the dots are shown · the bar is · their timers · the search's start · {n,t} when the search in flight counts simulations
 const thinkPct=()=>aiBar&&aiBar.t>0?Math.max(0,Math.min(100,100*aiBar.n/aiBar.t)):0;
-function thinkOff(){clearTimeout(showT);aiShow=false;aiBar=null;}
+function thinkOff(){clearTimeout(showT);clearTimeout(barT);aiShow=aiBarOn=false;aiBar=null;}
+function thinkOn(key){const v=(LS.get(K('ai-ms'),null)||{})[key],ms=Array.isArray(v)?(v[0]>=AI_COLD_MS?v[0]:undefined):v,known=typeof ms==='number';aiT0=performance.now();
+  aiShow=known&&ms>=AI_DOTS_MS;aiBarOn=known&&ms>=AI_SHOW_MS&&!!aiBar;
+  if((aiShow||aiBarOn)&&view&&busy)renderGame();
+  if(!aiShow)showT=setTimeout(()=>{aiShow=true;if(view&&busy)renderGame();},known?AI_SHOW_MS:AI_DOTS_MS);
+  if(!aiBarOn&&aiBar)barT=setTimeout(()=>{aiBarOn=true;if(view&&busy)renderGame();},AI_SHOW_MS);}
+function thinkTook(key){const m=LS.get(K('ai-ms'),null)||{},d=performance.now()-aiT0;const w=aiWarm;aiWarm=true;if(!w&&m[key]!==undefined)return;m[key]=w?Math.round(typeof m[key]==='number'?.6*m[key]+.4*d:d):[Math.round(d)];LS.set(K('ai-ms'),m);}
+const thinkAny=()=>aiShow||aiBarOn;
+const hintNowOk=()=>{if(performance.now()-aiT0>=AI_SHOW_MS)playNow();};   // not on a double click: the search has hardly begun
 function thinkDots(){const d=document.createElement('span');d.className='thinkDots';d.setAttribute('role','img');d.setAttribute('aria-label',t('st_aiThinking'));d.append(document.createElement('i'),document.createElement('i'),document.createElement('i'));return d;}
 function thinkBar(){const b=document.createElement('span'),i=document.createElement('i');b.className='thinkBar';b.dataset.p=i.style.width=thinkPct()+'%';b.appendChild(i);return b;}
 // a report of the search: the bars follow, without a new render (a bar that goes back, a new stretch: at once, no slide)
-function thinkTell(p){if(!aiBar||!p||typeof p.n!=='number'||!(p.n>=0))return;aiBar.n=p.n;if(typeof p.t==='number'&&p.t>0)aiBar.t=p.t;if(!aiShow)return;
+function thinkTell(p){if(!aiBar||!p||typeof p.n!=='number'||!(p.n>=0))return;aiBar.n=p.n;if(typeof p.t==='number'&&p.t>0)aiBar.t=p.t;if(!aiBarOn)return;
   const w=thinkPct();for(const b of document.querySelectorAll('.thinkBar')){const i=b.firstChild,back=w<parseFloat(b.dataset.p||'0');if(back){i.style.transition='none';i.style.width=w+'%';void i.offsetWidth;i.style.transition='';}else i.style.width=w+'%';b.dataset.p=w+'%';}}
 // GAME.wasm {id, v}: the game has a precompiled engine, wasm/<id>.wasm with its glue wasm/<id>.js (version v, for the
 // cache). The worker loads it first (synchronously, as Arimaa loads Sharp), with common/wasm.js; the game's aiSrc then
@@ -1969,12 +1983,12 @@ function askPar(msg,k,cb,tell){while(pool.length<k)pool.push(makeWorker());const
   for(let i=0;i<k;i++){const id=++reqId;cbs[id]=r=>{R[i]=r;if(--left===0)done();};
     if(tell)prog[id]=p=>{P[i]=p;let b=null;for(const x of P)if(x&&(!b||(x.n||0)>(b.n||0)))b=x;tell(b);};pool[i].postMessage({st:msg.st,opt:o,id});}}
 function ask(st,opt,cb0){const xo=GAME.aiOpt?GAME.aiOpt(view):{};opt={...opt,...xo};const msg={st:GAME.aiPos(st),opt};
-  let best=null,over=false;const cb=(r,f)=>{if(over)return;over=true;clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();cb0(r,f);};
+  let best=null,over=false,now=false;const cb=(r,f)=>{if(over)return;over=true;if(!now&&r)thinkTook(tk);clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();cb0(r,f);};
   const num=x=>typeof x==='number'&&x>=0?Math.round(x):undefined,sur=num(opt.sims)!==undefined?num(opt.sims):opt.algo==='mcts'?2000:undefined;
   clearTimeout(slowT);aiSlow=false;slowT=setTimeout(()=>{if(over||!aiNow)return;aiSlow=true;if(view)renderGame();},AI_SLOW_MS);
-  thinkOff();aiBar=(opt.algo==='nn'||opt.algo==='mcts')&&sur>1?{n:0,t:sur}:null;showT=setTimeout(()=>{if(over)return;aiShow=true;if(view)renderGame();},AI_SHOW_MS);
+  const tk=(opt.algo||'')+'|'+(sur!==undefined?sur:num(opt.depth)!==undefined?'d'+num(opt.depth):'');thinkOff();aiBar=(opt.algo==='nn'||opt.algo==='mcts')&&sur>1?{n:0,t:sur}:null;thinkOn(tk);
   // « Play now »: the search is dropped; its best move so far, or the first level's answer
-  aiNow=()=>{if(over)return;killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();
+  aiNow=()=>{if(over)return;now=true;killAI();clearTimeout(slowT);aiSlow=false;aiNow=null;thinkOff();
     if(best){const n=num(best.n);cb(best,n!==undefined?{n,sur:num(best.t)!==undefined?num(best.t):sur}:{d:num(best.depth),ds:num(opt.depth)});return;}
     const lo=GAME.levels&&Object.values(GAME.levels).find(o=>!o.random&&!o.mix);if(view)renderGame();   // lo: the lowest level that only searches (not the random one, nor those mixed with random moves)
     try{worker=makeWorker();const id=++reqId;cbs[id]=r=>cb(r,{bas:true,n:0,sur});worker.postMessage({st:msg.st,opt:{...lo,...xo},id});}catch(e){worker=null;cb(null);}};
