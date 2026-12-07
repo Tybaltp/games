@@ -104,7 +104,7 @@ function tcFill(id,key,dMain,dInc){const sel=$(id);if(!sel)return;
 function tcRead(id,key){const sel=$(id),m=sel.value,i=+sel.tcI.value;LS.set(key,m);LS.set(key+'-inc',i);return m==='none'||!TC_MAIN.includes(+m)?null:{base:m*60e3,inc:(TC_INC.includes(i)?i:10)*1e3};}
 const I18C={fr:{
  ht_title:"Comment jouer",ht_skip:"Passer",ht_done:"C'est parti",ht_never:"Ne plus montrer",ht_prev:"Précédent",ht_next:"Suivant",
- fullscreen:"Plein écran (toucher à nouveau pour en sortir)", computer:"L'ordinateur",level:"Niveau",lv_n:"Niveau {n}",lv_rand:"Niveau {n}, au hasard",lv_top:"Niveau {n}, le plus fort",lv_one:"niveau {a}",lv_two:"niveaux {a} et {b}",lv_run:"niveaux {a} à {b}",lv_and:" et ",lv_grp:"{l} : {d}",lv_sep:" ; ",lvd_rand:"au hasard",lv_rg:"de {a} à {b}",lv_cnt:"{n} niveaux, de 0 à {m}.",eng_line:"Moteur : {e}",undo:"Annuler le dernier coup",undoS:"Annuler",hintPlayS:"Jouer",hint:"Suggestion",hintPlay:"Jouer ce coup",dismiss:"Ignorer",reset:"Réinitialiser",pend_mv:"Coup : {m}",pend_again:"Cliquez à nouveau pour jouer ce coup.",pend_againT:"Touchez à nouveau pour jouer ce coup.",st_yourTurn:"À vous de jouer.",st_turn:"Au tour de {n}.",hint_move:"Suggestion : {m}",st_aiThinking:"L'ordinateur réfléchit…",st_aiFailed:"L'ordinateur n'a pas pu jouer.",hintBusy:"Recherche d'une suggestion…",aiSlow:"Appareil lent pour ce niveau : le calcul peut être long.",hintSlow:"Appareil lent pour cette recherche : elle peut être longue.",playNow:"Jouer maintenant",hintNow:"Afficher maintenant",ai_eq:"Ordinateur : position équilibrée (profondeur {d}).",ai_better:"Ordinateur : se juge mieux (profondeur {d}).",ai_much:"Ordinateur : se juge nettement mieux (profondeur {d}).",ai_worse:"Ordinateur : se juge moins bien (profondeur {d}).",ai_muchWorse:"Ordinateur : se juge nettement moins bien (profondeur {d}).",ai_win:"Ordinateur : gain forcé en vue.",ai_lost:"Ordinateur : se sait perdu.",ai_forced:"Ordinateur : coup forcé.",leaveQ:"Une partie est en cours. La quitter ?",st_waitHost:"Coup envoyé, en attente de la table…",nav_first:"Début de la partie (Début, ou Maj + ←)",nav_prev:"Coup précédent (←)",nav_next:"Coup suivant (→)",nav_last:"Fin de la ligne (Fin, ou Maj + →)",nav_brP:"Branchement précédent (↑)",nav_brN:"Branchement suivant (↓)",nav_altU:"Variante précédente de ce coup (Maj + ↑)",nav_altD:"Variante suivante de ce coup (Maj + ↓)",altN:"{n} variantes de ce coup",opts:"Options",nav_pos:"Coup {k} / {n}",home:"Accueil",sepN:" — ",report:"Signaler un défaut",rp_subj:"{g} : défaut",rp_body:"Décrivez le défaut ici :",rp_info:"Renseignements ajoutés par la page",rp_mode:"Mode",rp_moves:"Coups",rp_long:"liste trop longue pour un courriel ; exportez la partie en SGF et joignez le fichier",rp_none:"aucune partie ouverte",turnPhone:"Tournez votre téléphone en hauteur pour jouer.",rematch:"Revanche",accept:"Accepter",decline:"Refuser",rm_ask:"{n} propose une nouvelle partie, côtés inversés.",rm_wait:"En attente de la réponse de {n}.",close:"Fermer",rm_no:"{n} a refusé.",rm_away:"{n} n'est plus connecté.",
+ fullscreen:"Plein écran (toucher à nouveau pour en sortir)", computer:"L'ordinateur",level:"Niveau",lv_n:"Niveau {n}",lv_rand:"Niveau {n}, au hasard",lv_top:"Niveau {n}, le plus fort",lv_one:"niveau {a}",lv_two:"niveaux {a} et {b}",lv_run:"niveaux {a} à {b}",lv_and:" et ",lv_grp:"{l} : {d}",lv_sep:" ; ",lvd_rand:"au hasard",lv_rg:"de {a} à {b}",lv_cnt:"{n} niveaux, de 0 à {m}.",eng_line:"Moteur : {e}",undo:"Annuler le dernier coup",undoS:"Annuler",hintPlayS:"Jouer",hint:"Suggestion",hintPlay:"Jouer ce coup",dismiss:"Ignorer",reset:"Réinitialiser",pend_mv:"Coup : {m}",pend_again:"Cliquez à nouveau pour jouer ce coup.",pend_againT:"Touchez à nouveau pour jouer ce coup.",st_yourTurn:"À vous de jouer.",st_turn:"Au tour de {n}.",hint_move:"Suggestion : {m}",st_aiThinking:"L'ordinateur réfléchit…",st_aiFailed:"L'ordinateur n'a pas pu jouer.",hintBusy:"Recherche d'une suggestion…",aiSlow:"Appareil lent pour ce niveau : le calcul peut être long.",hintSlow:"Appareil lent pour cette recherche : elle peut être longue.",playNow:"Jouer maintenant",hintNow:"Afficher maintenant",ai_eq:"Ordinateur : position équilibrée.",ai_better:"Ordinateur : se juge mieux.",ai_much:"Ordinateur : se juge nettement mieux.",ai_worse:"Ordinateur : se juge moins bien.",ai_muchWorse:"Ordinateur : se juge nettement moins bien.",ai_win:"Ordinateur : gain forcé en vue.",ai_lost:"Ordinateur : se sait perdu.",ai_forced:"Ordinateur : coup forcé.",leaveQ:"Une partie est en cours. La quitter ?",st_waitHost:"Coup envoyé, en attente de la table…",nav_first:"Début de la partie (Début, ou Maj + ←)",nav_prev:"Coup précédent (←)",nav_next:"Coup suivant (→)",nav_last:"Fin de la ligne (Fin, ou Maj + →)",nav_brP:"Branchement précédent (↑)",nav_brN:"Branchement suivant (↓)",nav_altU:"Variante précédente de ce coup (Maj + ↑)",nav_altD:"Variante suivante de ce coup (Maj + ↓)",altN:"{n} variantes de ce coup",opts:"Options",nav_pos:"Coup {k} / {n}",home:"Accueil",sepN:" — ",report:"Signaler un défaut",rp_subj:"{g} : défaut",rp_body:"Décrivez le défaut ici :",rp_info:"Renseignements ajoutés par la page",rp_mode:"Mode",rp_moves:"Coups",rp_long:"liste trop longue pour un courriel ; exportez la partie en SGF et joignez le fichier",rp_none:"aucune partie ouverte",turnPhone:"Tournez votre téléphone en hauteur pour jouer.",rematch:"Revanche",accept:"Accepter",decline:"Refuser",rm_ask:"{n} propose une nouvelle partie, côtés inversés.",rm_wait:"En attente de la réponse de {n}.",close:"Fermer",rm_no:"{n} a refusé.",rm_away:"{n} n'est plus connecté.",
  sub:"en ligne",create:"Créer une partie",nick:"Votre nom",firstIs:"Qui commence",rnd:"Aléatoire",me:"Moi",opp:"Mon adversaire",tc:"Temps principal",tc_none:"Sans pendule",tc_fmt:"{m} min + {s} s par coup",tc_inc:"+{s} s/coup",tc_min:"{m} min",tc_plus:"+{s} s",tc_inc_l:"Temps additionnel par coup",createBtn:"Créer la partie",
  join:"Rejoindre une partie avec un code",code:"Code de la partie",play:"Jouer",watch:"Observer",linkHint:"Avec un lien d'invitation, la page se connecte toute seule.",
  pickOpp:"Contre qui ?",back:"Retour",m_link:"Inviter par un lien",m_linkTxt:"Un adversaire sur un autre appareil, avec un lien ou un code.",m_linkS:"En ligne",m_linkTxtS:"Un adversaire sur un autre appareil : par la salle, un lien, un code ou une invitation.",m_ai:"Ordinateur",m_face:"Face à face",m_faceTxt:"Deux joueurs sur le même écran, avec pendule si vous voulez.",localBtn:"Démarrer la partie",
@@ -139,7 +139,7 @@ const I18C={fr:{
  an_vInv:"🎙 Inviter au vocal",an_vPick:"Choisissez la personne à inviter :",an_vCall:"Inviter",an_vCallTo:"Inviter {n} au vocal",an_busy:"en appel",an_vBusy:"{n} est déjà en appel.",vNoAns:"{n} n'a pas répondu.",vRule:"Vocal coupé : la partie recommence, seuls les joueurs se parlent.",vGone:"{n} a quitté la table : le vocal n'a pas démarré."
 },en:{
  ht_title:"How to play",ht_skip:"Skip",ht_done:"Let's play",ht_never:"Don't show again",ht_prev:"Previous",ht_next:"Next",
- fullscreen:"Full screen (tap again to leave it)", computer:"The computer",level:"Level",lv_n:"Level {n}",lv_rand:"Level {n}, at random",lv_top:"Level {n}, the strongest",lv_one:"level {a}",lv_two:"levels {a} and {b}",lv_run:"levels {a} to {b}",lv_and:" and ",lv_grp:"{l}: {d}",lv_sep:"; ",lvd_rand:"at random",lv_rg:"{a} to {b}",lv_cnt:"{n} levels, from 0 to {m}.",eng_line:"Engine: {e}",undo:"Undo last move",undoS:"Undo",hintPlayS:"Play",hint:"Hint",hintPlay:"Play this move",dismiss:"Dismiss",reset:"Reset",pend_mv:"Move: {m}",pend_again:"Click again to play this move.",pend_againT:"Tap again to play this move.",st_yourTurn:"Your move.",st_turn:"{n} to move.",hint_move:"Hint: {m}",st_aiThinking:"The computer is thinking…",st_aiFailed:"The computer could not play.",hintBusy:"Looking for a hint…",aiSlow:"Slow device for this level: this may take a while.",hintSlow:"Slow device for this search: it may take a while.",playNow:"Play now",hintNow:"Show now",ai_eq:"Computer: balanced position (depth {d}).",ai_better:"Computer: thinks it is better (depth {d}).",ai_much:"Computer: thinks it is clearly better (depth {d}).",ai_worse:"Computer: thinks it is worse (depth {d}).",ai_muchWorse:"Computer: thinks it is clearly worse (depth {d}).",ai_win:"Computer: sees a forced win.",ai_lost:"Computer: knows it is lost.",ai_forced:"Computer: forced move.",leaveQ:"A game is in progress. Leave it?",st_waitHost:"Move sent, waiting for the table…",nav_first:"Start of the game (Home, or Shift + ←)",nav_prev:"Previous move (←)",nav_next:"Next move (→)",nav_last:"End of the line (End, or Shift + →)",nav_brP:"Previous branching (↑)",nav_brN:"Next branching (↓)",nav_altU:"Previous variation of this move (Shift + ↑)",nav_altD:"Next variation of this move (Shift + ↓)",altN:"{n} variations of this move",opts:"Options",nav_pos:"Move {k} / {n}",home:"Home",sepN:" — ",report:"Report a problem",rp_subj:"{g}: problem",rp_body:"Describe the problem here:",rp_info:"Details added by the page",rp_mode:"Mode",rp_moves:"Moves",rp_long:"list too long for an email; export the game as SGF and attach the file",rp_none:"no game open",turnPhone:"Turn your phone upright to play.",rematch:"Rematch",accept:"Accept",decline:"Decline",rm_ask:"{n} offers a new game, sides swapped.",rm_wait:"Waiting for {n}'s answer.",close:"Close",rm_no:"{n} declined.",rm_away:"{n} is no longer connected.",
+ fullscreen:"Full screen (tap again to leave it)", computer:"The computer",level:"Level",lv_n:"Level {n}",lv_rand:"Level {n}, at random",lv_top:"Level {n}, the strongest",lv_one:"level {a}",lv_two:"levels {a} and {b}",lv_run:"levels {a} to {b}",lv_and:" and ",lv_grp:"{l}: {d}",lv_sep:"; ",lvd_rand:"at random",lv_rg:"{a} to {b}",lv_cnt:"{n} levels, from 0 to {m}.",eng_line:"Engine: {e}",undo:"Undo last move",undoS:"Undo",hintPlayS:"Play",hint:"Hint",hintPlay:"Play this move",dismiss:"Dismiss",reset:"Reset",pend_mv:"Move: {m}",pend_again:"Click again to play this move.",pend_againT:"Tap again to play this move.",st_yourTurn:"Your move.",st_turn:"{n} to move.",hint_move:"Hint: {m}",st_aiThinking:"The computer is thinking…",st_aiFailed:"The computer could not play.",hintBusy:"Looking for a hint…",aiSlow:"Slow device for this level: this may take a while.",hintSlow:"Slow device for this search: it may take a while.",playNow:"Play now",hintNow:"Show now",ai_eq:"Computer: balanced position.",ai_better:"Computer: thinks it is better.",ai_much:"Computer: thinks it is clearly better.",ai_worse:"Computer: thinks it is worse.",ai_muchWorse:"Computer: thinks it is clearly worse.",ai_win:"Computer: sees a forced win.",ai_lost:"Computer: knows it is lost.",ai_forced:"Computer: forced move.",leaveQ:"A game is in progress. Leave it?",st_waitHost:"Move sent, waiting for the table…",nav_first:"Start of the game (Home, or Shift + ←)",nav_prev:"Previous move (←)",nav_next:"Next move (→)",nav_last:"End of the line (End, or Shift + →)",nav_brP:"Previous branching (↑)",nav_brN:"Next branching (↓)",nav_altU:"Previous variation of this move (Shift + ↑)",nav_altD:"Next variation of this move (Shift + ↓)",altN:"{n} variations of this move",opts:"Options",nav_pos:"Move {k} / {n}",home:"Home",sepN:" — ",report:"Report a problem",rp_subj:"{g}: problem",rp_body:"Describe the problem here:",rp_info:"Details added by the page",rp_mode:"Mode",rp_moves:"Moves",rp_long:"list too long for an email; export the game as SGF and attach the file",rp_none:"no game open",turnPhone:"Turn your phone upright to play.",rematch:"Rematch",accept:"Accept",decline:"Decline",rm_ask:"{n} offers a new game, sides swapped.",rm_wait:"Waiting for {n}'s answer.",close:"Close",rm_no:"{n} declined.",rm_away:"{n} is no longer connected.",
  sub:"online",create:"Create a game",nick:"Your name",firstIs:"Who starts",rnd:"Random",me:"Me",opp:"My opponent",tc:"Main time",tc_none:"No clock",tc_fmt:"{m} min + {s} s per move",tc_inc:"+{s} s/move",tc_min:"{m} min",tc_plus:"+{s} s",tc_inc_l:"Time added per move",createBtn:"Create game",
  join:"Join a game with a code",code:"Game code",play:"Play",watch:"Watch",linkHint:"With an invitation link, the page connects on its own.",
  pickOpp:"Against whom?",back:"Back",m_link:"Invite with a link",m_linkTxt:"An opponent on another device, with a link or a code.",m_linkS:"Online",m_linkTxtS:"An opponent on another device: through the lobby, a link, a code or an invitation.",m_ai:"Computer",m_face:"Face to face",m_faceTxt:"Two players on the same screen, with a clock if you like.",localBtn:"Start the game",
@@ -174,7 +174,7 @@ const I18C={fr:{
  an_vInv:"🎙 Invite to voice chat",an_vPick:"Choose who to invite:",an_vCall:"Invite",an_vCallTo:"Invite {n} to voice chat",an_busy:"in a call",an_vBusy:"{n} is already in a call.",vNoAns:"{n} did not answer.",vRule:"Voice chat cut: the game starts again, only the players talk.",vGone:"{n} left the table: voice chat did not start."
 },es:{
  ht_title:"Cómo jugar",ht_skip:"Saltar",ht_done:"¡A jugar!",ht_never:"No volver a mostrar",ht_prev:"Anterior",ht_next:"Siguiente",
- fullscreen:"Pantalla completa (toca de nuevo para salir)", computer:"El ordenador",level:"Nivel",lv_n:"Nivel {n}",lv_rand:"Nivel {n}, al azar",lv_top:"Nivel {n}, el más fuerte",lv_one:"nivel {a}",lv_two:"niveles {a} y {b}",lv_run:"niveles {a} a {b}",lv_and:" y ",lv_grp:"{l}: {d}",lv_sep:"; ",lvd_rand:"al azar",lv_rg:"de {a} a {b}",lv_cnt:"{n} niveles, de 0 a {m}.",eng_line:"Motor: {e}",undo:"Deshacer la última jugada",undoS:"Deshacer",hintPlayS:"Jugar",hint:"Sugerencia",hintPlay:"Jugar esta jugada",dismiss:"Ignorar",reset:"Reiniciar",pend_mv:"Jugada: {m}",pend_again:"Haz clic de nuevo para hacer esta jugada.",pend_againT:"Toca de nuevo para hacer esta jugada.",st_yourTurn:"Te toca jugar.",st_turn:"Le toca a {n}.",hint_move:"Sugerencia: {m}",st_aiThinking:"El ordenador está pensando…",st_aiFailed:"El ordenador no ha podido jugar.",hintBusy:"Buscando una sugerencia…",aiSlow:"Dispositivo lento para este nivel: el cálculo puede tardar.",hintSlow:"Dispositivo lento para esta búsqueda: puede tardar.",playNow:"Jugar ahora",hintNow:"Mostrar ahora",ai_eq:"Ordenador: posición equilibrada (profundidad {d}).",ai_better:"Ordenador: se cree mejor (profundidad {d}).",ai_much:"Ordenador: se cree claramente mejor (profundidad {d}).",ai_worse:"Ordenador: se cree peor (profundidad {d}).",ai_muchWorse:"Ordenador: se cree claramente peor (profundidad {d}).",ai_win:"Ordenador: ve una victoria forzada.",ai_lost:"Ordenador: se sabe perdido.",ai_forced:"Ordenador: jugada forzada.",leaveQ:"Hay una partida en curso. ¿Salir de ella?",st_waitHost:"Jugada enviada, esperando a la mesa…",nav_first:"Inicio de la partida (Inicio, o Mayús + ←)",nav_prev:"Jugada anterior (←)",nav_next:"Jugada siguiente (→)",nav_last:"Fin de la línea (Fin, o Mayús + →)",nav_brP:"Bifurcación anterior (↑)",nav_brN:"Bifurcación siguiente (↓)",nav_altU:"Variante anterior de esta jugada (Mayús + ↑)",nav_altD:"Variante siguiente de esta jugada (Mayús + ↓)",altN:"{n} variantes de esta jugada",opts:"Opciones",nav_pos:"Jugada {k} / {n}",home:"Inicio",sepN:" — ",report:"Informar de un fallo",rp_subj:"{g}: fallo",rp_body:"Describe el fallo aquí:",rp_info:"Datos añadidos por la página",rp_mode:"Modo",rp_moves:"Jugadas",rp_long:"lista demasiado larga para un correo; exporta la partida en SGF y adjunta el archivo",rp_none:"ninguna partida abierta",turnPhone:"Pon el teléfono en vertical para jugar.",rematch:"Revancha",accept:"Aceptar",decline:"Rechazar",rm_ask:"{n} propone una nueva partida, con los bandos cambiados.",rm_wait:"Esperando la respuesta de {n}.",close:"Cerrar",rm_no:"{n} ha rechazado.",rm_away:"{n} ya no está conectado.",
+ fullscreen:"Pantalla completa (toca de nuevo para salir)", computer:"El ordenador",level:"Nivel",lv_n:"Nivel {n}",lv_rand:"Nivel {n}, al azar",lv_top:"Nivel {n}, el más fuerte",lv_one:"nivel {a}",lv_two:"niveles {a} y {b}",lv_run:"niveles {a} a {b}",lv_and:" y ",lv_grp:"{l}: {d}",lv_sep:"; ",lvd_rand:"al azar",lv_rg:"de {a} a {b}",lv_cnt:"{n} niveles, de 0 a {m}.",eng_line:"Motor: {e}",undo:"Deshacer la última jugada",undoS:"Deshacer",hintPlayS:"Jugar",hint:"Sugerencia",hintPlay:"Jugar esta jugada",dismiss:"Ignorar",reset:"Reiniciar",pend_mv:"Jugada: {m}",pend_again:"Haz clic de nuevo para hacer esta jugada.",pend_againT:"Toca de nuevo para hacer esta jugada.",st_yourTurn:"Te toca jugar.",st_turn:"Le toca a {n}.",hint_move:"Sugerencia: {m}",st_aiThinking:"El ordenador está pensando…",st_aiFailed:"El ordenador no ha podido jugar.",hintBusy:"Buscando una sugerencia…",aiSlow:"Dispositivo lento para este nivel: el cálculo puede tardar.",hintSlow:"Dispositivo lento para esta búsqueda: puede tardar.",playNow:"Jugar ahora",hintNow:"Mostrar ahora",ai_eq:"Ordenador: posición equilibrada.",ai_better:"Ordenador: se cree mejor.",ai_much:"Ordenador: se cree claramente mejor.",ai_worse:"Ordenador: se cree peor.",ai_muchWorse:"Ordenador: se cree claramente peor.",ai_win:"Ordenador: ve una victoria forzada.",ai_lost:"Ordenador: se sabe perdido.",ai_forced:"Ordenador: jugada forzada.",leaveQ:"Hay una partida en curso. ¿Salir de ella?",st_waitHost:"Jugada enviada, esperando a la mesa…",nav_first:"Inicio de la partida (Inicio, o Mayús + ←)",nav_prev:"Jugada anterior (←)",nav_next:"Jugada siguiente (→)",nav_last:"Fin de la línea (Fin, o Mayús + →)",nav_brP:"Bifurcación anterior (↑)",nav_brN:"Bifurcación siguiente (↓)",nav_altU:"Variante anterior de esta jugada (Mayús + ↑)",nav_altD:"Variante siguiente de esta jugada (Mayús + ↓)",altN:"{n} variantes de esta jugada",opts:"Opciones",nav_pos:"Jugada {k} / {n}",home:"Inicio",sepN:" — ",report:"Informar de un fallo",rp_subj:"{g}: fallo",rp_body:"Describe el fallo aquí:",rp_info:"Datos añadidos por la página",rp_mode:"Modo",rp_moves:"Jugadas",rp_long:"lista demasiado larga para un correo; exporta la partida en SGF y adjunta el archivo",rp_none:"ninguna partida abierta",turnPhone:"Pon el teléfono en vertical para jugar.",rematch:"Revancha",accept:"Aceptar",decline:"Rechazar",rm_ask:"{n} propone una nueva partida, con los bandos cambiados.",rm_wait:"Esperando la respuesta de {n}.",close:"Cerrar",rm_no:"{n} ha rechazado.",rm_away:"{n} ya no está conectado.",
  sub:"en línea",create:"Crear una partida",nick:"Tu nombre",firstIs:"Quién empieza",rnd:"Al azar",me:"Yo",opp:"Mi adversario",tc:"Tiempo principal",tc_none:"Sin reloj",tc_fmt:"{m} min + {s} s por jugada",tc_inc:"+{s} s/jugada",tc_min:"{m} min",tc_plus:"+{s} s",tc_inc_l:"Tiempo añadido por jugada",createBtn:"Crear la partida",
  join:"Unirse a una partida con un código",code:"Código de la partida",play:"Jugar",watch:"Observar",linkHint:"Con un enlace de invitación, la página se conecta sola.",
  pickOpp:"¿Contra quién?",back:"Volver",m_link:"Invitar con un enlace",m_linkTxt:"Un adversario en otro dispositivo, con un enlace o un código.",m_linkS:"En línea",m_linkTxtS:"Un adversario en otro dispositivo: por la sala, un enlace, un código o una invitación.",m_ai:"Ordenador",m_face:"Cara a cara",m_faceTxt:"Dos jugadores en la misma pantalla, con reloj si quieres.",localBtn:"Empezar la partida",
@@ -215,7 +215,7 @@ Object.assign(I18C.fr,{srv_conn:"Connexion au serveur de parties…",srv_down:"S
   srv_refused:"Le créateur de la table a refusé que vous vous asseyiez.",srv_fermee:"Le créateur a fermé cette table.",srv_prive:"Table privée : on ne l'observe qu'avec son lien d'observation.",
   srv_priveIn:"Table privée : connectez-vous pour vous y asseoir, ou ouvrez son lien d'observation.",srv_gone:"Cette table n'existe plus.",srv_err:"Le serveur de parties refuse cette table ({e}).",srv_tropVite:"Trop de tables ouvertes en peu de temps : réessayez dans une minute.",
   srv_noName:"compte effacé",srv_refuse:"Refuser cette personne",srv_close:"Fermer la table",srv_closeQ:"Fermer cette table ? Le lien ne mènera plus à rien.",srv_s:"{s} s",srv_min:"{m} min",
-  cPriv:"Table privée",cPrivTxt:"Une table privée ne se rejoint que par son lien ; on ne l'observe qu'avec le lien d'observation.",
+  aPriv:"Partie privée",cPriv:"Table privée",cPrivTxt:"Une table privée ne se rejoint que par son lien ; on ne l'observe qu'avec le lien d'observation.",
   ab_away:"{n} est absent.",ab_clock:" Sa pendule est arrêtée.",ab_relance:"Relancer sa pendule",ab_relanceIn:" Relancer sa pendule : possible dans {t}.",ab_relanced:" Sa pendule tourne : s'il ne revient pas, il perd au temps.",
   ab_ajourner:"Ajourner",ab_ajournerIn:" Ajourner : possible dans {t}.",ab_reclamer:"Réclamer la victoire",ab_reclamerAt:" Victoire réclamable à partir du {d}.",
   ab_ajournee:"Partie ajournée : elle reprendra quand les deux joueurs seront revenus à la table.",
@@ -240,7 +240,7 @@ Object.assign(I18C.en,{srv_conn:"Connecting to the game server…",srv_down:"Gam
   srv_refused:"The table's creator declined to let you sit.",srv_fermee:"The creator closed this table.",srv_prive:"Private table: it can only be watched with its spectators' link.",
   srv_priveIn:"Private table: sign in to sit at it, or open its spectators' link.",srv_gone:"This table no longer exists.",srv_err:"The game server refuses this table ({e}).",srv_tropVite:"Too many tables opened in a short time: try again in a minute.",
   srv_noName:"deleted account",srv_refuse:"Decline this person",srv_close:"Close the table",srv_closeQ:"Close this table? Its link will lead nowhere.",srv_s:"{s} s",srv_min:"{m} min",
-  cPriv:"Private table",cPrivTxt:"A private table is joined only by its link, and watched only with its spectators' link.",
+  aPriv:"Private game",cPriv:"Private table",cPrivTxt:"A private table is joined only by its link, and watched only with its spectators' link.",
   ab_away:"{n} is away.",ab_clock:" Their clock is stopped.",ab_relance:"Restart their clock",ab_relanceIn:" Restart their clock: possible in {t}.",ab_relanced:" Their clock is running: if they do not come back, they lose on time.",
   ab_ajourner:"Adjourn",ab_ajournerIn:" Adjourn: possible in {t}.",ab_reclamer:"Claim the win",ab_reclamerAt:" The win can be claimed from {d}.",
   ab_ajournee:"Game adjourned: it will resume when both players are back at the table.",
@@ -265,7 +265,7 @@ Object.assign(I18C.es,{srv_conn:"Conectando con el servidor de partidas…",srv_
   srv_refused:"El creador de la mesa no ha aceptado que te sientes.",srv_fermee:"El creador ha cerrado esta mesa.",srv_prive:"Mesa privada: solo se observa con su enlace de espectadores.",
   srv_priveIn:"Mesa privada: inicia sesión para sentarte, o abre su enlace de espectadores.",srv_gone:"Esta mesa ya no existe.",srv_err:"El servidor de partidas rechaza esta mesa ({e}).",srv_tropVite:"Demasiadas mesas abiertas en poco tiempo: vuelve a intentarlo dentro de un minuto.",
   srv_noName:"cuenta borrada",srv_refuse:"Rechazar a esta persona",srv_close:"Cerrar la mesa",srv_closeQ:"¿Cerrar esta mesa? Su enlace ya no llevará a nada.",srv_s:"{s} s",srv_min:"{m} min",
-  cPriv:"Mesa privada",cPrivTxt:"A una mesa privada solo se entra con su enlace, y solo se observa con el enlace de espectadores.",
+  aPriv:"Partida privada",cPriv:"Mesa privada",cPrivTxt:"A una mesa privada solo se entra con su enlace, y solo se observa con el enlace de espectadores.",
   ab_away:"{n} está ausente.",ab_clock:" Su reloj está parado.",ab_relance:"Relanzar su reloj",ab_relanceIn:" Relanzar su reloj: posible dentro de {t}.",ab_relanced:" Su reloj corre: si no vuelve, pierde por tiempo.",
   ab_ajourner:"Aplazar",ab_ajournerIn:" Aplazar: posible dentro de {t}.",ab_reclamer:"Reclamar la victoria",ab_reclamerAt:" Podrás reclamar la victoria a partir del {d}.",
   ab_ajournee:"Partida aplazada: se reanudará cuando los dos jugadores vuelvan a la mesa.",
@@ -298,9 +298,7 @@ function lvName(k){const L=lvKeys(),i=L.indexOf(k);if(i<0)return k;const o=GAME.
 function lvDefault(){const L=lvKeys();return GAME.levels[GAME.levelDefault]?GAME.levelDefault:L[Math.round((L.length-1)/3)];}
 const lvKey=()=>K('level');   // an unknown key (a level removed): back to the default (no engine versions since 21.11.2026)
 const engTxt=()=>t('eng_line',{e:GAME.engine[lang]||GAME.engine.en});
-// the grey line under a level's select (made once, after its label)
-function engLine(sel){const lb=sel.closest('label');if(!GAME.engine||!lb)return;let p=lb.nextElementSibling;
-  if(!p||!p.classList.contains('engline')){p=document.createElement('p');p.className='hint engline';lb.after(p);}p.textContent=engTxt();}
+// (the engine's kind is not shown in the page any more, only in « Signaler un défaut »: reportMail)
 // the help text of « Ordinateur »: how many levels, then what they do, runs of the same kind put together
 function aiHelp(){const L=lvKeys(),n=L.length,nf=x=>typeof x==='number'?x.toLocaleString(lang==='en'?'en-US':lang==='es'?'es-ES':'fr-FR'):x;
   const G=[];L.forEach((k,i)=>{const o=GAME.levels[k],d=o.random?['lvd_rand']:GAME.levelDesc?GAME.levelDesc(o)||['']:[''];const g=G[G.length-1];
@@ -320,7 +318,7 @@ function applyStatic(){document.documentElement.lang=lang;document.title=t('titl
   tcFill('cTc',K('tc'),20,10);
   // face to face: its own time control, no clock by default
   tcFill('fTc',K('local-tc'),'none',10);
-  if(GAME.levels)for(const id of ['aLevel','gLevel']){const s=$(id);if(!s)continue;s.innerHTML=Object.keys(GAME.levels).map(k=>`<option value="${k}">${lvName(k)}</option>`).join('');s.value=level;engLine(s);}
+  if(GAME.levels)for(const id of ['aLevel','gLevel']){const s=$(id);if(!s)continue;s.innerHTML=Object.keys(GAME.levels).map(k=>`<option value="${k}">${lvName(k)}</option>`).join('');s.value=level;}
   if(GAME.applyStatic)GAME.applyStatic();
   if($('modeTxt')&&!$('modeTxt').hidden&&$('modeSel')&&$('modeSel').value==='ai'&&GAME.levels){$('modeTxt').textContent=lvSimple();lvMore(true);}   // against the computer: the levels' text (homeStep), in the new language
   if(SV.on)saveRender();mTexts();}
@@ -968,7 +966,7 @@ function srvAsk(d){return new Promise(res=>{if(SRV.st!=='on'){res({t:'erreur',er
   if(!srvRaw({...d,ref})){clearTimeout(SRV.cb[ref].to);delete SRV.cb[ref];res({t:'erreur',erreur:'reseau'});}});}
 const srvTab=d=>srvAsk({...d,table:SRV.cle});
 // wanted: a table shown, a request waiting for the connection, the home page saying the server is down
-const srvWanted=()=>!!SRV.cle||SRV.wait.length>0||!!SRV.keep||SRV.salleOn;
+const srvWanted=()=>!!SRV.cle||SRV.wait.length>0||!!SRV.keep||SRV.salleOn||!!OW.code;
 function srvConnect(){if(!SRV.url||SRV.ws)return;clearTimeout(SRV.t);SRV.t=null;if(SRV.st!=='down')SRV.st='conn';
   if(SRV.block){SRV.t=setTimeout(()=>{SRV.t=null;srvLost(null);},400);return;}
   let ws;try{ws=new WebSocket(SRV.url.replace(/^http/,'ws')+'/ws');}catch(e){srvLost(null);return;}
@@ -991,15 +989,15 @@ function srvLost(ws){if(ws&&SRV.ws!==ws)return;SRV.ws=null;const was=SRV.st;SRV.
 function srvReady(f){if(SRV.st==='on'){f(true);return;}SRV.wait.push(f);srvConnect();}
 const srvRetry=()=>{SRV.k=0;clearTimeout(SRV.t);SRV.t=null;srvConnect();srvUi();};
 function srvOn(d){
-  if(d.ref!==undefined&&SRV.cb[d.ref]&&(d.t==='ok'||d.t==='erreur'||d.t==='mesParties'||d.t==='partie'||d.t==='pong'||d.t==='joueur'||d.t==='invitations')){const c=SRV.cb[d.ref];delete SRV.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t!=='erreur'||d.quoi!=='bonjour')return;}
+  if(d.ref!==undefined&&SRV.cb[d.ref]&&(d.t==='ok'||d.t==='erreur'||d.t==='mesParties'||d.t==='partie'||d.t==='ordi'||d.t==='pong'||d.t==='joueur'||d.t==='invitations')){const c=SRV.cb[d.ref];delete SRV.cb[d.ref];clearTimeout(c.to);c.res(d);if(d.t!=='erreur'||d.quoi!=='bonjour')return;}
   if(typeof d.heure==='number')SRV.ecart=d.heure-Date.now();
   if(d.t==='avis'){if(typeof WH!=='undefined')WH.avis(d);return;}   // somebody sat down at my table, my turn elsewhere (common/entete.js)
   if(d.t==='presents'){if(typeof WH!=='undefined')WH.presents(d.n);return;}
   if(d.t==='bonjour'){SRV.st='on';SRV.k=0;SRV.down=0;SRV.moteurs=d.moteurs||{};SRV.vocal=!!d.vocal;SRV.vocalQui=d.vocalQui||'tous';srvCompte(d.compte);if(typeof WH!=='undefined'&&typeof d.presents==='number')WH.presents(d.presents);
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
-    if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});
-    if(SRV.cle)srvRejoin();srvUi();return;}
+    if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id,ordi:true});if(OW.code)srvRaw({t:'ordi',code:OW.code});
+    if(SRV.cle&&SRV.note!=='srv_ailleurs')srvRejoin();srvUi();return;}   // a page sent away (« ailleurs »): « Reprendre ici » only
   if(d.t==='erreur'){if(d.quoi==='bonjour'){if(d.erreur==='non_connecte'){LS.del(SRV_JK);srvCompte(null);}
       else if(d.erreur==='protocole'){SRV.block=true;SRV.note='srv_version';try{SRV.ws&&SRV.ws.close();}catch(e){}srvUi();}}return;}
   if(d.t==='compte'){srvCompte(d.compte);return;}
@@ -1007,6 +1005,7 @@ function srvOn(d){
   if(d.t==='salle'){SRV.salle=d;salleRender();return;}
   if(d.t==='invitations'){SRV.inv=d.liste||[];if(typeof WH!=='undefined')WH.inv(SRV.inv.length);salleRender();endInvRender();return;}
   if(d.t==='vocal'){svOn(d);return;}
+  if(d.t==='ordi'){if(d.code===OW.code)ordiShow(d.partie);return;}   // the game against the computer watched (ordiWatch)
   if(!SRV.cle||d.table!==SRV.cle)return;
   if(d.t==='table'){const {t:_,table,heure,msgs,msgsPlus,...v}=d;SRV.vue=v;SRV.msgs=(msgs||[]).slice();SRV.plus=!!msgsPlus;SRV.note=SRV.note==='srv_ailleurs'?'':SRV.note;srvShow();
     if(C.pending&&v.coups.length===C.pending.n)srvMove(C.pending.n,C.pending.code);   // a move kept during the cut
@@ -1195,11 +1194,16 @@ function acctUi(){if(!SRV.url||$('acctBox'))return;const cf=$('createForm');if(!
   const box=mk('div',{class:'form acctbox',id:'acctBox',hidden:true});cf.before(box);
   {const jl=$('jName')&&$('jName').closest('label');if(jl)jl.hidden=true;}   // the name is the account's (an old code asks it over the board)
   mk('p',{class:'hint',id:'acctTxt'},box);const bx=mk('div',{class:'confirm'},box);mk('button',{type:'button',id:'acctBtn'},bx).onclick=()=>acctOpen('create');
-  if(typeof slTx==='function')mk('a',{id:'acctPage',class:'acctlink',href:'compte.html'},box);
+  if(typeof slTx==='function'){const a=mk('a',{id:'acctPage',class:'acctlink',href:'compte.html'},box);
+    a.addEventListener('click',()=>{if(typeof WH!=='undefined'&&WH.compteHref)a.href=WH.compteHref();});}   // back to this page once signed in
   mk('p',{class:'hint err',id:'acctMsg',hidden:true},box);mk('div',{class:'confirm',id:'acctMsgB',hidden:true},box);
   // the private table (§ 4.2): before the button
   const sb=cf.querySelector('button[type=submit]'),lb=mk('label',{class:'toggle',for:'cPriv'});mk('input',{type:'checkbox',id:'cPriv'},lb);lb.append(' ');mk('span',{id:'cPrivT'},lb);sb.before(lb);
   const ph=mk('p',{class:'hint',id:'cPrivTxt'});lb.after(ph);
+  // a private game against the computer (06.12.2026): not in the salle, nor in the site's history; its player alone
+  // sees it on his page. For a signed-in player only (a visitor's games are never shown); the choice is kept
+  {const af=$('aiForm'),ab=af&&af.querySelector('button[type=submit]');if(ab){const la=mk('label',{class:'toggle',for:'aPriv',id:'aPrivL'}),ci=mk('input',{type:'checkbox',id:'aPriv'},la);la.append(' ');mk('span',{id:'aPrivT'},la);ab.before(la);
+    ci.checked=!!LS.get('waya-ordi-prive',false);ci.onchange=()=>LS.set('waya-ordi-prive',ci.checked);}}
   // the frame
   const ov=mk('form',{class:'nameov acctov',id:'acctOv',hidden:true,novalidate:''},document.body),cd=mk('div',{class:'card',role:'dialog','aria-labelledby':'acT'},ov);
   mk('h2',{id:'acT'},cd);mk('p',{class:'hint',id:'acWhy'},cd);const fm=mk('div',{class:'form'},cd);
@@ -1239,6 +1243,7 @@ function acctRender(){salleRender();invAcctRender();formGate();const b=$('acctBo
   b.classList.toggle('in',!!c);$('acctTxt').hidden=$('acctBtn').parentNode.hidden=!!c;if($('acctPage'))$('acctPage').hidden=!!c;
   $('acctTxt').textContent=c?'':t('ac_need');$('acctBtn').textContent=t('ac_open');$('acctBtn').className='primary';
   if($('cPrivT')){$('cPrivT').textContent=t('cPriv');$('cPrivTxt').textContent=t('cPrivTxt');}
+  if($('aPrivL')){$('aPrivT').textContent=t('aPriv');$('aPrivL').hidden=!(c||LS.get(SRV_JK,''));}
   if($('acctOv')&&!$('acctOv').hidden)acctOvRender();}
 function acctMsg(txt,btns){const m=$('acctMsg'),bx=$('acctMsgB');if(!m)return;m.textContent=txt||'';m.hidden=!txt;bx.textContent='';bx.hidden=!(btns&&btns.length);
   for(const x of btns||[]){const e=document.createElement('button');e.type='button';e.textContent=x.label;if(x.primary)e.className='primary';e.onclick=x.on;bx.appendChild(e);}}
@@ -1247,7 +1252,7 @@ function acctMsg(txt,btns){const m=$('acctMsg'),bx=$('acctMsgB');if(!m)return;m.
 // common/salle.js draws the lists (salleDessin) and has their texts (slTx); without it (or without a server), nothing.
 // The page subscribes while its home is shown (salleStart from init) and stops when a game is shown (showGame).
 const salleOk=()=>!!SRV.url&&typeof salleDessin==='function'&&COQKIND!=='match';
-function salleStart(){if(!salleOk()||SRV.salleOn)return;SRV.salleOn=true;salleUi();srvReady(ok=>{if(ok&&SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id});});}
+function salleStart(){if(!salleOk()||SRV.salleOn)return;SRV.salleOn=true;salleUi();srvReady(ok=>{if(ok&&SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id,ordi:true});});}
 function salleStop(){if(!SRV.salleOn)return;SRV.salleOn=false;srvRaw({t:'salleFin'});if($('salleBox'))$('salleBox').hidden=true;}
 function salleUi(){if($('salleBox')||!$('homeMain'))return;const b=document.createElement('div');b.className='sub sallebox';b.id='salleBox';b.hidden=true;
   b.innerHTML='<div class="salleHead"><h2 id="salleT"></h2><span class="salleLinks"><a id="salleAll" href="salle.html"></a></span></div><div id="salleL"></div>';
@@ -1256,7 +1261,7 @@ function salleRender(){const b=$('salleBox');if(!b||!salleOk())return;b.hidden=!
   $('salleT').textContent=slTx('sl_title',null,lang);const a=$('salleAll');a.textContent=slTx('sl_salle',null,lang);a.href='salle.html#'+GAME.id;
   const N=salleDessin($('salleL'),{salle:SRV.salle,invitations:SRV.inv},{lang,jeu:GAME.id,now:Date.now()+SRV.ecart,
     rules:x=>{try{return GAME.rulesTxt?GAME.rulesTxt(GAME.rules(x.regles||{})):'';}catch(e){return '';}},
-    go:(q,x)=>{if(q==='partie'){srvPartie(x.id);return;}if(q==='assis'||q==='mienne'){HT.want=true;srvLink(x.code,true);return;}srvLink(x.wcode,false);},
+    go:(q,x)=>{if(q==='partie'){srvPartie(x.id);return;}if(x.ordi){ordiWatch(x.ordi);return;}if(q==='assis'||q==='mienne'){HT.want=true;srvLink(x.code,true);return;}srvLink(x.wcode,false);},
     inv:(op,x)=>{if(op==='bloquer'){srvPost('/compte/bloquer',{nom:x.de});return;}
       srvAsk({t:'invitation',id:x.id,op}).then(r=>{if(op!=='oui'||r.t!=='ok'){if(r.t==='erreur')acctMsg(r.erreur==='table_inconnue'?slTx('sl_gone',null,lang):srvErrTxt(r.erreur,r));return;}
         const play=r.quoi==='jouer'&&String(r.cle).length===7;if(r.jeu===GAME.id){if(play)HT.want=true;srvLink(r.cle,play);}else location.href=slHref('inv',{...x,cle:r.cle,quoi:r.quoi});});}});
@@ -1280,8 +1285,8 @@ function invAcctRender(){const ib=$('inviteBox');if(!ib||typeof slTx!=='function
   if(ib.lastElementChild!==w)ib.appendChild(w);}
 // a game kept by the server (#partie-<id>: a player's page, the salle), opened for analysis at its first position, as a
 // file is (sgfLoad): read only, a move played anywhere adds a variation
-// #partie-o<id> (id: 'o<id>'): a game against the computer kept by the server, for the administrator alone (his page of
-// games, /admin on the server); p.ordi {siege (the player's), niveau}
+// #partie-o<id> (id: 'o<id>'): a game against the computer kept by the server: a public one for all, a private one for its
+// player and the administrator (06.12.2026; before, the administrator alone); p.ordi {siege (the player's), niveau}
 function srvPartie(id){if(!SRV.url)return;salleStop();stopAI();navAt=null;role='file';mySeat=-1;C={stop:true};setHash('partie-'+id);
   view=null;showGame();status(slTx('pa_load',null,lang));
   srvReady(ok=>{if(!ok){status(t('srv_down'),'',[{label:t('retry'),primary:true,on:()=>srvPartie(id)},{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}
@@ -1293,9 +1298,31 @@ function srvPartie(id){if(!SRV.url)return;salleStop();stopAI();navAt=null;role='
       view={...soloView(rules,null),names,customNames:[true,true],moves:[],tree,gameResult:result,result:null};navAt=null;
       resetUi();hintMv=null;showGame();renderGame();});});}
 
+// #ordi-<code>: a game against the computer in progress, watched (request of Thibault, 06.12.2026): the server sends it
+// at each move ({t:'ordi'}, PROTOCOLE.md); read only, as a kept game (srvPartie): the board follows the last move,
+// unless one has gone back or into a variation (kept while the game's line still passes there). Once over, the address
+// becomes that of the kept game (#partie-o<n°>).
+const OW={code:''};
+function ordiWatch(code){if(!SRV.url)return;salleStop();stopAI();navAt=null;role='file';mySeat=-1;C={stop:true};OW.code=code;setHash('ordi-'+code);
+  view=null;showGame();status(slTx('pa_load',null,lang));const home={label:t('home'),on:()=>$('homeBtn').onclick()};
+  srvReady(ok=>{if(OW.code!==code)return;if(!ok){status(t('srv_down'),'',[{label:t('retry'),primary:true,on:()=>ordiWatch(code)},home]);return;}
+    srvAsk({t:'ordi',code}).then(r=>{if(OW.code!==code)return;if(r.t!=='ordi'||!r.partie){OW.code='';status(r.erreur==='reseau'||r.erreur==='delai'?t('srv_down'):slTx('pa_gone',null,lang),'',[home]);return;}ordiShow(r.partie);});});}
+function ordiShow(p){if(role!=='file'||!OW.code||location.hash!=='#ordi-'+OW.code)return;
+  if(!p){OW.code='';view=null;status(slTx('pa_gone',null,lang),'',[{label:t('home'),on:()=>$('homeBtn').onclick()}]);return;}   // deleted by its player
+  if(p.jeu!==GAME.id){location.replace(slHref('regarder',{jeu:p.jeu,ordi:p.code}));return;}
+  const rules=GAME.rules(p.regles||{}),codes=p.coups||[],tree={c:[]};let n=tree;for(const m of codes){const x={m,c:[]};n.c.push(x);n=x;}
+  const f=p.fin,rr=f?GAME.replay(rules,codes):null,result=f&&!rr.over?{winner:f.w,reason:SRV_WHY[f.why]||f.why}:null;
+  const names=(p.joueurs||[]).map((x,i)=>i!==p.ordi.siege?t('computer')+(GAME.levels&&GAME.levels[p.ordi.niveau]?' ('+lvName(p.ordi.niveau)+')':''):x||t(i?'p2':'p1'));
+  const was=view&&view.ordiLive?view:null;let path=codes.slice();
+  if(was){const old=anaMainLine(),cur=was.moves;if(!(cur.length===old.length&&cur.every((m,i)=>m===old[i]))){let k=0;while(k<cur.length&&k<codes.length&&cur[k]===codes[k])k++;path=cur.slice(0,k);}}
+  view={...soloView(rules,null),names,customNames:[true,true],moves:path,tree,gameResult:result,result:null,ordiLive:true};
+  if(!was){navAt=null;resetUi();hintMv=null;showGame();}else hintMv=null;
+  renderGame();
+  if(f&&p.id){OW.code='';srvRaw({t:'ordi',code:null});setHash('partie-'+p.id);}}
+
 // ---------- game view ----------
 function showGame(){salleStop();replayForget();$('setup').hidden=true;$('game').hidden=false;$('status').hidden=true;document.documentElement.classList.add('ingame');}
-function showSetup(msg){replayForget();SRV.cle='';SRV.vue=null;if(V.st!=='off'&&!V.coq)voiceStop('',true);V.note='';nameOv('');role=null;view=null;mySeat=netSeat=-1;AN.free=false;AN.pt=null;setHash('');$('game').hidden=true;sheet(false);document.documentElement.classList.remove('ingame');$('setup').hidden=false;saveRender();$('joinErr').textContent=msg||'';if(msg&&$('joinD'))$('joinD').open=true;status(msg||'');}
+function showSetup(msg){replayForget();if(OW.code){OW.code='';srvRaw({t:'ordi',code:null});}SRV.cle='';SRV.vue=null;if(V.st!=='off'&&!V.coq)voiceStop('',true);V.note='';nameOv('');role=null;view=null;mySeat=netSeat=-1;AN.free=false;AN.pt=null;setHash('');$('game').hidden=true;sheet(false);document.documentElement.classList.remove('ingame');$('setup').hidden=false;saveRender();$('joinErr').textContent=msg||'';if(msg&&$('joinD'))$('joinD').open=true;status(msg||'');}
 function showState(g){const prevLen=view?view.moves.join(','):null,prevRes=view?JSON.stringify(view.result):'',prevSeat=view?view.mySeatSeen:-2;
   view={...g,recvAt:Date.now(),mySeatSeen:mySeat};anEvents(g);if(g.an)anaNetView(g);else AN.free=false;
   guestSave();
@@ -1579,7 +1606,7 @@ function nameEdit(sp,p){sp.className='nmEdit';sp.contentEditable='plaintext-only
   sp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sp.blur();}if(e.key==='Escape'){sp.textContent=seatName(p);sp.blur();}};
   sp.onblur=()=>{const v=sp.textContent.replace(/\s+/g,' ').trim().slice(0,24);if(!view)return;view.names=view.names.slice();view.names[p]=v||t(p?'p2':'p1');
     const c=view.customNames;view.customNames=[0,1].map(q=>q===p?!!v:c===true||role==='file'&&c===undefined||Array.isArray(c)&&!!c[q]);if(role==='test')LS.set(TK(),view);renderGame();};}
-function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{view,mySeat,level,...saveStamp(AK(),view.moves.length)});else if(role==='test')LS.set(TK(),view);else if(role==='local')localSave();
+function renderGame(){if(!view)return;pendSeen();if(role==='ai'){LS.set(AK(),{view,mySeat,level,...saveStamp(AK(),view.moves.length)});ocLive();}else if(role==='test')LS.set(TK(),view);else if(role==='local')localSave();
   if(!view.tree&&(role==='test'||role==='file'||((role==='local'||role==='ai')&&replay(view,view.moves,view.result).over)))anaInit();   // a game on one screen, once over: analysis
   if(ana()&&!anaNode(view.moves)){let n=view.tree;for(const m of view.moves){let x=n.c.find(y=>y.m===m);if(!x){x={m,c:[]};n.c.push(x);}n=x;}}   // a path set from outside: grafted on the tree
   if(tirFill())return;   // a draw due (GAME.tirage): written in the moves, the board drawn by that call
@@ -1610,7 +1637,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai')LS.set(AK(),{vie
     status(r.over.w<0?t('draw'+q,{why:t(r.over.why)}):r.over.w===meS()&&!solo()&&role!=='file'?t('youWin'+q,{why:t(r.over.why)}):t('wins'+q,{n:nm(r.over.w),why:t(r.over.why)}),'win',navAt===null?[undoB]:null);}
   else if(busy==='hint'&&thinkAny())status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[{label:t('dismiss'),on:hintOff},{label:t('hintNow'),on:hintNowOk,think:true}]);   // the hint's button, where it was: a second press shows the best move so far
   else if(role==='ai'&&busy==='ai')status(t(aiSlow?'aiSlow':'st_aiThinking'),'',aiSlow?[{label:t('playNow'),primary:true,on:playNow}]:null);
-  else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t('st_aiFailed'),'',[undoB]);   // the computer could not play (aiStep)
+  else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t(GAME.levels&&GAME.levels[level]&&GAME.levels[level].algo==='nn'?'st_nnFailed':'st_aiFailed'),'',[{label:t('retry'),primary:true,on:()=>aiStep()},undoB]);   // the computer could not play (aiStep); a network level: its network did not load (the pages no longer fall back on a weaker search)
   else if(!view.started&&(role==='host'||role==='guest'||role==='watch'))status('');   // before the game: the frame over the board says it all
   else if(role==='host'&&!view.names[1-mySeat])status(t(view.match?'m_waitOpp':'st_waitOpp'));
   else if(view.paused&&view.started)status(role==='host'?t('st_pausedHost',{n:nm(1-mySeat)}):mySeat>=0?t('st_pausedGuest'):t('st_pausedWatch'));
@@ -1852,6 +1879,7 @@ function sfRender(r){const sc=$('startCard');if(!sc||!view)return;const net=role
     else if(rd)msg=t('st_waitClick',{n:nm(1-mySeat)});else if(view.ready&&view.ready[1-mySeat])msg=t('sf_clicked',{n:nm(1-mySeat)});}
   else if(goLeft>3000)msg=t('sf_go');else big=String(Math.max(1,Math.ceil(goLeft/1000)));
   const P=stage==='go'||stage==='choose'?null:srvPre();if(P&&P.msg)msg=P.msg;   // a server table: the creator launches, the one seated confirms
+  if(P&&P.lance&&P.start&&htOpen())setTimeout(htClose,0);   // launched while « Comment jouer » is open: the card closes, the confirmation shows
   clearTimeout(sfRender.t);if(P&&P.lance)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},1000);   // (the seconds left to confirm)
   if(stage==='go'&&goLeft>0)sfRender.t=setTimeout(()=>{if(view)sfRender(replay(view,view.moves,view.result));},goLeft%1000+15);   // on the second, not on the next tick
   const set=(id,x)=>{const e=$(id);if(!e)return;if(e.textContent!==x)e.textContent=x;e.hidden=!x;};
@@ -1913,6 +1941,9 @@ function pendClear(){C.pending=null;LS.del(netKey('pending',C.code));}
 const AI_SLOW_MS=10000;
 let worker=null,pool=[],reqId=0,cbs={},prog={},busy='',aiInfo=null,hintMv=null,aiLast=null;   // aiLast: the computer's last search (draw offers)
 let aiErr=-1;   // the computer could not play at this move (two searches without a move): a message, the game left usable
+Object.assign(I18C.fr,{st_nnFailed:"Ce niveau n'a pas pu se charger : vérifiez la connexion, puis réessayez."});
+Object.assign(I18C.en,{st_nnFailed:"This level could not load: check your connection, then try again."});
+Object.assign(I18C.es,{st_nnFailed:"Este nivel no ha podido cargarse: comprueba la conexión y vuelve a intentarlo."});
 let aiSlow=false,slowT=0,aiNow=null;   // the search in flight has passed AI_SLOW_MS · its timer · what « Play now » does
 // The sign that the computer is thinking (decisions of Thibault, 05.12.2026): three dots in the computer's card, and for
 // a level that counts in simulations (nn, mcts: more than one) a thin bar, the simulations done out of those aimed at
@@ -2012,18 +2043,31 @@ function startAI(seat,rules){stopAI();navAt=null;role='ai';mySeat=seat;C.stop=tr
 // view.ordi.mode (05.12.2026): a level with two settings (a batched one for a fast graphics card, LEVELS gpu) says which
 // played: the mode its searches answered ('lots' or 'simple'), 'mixte' when the game saw both; sent in reglage.mode.
 function ocNew(){let k='';try{k=crypto.randomUUID();}catch(e){k='';}   // (randomUUID: no draw from the generator the computer's moves use)
-  return {cle:k,niv:level,t0:Date.now(),repris:0,indices:0,forces:[],envoye:false};}
+  return {cle:k,niv:level,t0:Date.now(),repris:0,indices:0,forces:[],envoye:false,prive:!LS.get(SRV_JK,'')||!!LS.get('waya-ordi-prive',false)};}
 function ocForce(i,f){const o=view&&role==='ai'&&view.ordi;if(!o||o.envoye||!f||!Array.isArray(o.forces))return;
   const x={i};for(const k of ['n','sur','d','ds'])if(typeof f[k]==='number')x[k]=f[k];if(f.bas)x.bas=true;o.forces=o.forces.filter(y=>y.i<i).concat([x]);}
 function ocMode(m){const o=view&&role==='ai'&&view.ordi;if(!o||o.envoye||typeof m!=='string')return;o.mode=o.mode===undefined||o.mode===m?m:'mixte';}
 function ocAdd(k){const o=view&&role==='ai'&&view.ordi;if(o&&!o.envoye)o[k]++;}
-function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;
-  if(!o.cle||o.mix||o.niv!==level||!GAME.levels||!GAME.levels[level]||regV()===undefined)return;
+function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;clearTimeout(OCL.t);
+  if(!o.cle||o.mix||o.niv!==level||!GAME.levels||!GAME.levels[level]||regV()===undefined){ocDrop(o);return;}
   try{const res=view.result,me=meS(),lv=GAME.levels[level];
     srvPost('/ordi/partie',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),
       reglage:{...JSON.parse(JSON.stringify(lv)),...(typeof o.mode==='string'&&{mode:o.mode})},siege:me,coups:view.moves.slice(),abandon:!!res&&res.reason==='resign'&&res.winner!==me,
       nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,
-      forces:Array.isArray(o.forces)?o.forces.filter(x=>x.i<view.moves.length):undefined,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).catch(()=>{});}catch(e){}}
+      forces:Array.isArray(o.forces)?o.forces.filter(x=>x.i<view.moves.length):undefined,prive:o.prive!==false,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).then(r=>{if(!r||!r.ok)ocDrop(o);}).catch(()=>{});}catch(e){}}
+// The game in progress, to the server at each move (request of Thibault, 06.12.2026): a signed-in player only, at most
+// once every 2 s (the server takes 40 a minute); a public game is then in the salle and can be watched (#ordi-<code>). Nothing more once the game has
+// ended (ocSend), or when it would not be sent at its end (its level changed). Not kept by the server across a restart:
+// the next move sends it again (a reload too).
+const OCL={t:null,at:0,sig:'',q:''};
+function ocLiveOk(o){return !!o&&!o.envoye&&!!o.cle&&!o.mix&&o.niv===level&&!!LS.get(SRV_JK,'')&&regV()!==undefined&&!!GAME.levels&&!!GAME.levels[level];}
+function ocLive(){const o=view&&role==='ai'&&view.ordi;if(!ocLiveOk(o))return;const n=view.moves.length,q=o.cle+n+':'+(n?view.moves[n-1]:'');if(q===OCL.q)return;OCL.q=q;
+  clearTimeout(OCL.t);OCL.t=setTimeout(ocLiveGo,Math.max(0,2000-(Date.now()-OCL.at)));}
+function ocLiveGo(){OCL.t=null;const o=view&&role==='ai'&&view.ordi;if(!ocLiveOk(o))return;const sig=o.cle+'|'+view.moves.join(',');if(sig===OCL.sig)return;OCL.sig=sig;OCL.at=Date.now();
+  try{srvPost('/ordi/cours',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),siege:meS(),coups:view.moves.slice(),prive:o.prive!==false})
+    .then(r=>{if(r&&r.ok&&r.code)o.code=r.code;else if(r&&r.erreur==='trop_vite')OCL.sig='';}).catch(()=>{});}catch(e){}}
+// a game deleted (or that will not be sent): out of the server's games in progress
+function ocDrop(o){if(o&&o.cle&&o.code&&LS.get(SRV_JK,''))srvPost('/ordi/cours',{cle:o.cle,supprime:true}).catch(()=>{});}
 // Free play ('test'): one person plays both sides on this device, with take-back and hints, no clock; the seat follows
 // the side to move and the board stays put.
 const TK=()=>K('test');   // the game on this device, kept across a reload
@@ -2278,7 +2322,7 @@ function sumPut(k){if(!GAME||MATCH||COQKIND==='match'||!view||!PAGE)return;const
   if(n>=2)L.unshift({key:k,jeu:GAME.id,page:PAGE,...x,n,at:Date.now(),done:!unfinished(view)});
   LS.set('waya-parties',L.slice(0,30));}
 function sumDel(keys){let L=LS.get('waya-parties',[]);if(!Array.isArray(L))return;const n=L.length;L=L.filter(e=>e&&!keys.includes(e.key));if(L.length!==n)LS.set('waya-parties',L);}
-function saveDel(e){for(const k of e.keys)LS.del(k);sumDel(e.keys);if(e.mode==='link')LS.del(K('p2p-pending-'+e.id));}
+function saveDel(e){if(e.mode==='ai'&&e.v&&e.v.ordi&&!e.v.ordi.envoye)ocDrop({...e.v.ordi,code:e.v.ordi.code||'?'});for(const k of e.keys)LS.del(k);sumDel(e.keys);if(e.mode==='link')LS.del(K('p2p-pending-'+e.id));}
 function saveCap(){const L=saveList();L.filter(e=>!e.done&&e.begun).slice(SAVEMAX).forEach(saveDel);for(const e of L)if(e.done&&Date.now()-e.at>36e5||!e.done&&!e.begun&&Date.now()-e.at>6048e5)saveDel(e);}
 function aiResume(id){const sv=LS.get(K('ai-'+id),null);if(!sv||!sv.view)return false;stopAI();navAt=null;role='ai';SGID=id;mySeat=sv.mySeat;C.stop=true;setHash('ai-'+id);
   if(sv.level&&GAME.levels&&GAME.levels[sv.level]){level=sv.level;for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;}   // the game's own level
@@ -2303,7 +2347,7 @@ function saveRender(){const box=$('resumeCard');if(!box)return;SV.on=true;saveCa
     for(const b of ax.children)b.type='button';li.hidden=i>0&&!SV.all;});}
 function init(){GAME.home();saveMigrate();saveRender();
   status('');
-  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-|rejouer|decouvrir)/.test(location.hash))salleStart();   // the salle of this game, on its home
+  if(!/^#(ai|local|sgf=|test|file|m[twv]-|join-|watch-|host-|partie-|ordi-|rejouer|decouvrir)/.test(location.hash))salleStart();   // the salle of this game, on its home
   // Refonte: the direct addresses of the site's home page (PROPOSITION.md § 3): #creer (the form « En ligne »), #ordi (the
   // form « Ordinateur »), #rejouer (a new game against the computer, with the settings kept), #decouvrir (the same at the
   // lowest level, with « Comment jouer »)
@@ -2313,6 +2357,7 @@ function init(){GAME.home();saveMigrate();saveRender();
       if(h==='decouvrir'){level=lvKeys()[0];for(const x of ['aLevel','gLevel'])if($(x))$(x).value=level;HT.want=true;startAI(0,GAME.form('a'));}
       else startAI(aiFirst(),GAME.form('a'));return;}}
   {const mp=/^#partie-(o?\d+)$/.exec(location.hash);if(mp&&SRV.url){srvPartie(mp[1][0]==='o'?mp[1]:+mp[1]);return;}}
+  {const mo=/^#ordi-([0-9a-f]{12})$/.exec(location.hash);if(mo&&SRV.url){ordiWatch(mo[1]);return;}}
   // #ai-<id>, #local-<id>: that game; #ai, #local (older addresses): the latest of that mode
   {const m=/^#(ai|local)(?:-([a-z0-9]{6,12}))?$/.exec(location.hash);if(m){const id=m[2]||(saveList().find(e=>e.mode===m[1])||{}).id;if(id&&(m[1]==='ai'?aiResume(id):localResume(id)))return;setHash('');}}
   // #sgf=<file>: a game file of the site (a relative path on this server) opened for analysis, at its first position (24.11.2026)
@@ -2676,7 +2721,9 @@ function coreStart(){reportUi();againUi();anUi();if(window.ResizeObserver&&$('no
   // the game mode: the modes this game has (no computer without its AI), the last one chosen
   {const ms=$('modeSel'),opts=()=>[...ms.children].map(o=>o.getAttribute('value'));if(!$('aiForm'))for(const o of [...ms.children])if(o.getAttribute('value')==='ai')ms.removeChild(o);
     for(const o of [...ms.children])if((codeMine().off||[]).includes(o.getAttribute('value')))ms.removeChild(o);   // an opponent not offered yet for this game (common/codes.js, off)
-    const lm=LS.get(K('mode'),'link');if(opts().includes(lm))ms.value=lm;
+    // a visitor without an account (with the game server): the computer first, or this screen for a game without one;
+    // a player online needs an account
+    const anon=!!SRV.url&&!acctNom(),lm=anon?(opts().includes('ai')?'ai':'face'):LS.get(K('mode'),'link');if(opts().includes(lm))ms.value=lm;
     ms.onchange=()=>{LS.set(K('mode'),ms.value);homeStep('play');};}
   $('loadForm').addEventListener('submit',e=>{e.preventDefault();const x=$('sgfFile').files&&$('sgfFile').files[0];if(!x){$('sgfErr').textContent=t('sgfNoFile');return;}
     x.text().then(txt=>{const er=sgfLoad(txt);$('sgfErr').textContent=er||'';});});

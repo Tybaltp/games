@@ -25,7 +25,7 @@ const SALLE_TXT={
   sl_blockQ:"Ne plus recevoir d'invitations de {n} ? (Cela se défait dans « Mon compte ».)",
   sl_invJouer:"{n} vous invite à jouer",sl_invRegarder:"{n} vous invite à observer une partie",sl_invAnalyse:"{n} vous invite à une table d'analyse",
   sl_since:"depuis {t}",sl_ago:"il y a {t}",sl_min:"{m} min",sl_h:"{h} h",sl_now:"à l'instant",sl_moves:"{n} coups",sl_move1:"1 coup",sl_spect:"{n} spectateurs",sl_spect1:"1 spectateur",
-  sl_noclock:"sans pendule",sl_tc:"{m} min + {s} s",sl_vs:"contre {n}",sl_alone:"seul à la table",sl_adj:"ajournée",sl_waiting:"en attente",sl_private:"privée",
+  sl_noclock:"sans pendule",sl_aiWho:"Ordinateur, niveau {n}",sl_tc:"{m} min + {s} s",sl_vs:"contre {n}",sl_alone:"seul à la table",sl_adj:"ajournée",sl_waiting:"en attente",sl_private:"privée",
   sl_wins:"{n} gagne",sl_draw:"nulle",sl_noName:"compte effacé",sl_why_resign:"abandon",sl_why_time:"au temps",sl_why_agree:"d'un commun accord",sl_why_claim:"victoire réclamée",
   sl_why_abandon:"close après 7 jours",sl_why_efface:"compte effacé",
   sl_conn:"Connexion au serveur de parties…",sl_down:"Serveur de parties indisponible. Nouvel essai en cours…",sl_none:"Pas de serveur de parties à cette adresse.",
@@ -69,7 +69,7 @@ const SALLE_TXT={
   sl_blockQ:"Stop receiving invitations from {n}? (This can be undone in « My account ».)",
   sl_invJouer:"{n} invites you to play",sl_invRegarder:"{n} invites you to watch a game",sl_invAnalyse:"{n} invites you to a table of analysis",
   sl_since:"for {t}",sl_ago:"{t} ago",sl_min:"{m} min",sl_h:"{h} h",sl_now:"just now",sl_moves:"{n} moves",sl_move1:"1 move",sl_spect:"{n} spectators",sl_spect1:"1 spectator",
-  sl_noclock:"no clock",sl_tc:"{m} min + {s} s",sl_vs:"against {n}",sl_alone:"alone at the table",sl_adj:"adjourned",sl_waiting:"waiting",sl_private:"private",
+  sl_noclock:"no clock",sl_aiWho:"Computer, level {n}",sl_tc:"{m} min + {s} s",sl_vs:"against {n}",sl_alone:"alone at the table",sl_adj:"adjourned",sl_waiting:"waiting",sl_private:"private",
   sl_wins:"{n} wins",sl_draw:"draw",sl_noName:"deleted account",sl_why_resign:"resignation",sl_why_time:"on time",sl_why_agree:"by agreement",sl_why_claim:"win claimed",
   sl_why_abandon:"closed after 7 days",sl_why_efface:"account deleted",
   sl_conn:"Connecting to the game server…",sl_down:"Game server unavailable. Trying again…",sl_none:"No game server at this address.",
@@ -110,7 +110,7 @@ const SALLE_TXT={
   sl_blockQ:"¿Dejar de recibir invitaciones de {n}? (Se puede deshacer en « Mi cuenta ».)",
   sl_invJouer:"{n} te invita a jugar",sl_invRegarder:"{n} te invita a observar una partida",sl_invAnalyse:"{n} te invita a una mesa de análisis",
   sl_since:"desde hace {t}",sl_ago:"hace {t}",sl_min:"{m} min",sl_h:"{h} h",sl_now:"ahora mismo",sl_moves:"{n} jugadas",sl_move1:"1 jugada",sl_spect:"{n} espectadores",sl_spect1:"1 espectador",
-  sl_noclock:"sin reloj",sl_tc:"{m} min + {s} s",sl_vs:"contra {n}",sl_alone:"solo en la mesa",sl_adj:"aplazada",sl_waiting:"en espera",sl_private:"privada",
+  sl_noclock:"sin reloj",sl_aiWho:"Ordenador, nivel {n}",sl_tc:"{m} min + {s} s",sl_vs:"contra {n}",sl_alone:"solo en la mesa",sl_adj:"aplazada",sl_waiting:"en espera",sl_private:"privada",
   sl_wins:"gana {n}",sl_draw:"tablas",sl_noName:"cuenta borrada",sl_why_resign:"abandono",sl_why_time:"por tiempo",sl_why_agree:"de común acuerdo",sl_why_claim:"victoria reclamada",
   sl_why_abandon:"cerrada tras 7 días",sl_why_efface:"cuenta borrada",
   sl_conn:"Conectando con el servidor de partidas…",sl_down:"Servidor de partidas no disponible. Reintentando…",sl_none:"No hay servidor de partidas en esta dirección.",
@@ -223,15 +223,15 @@ Object.assign(SALLE_TXT.es,{mt_lede:"Crea, únete y revisa los encuentros del to
   mte_fige:"La ficha ya está fijada.",mte_version:"La ficha acaba de cambiar: vuelve a leerla.",mte_deja_commencee:"El encuentro ya ha empezado.",mte_match_inconnu:"Este encuentro ya no existe.",mte_jeu_inconnu:"Un juego de esta ronda no está en el servidor.",
   jo_orgaAdd:"Nombrar organizador de Mochalunt",jo_orgaDel:"Quitar de los organizadores de Mochalunt",jo_orgaIs:"Organizador de Mochalunt."});
 // Textes de la reprise (30.11.2026) : les titres du menu, des états vides en une ligne, le code d'invitation.
-Object.assign(SALLE_TXT.fr,{sl_tJoin:"Rejoindre",sl_tWatch:"Observer",sl_waitNone3:"Aucune table en attente.",sl_liveNone3:"Aucune partie en cours.",
+Object.assign(SALLE_TXT.fr,{sl_tJoin:"Rejoindre",sl_tWatch:"Observer",sl_waitNone3:"Aucune table en attente.",sl_liveNone3:"Aucune partie en cours.",sl_doneNone3:"Aucune partie finie.",
   sl_codeL:"Code d'invitation",sl_codeGo:"Ouvrir",sl_codeBad:"Ce code n'est pas reconnu.",sl_seated:"{n} est assis",sl_whoT:"En ligne",sl_whoNone:"Personne d'autre en ligne.",
   mt_constr:"En construction.",cr_title:"Créer",cr_jeu:"Jeu",cr_pick:"Choisir un jeu",cr_adv:"Adversaire",cr_link:"Un joueur en ligne",cr_ai:"L'ordinateur",cr_face:"Sur cet écran",cr_ana:"Aucun (analyse)",
   jo_age:"{n} ans",jo_colJeu:"Jeu",jo_colN:"Parties",jo_colV:"Victoires",jo_colD:"Nulles",jo_colP:"Victoires (%)",jo_total:"Total",jo_fContre:"Adversaire",jo_sinceS:"Inscrit le {d}",co_profT:"Profil",co_profTxt:"Facultatif. Ce que vous remplissez paraît sur votre page de joueur ; votre année de naissance n'y paraît pas, seulement votre âge.",co_pays:"Pays",co_paysNone:"Non indiqué",co_naiss:"Année de naissance",co_pronom:"Pronom",co_profGo:"Enregistrer",co_profOk:"Profil enregistré.",coe_profil_invalide:"Un champ du profil n'est pas valable."});
-Object.assign(SALLE_TXT.en,{sl_tJoin:"Join",sl_tWatch:"Watch",sl_waitNone3:"No table waiting.",sl_liveNone3:"No game in progress.",
+Object.assign(SALLE_TXT.en,{sl_tJoin:"Join",sl_tWatch:"Watch",sl_waitNone3:"No table waiting.",sl_liveNone3:"No game in progress.",sl_doneNone3:"No finished game.",
   sl_codeL:"Invitation code",sl_codeGo:"Open",sl_codeBad:"This code is not recognised.",sl_seated:"{n} is seated",sl_whoT:"Online",sl_whoNone:"Nobody else online.",
   mt_constr:"Under construction.",cr_title:"Create",cr_jeu:"Game",cr_pick:"Choose a game",cr_adv:"Opponent",cr_link:"A player online",cr_ai:"The computer",cr_face:"On this screen",cr_ana:"None (analysis)",
   jo_age:"{n} years old",jo_colJeu:"Game",jo_colN:"Games",jo_colV:"Wins",jo_colD:"Draws",jo_colP:"Wins (%)",jo_total:"Total",jo_fContre:"Opponent",jo_sinceS:"Joined on {d}",co_profT:"Profile",co_profTxt:"Optional. What you fill in is shown on your player page; your year of birth is not shown there, only your age.",co_pays:"Country",co_paysNone:"Not given",co_naiss:"Year of birth",co_pronom:"Pronoun",co_profGo:"Save",co_profOk:"Profile saved.",coe_profil_invalide:"A field of the profile is not valid."});
-Object.assign(SALLE_TXT.es,{sl_tJoin:"Unirse",sl_tWatch:"Observar",sl_waitNone3:"Ninguna mesa en espera.",sl_liveNone3:"Ninguna partida en curso.",
+Object.assign(SALLE_TXT.es,{sl_tJoin:"Unirse",sl_tWatch:"Observar",sl_waitNone3:"Ninguna mesa en espera.",sl_liveNone3:"Ninguna partida en curso.",sl_doneNone3:"Ninguna partida terminada.",
   sl_codeL:"Código de invitación",sl_codeGo:"Abrir",sl_codeBad:"Este código no se reconoce.",sl_seated:"{n} está sentado",sl_whoT:"En línea",sl_whoNone:"Nadie más en línea.",
   mt_constr:"En construcción.",cr_title:"Crear",cr_jeu:"Juego",cr_pick:"Elegir un juego",cr_adv:"Adversario",cr_link:"Un jugador en línea",cr_ai:"El ordenador",cr_face:"En esta pantalla",cr_ana:"Ninguno (análisis)",
   jo_age:"{n} años",jo_colJeu:"Juego",jo_colN:"Partidas",jo_colV:"Victorias",jo_colD:"Tablas",jo_colP:"Victorias (%)",jo_total:"Total",jo_fContre:"Adversario",jo_sinceS:"Registrado el {d}",co_profT:"Perfil",co_profTxt:"Opcional. Lo que rellenes aparece en tu página de jugador; tu año de nacimiento no aparece, solo tu edad.",co_pays:"País",co_paysNone:"No indicado",co_naiss:"Año de nacimiento",co_pronom:"Pronombre",co_profGo:"Guardar",co_profOk:"Perfil guardado.",coe_profil_invalide:"Un campo del perfil no es válido."});
@@ -247,9 +247,15 @@ const slMoves=(n,l)=>n===1?slTx('sl_move1',null,l):slTx('sl_moves',{n},l);
 // the end of a game in a line: « Alice gagne (abandon) », « nulle »
 function slFin(f,J,l){if(!f)return '';const why=slTx('sl_why_'+f.why,null,l),w=why.startsWith('sl_why_')?'':' ('+why+')';
   if(f.w<0)return slTx('sl_draw',null,l)+w;return slTx('sl_wins',{n:J[f.w]||slTx('sl_noName',null,l)},l)+w;}
-// the address of a table or a game, in its game's page
+// a game against the computer in a list (06.12.2026): x.niveau {cle, rang, siege (the player's)}; the other side is
+// the computer, named with its level (« Ordinateur, niveau 4 », the number of the game page's list)
+const slIsAi=(x,i)=>!!x&&!!x.niveau&&i!==x.niveau.siege;
+const slAiName=(x,l)=>slTx('sl_aiWho',{n:x.niveau.rang},l);
+const slJ=(x,l)=>(x.joueurs||[]).map((n,i)=>slIsAi(x,i)?slAiName(x,l):n);
+// the address of a table or a game, in its game's page; a game against the computer in progress: #ordi-<code>
 function slHref(quoi,x){const p=slGame(x.jeu).page+'.html';
   if(quoi==='partie')return p+'#partie-'+x.id;
+  if(x.ordi)return p+'#ordi-'+x.ordi;
   if(quoi==='assis'||quoi==='mienne')return p+'#join-'+slCode(x.code);
   if(quoi==='inv')return p+'#'+(x.quoi==='jouer'&&String(x.cle).length===7?'join-':'watch-')+slCode(x.cle);
   return p+'#watch-'+slCode(x.wcode);}
@@ -319,7 +325,7 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
   const go=(quoi,x)=>o.go?o.go(quoi,x):(location.href=slHref(quoi,x));
   // a player's name, linked to their page
   const who=(n,par)=>{if(!n){mk('span','',slTx('sl_noName',null,l),par);return;}const a=mk('a','slP',n,par);a.href=slPlayer(n);};
-  const names=(J,par)=>{who(J[0],par);par.append(' – ');who(J[1],par);};
+  const names=(J,par,x)=>{for(const i of [0,1]){if(i)par.append(' – ');if(x&&slIsAi(x,i))par.append(slAiName(x,l));else who(J[i],par);}};
   const head=(b,x)=>{if(!one){slGameTitle(b,x.jeu);b.append(' · ');}};
   let N=0;
   const sec=(k,L,f,cls,none)=>{if(!L.length&&!none)return;const w=mk('section',cls||'','',box);if(k)mk('h3','',slTx(k,null,l),w);
@@ -348,17 +354,17 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
       btns:x.assis?[]:[{label:slTx('sl_sit',null,l),primary:true,on:()=>go('assis',x)}]}),'',P==='jouer'||P==='rejoindre'?'sl_waitNone3':null);}
   if(!s)return N;
   if(P!=='jouer'){
-    sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);if(mo(x)&&x.id)b.append(slMnames(x).join(' – '));else names(x.joueurs,b);},   // a match: the names of the tournament
-      sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l)+(x.score&&x.id?' · '+slMscore(x,l):''):slMoves(x.coups,l),slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
+    sec('sl_live',s.enCours||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);if(mo(x)&&x.id)b.append(slMnames(x).join(' – '));else names(x.joueurs,b,x);},   // a match: the names of the tournament
+      sub:[mo(x)&&x.id?slMid(x.id,l):null,mo(x)?slTx('sl_mtable',{k:x.table,n:x.n},l)+(x.score&&x.id?' · '+slMscore(x,l):''):slMoves(x.coups,l),x.niveau?'':slTc(x.tc,l),x.spectateurs?(x.spectateurs===1?slTx('sl_spect1',null,l):slTx('sl_spect',{n:x.spectateurs},l)):''],
       btns:[{label:slTx(mo(x)?'jo_follow':'sl_watch',null,l),primary:true,on:()=>go('regarder',x)}]}),'',P==='observer'?'sl_liveNone3':null);
-    if(!o.noDone)sec('sl_done',s.finies||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b);},
-      sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),ago(x.finA)],
+    if(!o.noDone)sec('sl_done',s.finies||[],(ul,x)=>slLine(ul,{jeu:x.jeu,title:b=>{head(b,x);names(x.joueurs,b,x);},
+      sub:[slFin(x.fin,slJ(x,l),l),slMoves(x.coups,l),ago(x.finA)],
       btns:[{label:slTx('sl_review',null,l),primary:true,on:()=>go(x.wcode?'regarder':'partie',x)}]}));}
   return N;}
 // a finished game (the search of Observer, a player's page): the same line
 function slFinie(ul,x,o){o=o||{};const l=o.lang||SLANG,now=o.now||Date.now(),a=slAge(now-x.finA,l);
-  return slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');const w=n=>{if(!n){b.append(slTx('sl_noName',null,l));return;}const e=document.createElement('a');e.className='slP';e.textContent=n;e.href=slPlayer(n);b.appendChild(e);};w(x.joueurs[0]);b.append(' – ');w(x.joueurs[1]);},
-    sub:[slFin(x.fin,x.joueurs,l),slMoves(x.coups,l),now-x.finA<864e5?(a?slTx('sl_ago',{t:a},l):slTx('sl_now',null,l)):new Date(x.finA).toLocaleDateString(l==='fr'?'fr-FR':l==='es'?'es-ES':'en-GB',{day:'numeric',month:'short',year:new Date(x.finA).getFullYear()!==new Date().getFullYear()?'numeric':undefined})],
+  return slLine(ul,{jeu:x.jeu,title:b=>{slGameTitle(b,x.jeu);b.append(' · ');const w=(n,i)=>{if(slIsAi(x,i)){b.append(slAiName(x,l));return;}if(!n){b.append(slTx('sl_noName',null,l));return;}const e=document.createElement('a');e.className='slP';e.textContent=n;e.href=slPlayer(n);b.appendChild(e);};w(x.joueurs[0],0);b.append(' – ');w(x.joueurs[1],1);},
+    sub:[slFin(x.fin,slJ(x,l),l),slMoves(x.coups,l),now-x.finA<864e5?(a?slTx('sl_ago',{t:a},l):slTx('sl_now',null,l)):new Date(x.finA).toLocaleDateString(l==='fr'?'fr-FR':l==='es'?'es-ES':'en-GB',{day:'numeric',month:'short',year:new Date(x.finA).getFullYear()!==new Date().getFullYear()?'numeric':undefined})],
     btns:[{label:slTx('sl_review',null,l),primary:true,href:slHref(x.wcode?'regarder':'partie',x)}]});}
 
 // ---------- the connection of the pages without a game ----------

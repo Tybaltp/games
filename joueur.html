@@ -33,7 +33,7 @@ table.ch tr.tot td:first-child::before{display:none}
 <body class="site">
 <main>
 <header id="wh" data-page="joueur"></header>
-<script src="common/entete.js?v=10"></script>
+<script src="common/entete.js?v=11"></script>
 <div class="qui" id="qui" hidden><span class="av" id="av"></span><div><h1 id="h1"></h1><p class="meta" id="meta"></p></div></div>
 <p class="hint" id="etat" style="margin-top:18px"></p>
 <section class="sec" id="chS" hidden><table class="ch"><thead><tr><th data-st="jo_colJeu"></th><th data-st="jo_colN"></th><th data-st="jo_colV"></th><th data-st="jo_colD"></th><th data-st="jo_colP"></th></tr></thead><tbody id="chB"></tbody></table></section>
@@ -51,7 +51,7 @@ table.ch tr.tot td:first-child::before{display:none}
 <div class="adm" id="adm" hidden></div>
 </main>
 <script src="common/codes.js?v=14"></script>
-<script src="common/salle.js?v=17"></script>
+<script src="common/salle.js?v=19"></script>
 <script>
 // La page d'un joueur (joueur.html#<nom>) — reprise du 30.11.2026. De haut en bas : qui (son nom, et ce qu'il a choisi
 // de montrer : pays, âge, pronom ; rien de ce qui est vide) ; ses chiffres par jeu (parties, victoires, nulles : des
@@ -72,13 +72,13 @@ function charger(plus, garde) {
   if (!n) { P = null; dessin(); return; }
   if (!plus && !garde) { P = null; dessin(); }
   $('parErr').textContent = '';
-  X.ask({ t: 'joueur', nom: n, ...filtre(), avant: plus && P && P.parties.length ? P.parties[P.parties.length - 1].id : undefined }).then((r) => {
+  X.ask({ t: 'joueur', nom: n, ...filtre(), ordi: true, ...(plus && P && P.suite ? P.suite : {}) }).then((r) => {
     if (nomH() !== n) return;
     if (r.t === 'erreur') {
       if (garde || plus) { $('parErr').textContent = r.erreur === 'compte_inconnu' ? slTx('jo_none') : slTx('sl_err', { e: r.erreur }); return; }
       err = r.erreur; P = null;
-    } else if (plus && P) { P.parties = P.parties.concat(r.parties); P.plus = r.plus; }
-    else if (garde && P) { P.parties = r.parties; P.plus = r.plus; }
+    } else if (plus && P) { P.parties = P.parties.concat(r.parties); P.plus = r.plus; P.suite = r.suite; }
+    else if (garde && P) { P.parties = r.parties; P.plus = r.plus; P.suite = r.suite; }
     else P = r;
     dessin();
   });
@@ -133,12 +133,12 @@ function dessin() {
   const b = $('avant');
   const who = (x, par) => { if (!x) { mk('span', '', slTx('sl_noName'), par); return; } const a = mk('a', 'slP', x, par); a.href = slPlayer(x); };
   const row = (ul, x, parts, btn) => slLine(ul, { jeu: x.jeu,
-    title: (t) => { slGameTitle(t, x.jeu); t.append(' · '); who(x.joueurs[0], t); t.append(' – '); who(x.joueurs[1], t); },
+    title: (t) => { slGameTitle(t, x.jeu); t.append(' · '); for (const i of [0, 1]) { if (i) t.append(' – '); if (slIsAi(x, i)) t.append(slAiName(x)); else who(x.joueurs[i], t); } },
     sub: parts, btns: [{ label: btn.l, primary: true, href: btn.h }] });
   if (P.enCours && P.enCours.length) {
     const s = mk('section', '', '', b); mk('h3', '', slTx('jo_live'), s);
     const ul = mk('ul', 'tks', '', s);
-    for (const x of P.enCours) row(ul, x, [slMoves(x.coups), slTc(x.tc), x.prive ? slTx('sl_private') : ''], x.code ? { l: slTx('sl_resume'), h: slHref('mienne', x) } : { l: slTx('sl_watch'), h: slHref('regarder', x) });
+    for (const x of P.enCours) row(ul, x, [slMoves(x.coups), x.niveau ? '' : slTc(x.tc), x.prive ? slTx('sl_private') : ''], x.code ? { l: slTx('sl_resume'), h: slHref('mienne', x) } : { l: slTx('sl_watch'), h: slHref('regarder', x) });
   }
   if (P.matchs && P.matchs.length) {
     const s = mk('section', '', '', b); mk('h3', '', slTx('jo_matchs'), s);
@@ -154,7 +154,7 @@ function dessin() {
   // ses parties
   const ul = $('parL');
   ul.textContent = '';
-  for (const x of P.parties) row(ul, x, [slFin(x.fin, x.joueurs), slMoves(x.coups), slTc(x.tc), dt(x.finA), x.prive ? slTx('sl_private') : ''], { l: slTx('sl_review'), h: slHref('partie', x) });
+  for (const x of P.parties) row(ul, x, [slFin(x.fin, slJ(x)), slMoves(x.coups), x.niveau ? '' : slTc(x.tc), dt(x.finA), x.prive ? slTx('sl_private') : ''], { l: slTx('sl_review'), h: slHref('partie', x) });
   $('parNone').hidden = !!P.parties.length;
   $('parMore').hidden = !P.plus;
   $('privNote').hidden = !P.parties.some((x) => x.prive);

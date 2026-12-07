@@ -25,7 +25,7 @@
 <body class="site">
 <main>
 <header id="wh" data-page="rejoindre"></header>
-<script src="common/entete.js?v=10"></script>
+<script src="common/entete.js?v=11"></script>
 <h1 id="h1"></h1>
 <div class="filt" id="filt"><label for="jeu"><span data-st="sl_filter"></span><select id="jeu"></select></label></div>
 <p class="hint" id="etat" style="margin-top:12px"></p>
@@ -47,7 +47,7 @@
   <div class="filt"><label for="joueur"><span data-st="sl_fJoueur"></span><input class="t" id="joueur" list="noms" autocomplete="off" spellcheck="false" autocapitalize="off"></label><datalist id="noms"></datalist></div>
   <p class="err" id="finErr"></p>
   <ul class="tks" id="finL"></ul>
-  <p class="none" id="finNone" hidden data-st="sl_doneNone2"></p>
+  <p class="none" id="finNone" hidden data-st="sl_doneNone3"></p>
   <div class="more"><button type="button" class="btn" id="finMore" hidden data-st="sl_more"></button></div>
 </section>
 
@@ -58,7 +58,7 @@
 </section>
 </main>
 <script src="common/codes.js?v=14"></script>
-<script src="common/salle.js?v=17"></script>
+<script src="common/salle.js?v=19"></script>
 <script>
 // Rejoindre, Observer et « qui est là » : trois vues de cette page, dans l'adresse avec le filtre par jeu —
 // #rejoindre, #rejoindre-<jeu>, #observer, #observer-<jeu>, #presents. Les anciennes adresses restent lues :
@@ -134,17 +134,17 @@ $('codeForm').onsubmit = (e) => {
 $('codeIn').oninput = () => { $('codeErr').textContent = ''; };
 
 // --- les parties finies : la recherche (PROTOCOLE.md § 2 bis, « finies ») ---
-const F = { n: 0, avant: null, cle: '' };
+const F = { n: 0, suite: null, cle: '' };
 function chercher(neuf) {
   if (!X || st !== 'on') return;
   const { jeu } = lire(), joueur = $('joueur').value.trim(), cle = jeu + '|' + joueur;
   if (neuf) {
     if (cle === F.cle && $('finL').children.length) return;
-    F.cle = cle; F.avant = null; $('finL').textContent = '';
+    F.cle = cle; F.suite = null; $('finL').textContent = '';
   }
   const n = ++F.n;
   $('finErr').textContent = '';
-  X.ask({ t: 'finies', jeu: jeu || undefined, joueur: joueur || undefined, avant: F.avant || undefined }).then((r) => {
+  X.ask({ t: 'finies', jeu: jeu || undefined, joueur: joueur || undefined, ordi: true, ...(F.suite || {}) }).then((r) => {
     if (n !== F.n) return;
     if (r.t === 'erreur') {
       $('finErr').textContent = r.erreur === 'compte_inconnu' ? slTx('jo_none') : r.erreur === 'reseau' || r.erreur === 'delai' ? slTx('sl_down') : slTx('sl_err', { e: r.erreur });
@@ -152,8 +152,10 @@ function chercher(neuf) {
       return;
     }
     for (const x of r.parties || []) slFinie($('finL'), x, { now: X.now() });
-    if (r.parties && r.parties.length) F.avant = r.parties[r.parties.length - 1].id;
+    F.suite = r.suite || null;
     $('finMore').hidden = !r.plus;
+    // nothing found: « Aucune partie finie. », or « … ne correspond. » after a search (a game or a player chosen)
+    $('finNone').dataset.st = jeu || joueur ? 'sl_doneNone2' : 'sl_doneNone3'; $('finNone').textContent = slTx($('finNone').dataset.st);
     $('finNone').hidden = !!$('finL').children.length;
   });
 }
@@ -205,7 +207,7 @@ window.addEventListener('hashchange', () => { remplirJeux(); montrer(); });
 X = WAYA.connect({
   state: (s) => { st = s; dessin(); },
   hello: () => {
-    X.send({ t: 'salle' });
+    X.send({ t: 'salle', ordi: true });
     dessin();
     const { vue } = lire();
     if (vue === 'observer') { F.cle = ''; chercher(true); }
