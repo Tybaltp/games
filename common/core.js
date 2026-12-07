@@ -2053,13 +2053,13 @@ function ocSend(){const o=view.ordi;if(!o||o.envoye)return;o.envoye=true;clearTi
       nulle:!!res&&res.reason==='agree',repris:o.repris,indices:o.indices,
       forces:Array.isArray(o.forces)?o.forces.filter(x=>x.i<view.moves.length):undefined,prive:o.prive!==false,duree:Math.max(0,Math.round((Date.now()-o.t0)/1000))}).then(r=>{if(!r||!r.ok)ocDrop(o);}).catch(()=>{});}catch(e){}}
 // The game in progress, to the server at each move (request of Thibault, 06.12.2026): a signed-in player only, at most
-// once a second; a public game is then in the salle and can be watched (#ordi-<code>). Nothing more once the game has
+// once every 2 s (the server takes 40 a minute); a public game is then in the salle and can be watched (#ordi-<code>). Nothing more once the game has
 // ended (ocSend), or when it would not be sent at its end (its level changed). Not kept by the server across a restart:
 // the next move sends it again (a reload too).
 const OCL={t:null,at:0,sig:'',q:''};
 function ocLiveOk(o){return !!o&&!o.envoye&&!!o.cle&&!o.mix&&o.niv===level&&!!LS.get(SRV_JK,'')&&regV()!==undefined&&!!GAME.levels&&!!GAME.levels[level];}
 function ocLive(){const o=view&&role==='ai'&&view.ordi;if(!ocLiveOk(o))return;const n=view.moves.length,q=o.cle+n+':'+(n?view.moves[n-1]:'');if(q===OCL.q)return;OCL.q=q;
-  clearTimeout(OCL.t);OCL.t=setTimeout(ocLiveGo,Math.max(0,1000-(Date.now()-OCL.at)));}
+  clearTimeout(OCL.t);OCL.t=setTimeout(ocLiveGo,Math.max(0,2000-(Date.now()-OCL.at)));}
 function ocLiveGo(){OCL.t=null;const o=view&&role==='ai'&&view.ordi;if(!ocLiveOk(o))return;const sig=o.cle+'|'+view.moves.join(',');if(sig===OCL.sig)return;OCL.sig=sig;OCL.at=Date.now();
   try{srvPost('/ordi/cours',{cle:o.cle,jeu:GAME.id,v:regV(),regles:GAME.rules(view),niveau:String(level),rang:lvKeys().indexOf(level),siege:meS(),coups:view.moves.slice(),prive:o.prive!==false})
     .then(r=>{if(r&&r.ok&&r.code)o.code=r.code;else if(r&&r.erreur==='trop_vite')OCL.sig='';}).catch(()=>{});}catch(e){}}
