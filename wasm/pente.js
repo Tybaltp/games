@@ -11,7 +11,7 @@
       const pb=pos.B||[],pc=pos.caps||[];for(let i=0;i<225;i++)B[i]=pb[i]|0;I[8]=pc[1]|0;I[9]=pc[2]|0;
       const ph=PH[pos.phase];
       const kind=X.psearch(ph===undefined?4:ph,pos.toMove|0,opt.random?1:0,+opt.mix||0,+opt.nodes||0,opt.maxDepth|0,+opt.noise||0,
-        opt.ext!==false?1:0,opt.k|0,opt.hint?1:0);
+        opt.ext!==false?1:0,opt.k|0,opt.hint?1:0,+opt.tol||0);
       const J=new Int32Array(X.memory.buffer,X.pio(),16),O=new Float64Array(X.memory.buffer,X.pout(),4),nodes=O[1];
       if(!kind)return {nodes};
       const move=kind===1?{t:'m',i:J[1]}:kind===2?{t:'o',s:[J[1],J[2],J[3]]}:kind===3?{t:'B'}:kind===4?{t:'W',next:J[1]}:
