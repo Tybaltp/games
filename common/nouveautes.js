@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-07', t: 'fonction', l: 'pente.html',
+    fr: 'Pente : aux niveaux 9 à 11, l’ordinateur varie son jeu entre des coups de même valeur ; rejouer la même ouverture ne redonne plus la même partie.',
+    en: 'Pente: at levels 9 to 11, the computer varies its play among moves of equal value; replaying the same opening no longer gives the same game.',
+    es: 'Pente: en los niveles 9 a 11, el ordenador varía su juego entre jugadas del mismo valor; repetir la misma apertura ya no da la misma partida.' },
   { d: '2026-12-07', t: 'fonction',
     fr: 'Parties contre l’ordinateur : une fois connecté, vos parties finies figurent dans votre historique et dans celui du site ; cochez « Partie privée » pour qu’elles ne soient visibles que de vous. Une partie publique en cours peut être observée par les autres joueurs. Sur l’accueil, une partie commencée peut être supprimée.',
     en: 'Games against the computer: when you are signed in, your finished games appear in your history and in the site’s; tick “Private game” to keep them visible to you only. Other players can watch a public game in progress. On the home page, a game you have started can be deleted.',

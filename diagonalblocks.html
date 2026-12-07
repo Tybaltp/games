@@ -234,10 +234,10 @@ html:root{--accImgL:url(../img/accueil/dblocks.svg);--accImgD:url(../img/accueil
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/entete.js?v=10"></script>
-<script src="common/core.js?v=145"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=147"></script>
 <script src="common/codes.js?v=14"></script>
-<script src="common/salle.js?v=18"></script>
+<script src="common/salle.js?v=19"></script>
 <script src="common/ai.js?v=6"></script>
 <script>
 /*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
@@ -1680,13 +1680,13 @@ let pageAI=null;   // the search on the page itself, when no worker can be made
 const aiSrc=()=>AISearch.toString()+'\n'+DiagAI.toString()+'\n'+DBlocksNN.toString()+'\nconst DA=DiagAI();function aiSearch(pos,opt){return (!pos.full&&!pos.rs&&globalThis.WASM&&WASM.search(pos,opt))||DA.search(pos,opt);}'+
   // the network's search is async, core's worker handler is not: requests with algo 'nn' are answered here (same reply).
   // First the exact endgame solver (opt.solve, from the second move on): a proved result is played; else the network.
-  // If the network cannot load (offline, old browser), MC9 answers instead
-  '\nconst NV=DBlocksNN('+JSON.stringify(location.href)+'),NN_FALLBACK='+JSON.stringify(MC9)+';'+
+  // if the network cannot load (offline, old browser): no move (null), core says so and offers to try again (st_nnFailed), never a weaker search under the level's name
+  '\nconst NV=DBlocksNN('+JSON.stringify(location.href)+');'+
   '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
   'const go=()=>{const sv=m.opt.solve&&m.st.n>=2&&!m.st.over?aiSearch(m.st,{algo:"greedy",cells:40,temp:0,...m.opt.solve}):null;'+
   // opt.open (NN_OPEN): the first piece and the swap by the tables (Swap 2 left to the network)
   'const st=m.st,o=m.opt.open,op=!!o&&!st.over&&st.rs!==2&&(st.n===0||st.n===1&&!st.rs&&!st.sw),tb=op?DA.search(st,o):null,pos=op&&!tb&&st.n===1?{...st,rs:1}:st;'+
-  '(sv&&sv.solved?Promise.resolve(sv):tb?Promise.resolve(tb):NV.search(pos,m.opt,r=>self.aiBest(r,m.id)).catch(()=>aiSearch(m.st,NN_FALLBACK))).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));};'+
+  '(sv&&sv.solved?Promise.resolve(sv):tb?Promise.resolve(tb):NV.search(pos,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));};'+
   // « Play now » during the solver (04.12.2026): it reports nothing until it proves a move, and it holds the worker, so
   // the network's preferred move (its policy, one evaluation, as level 4) is reported before it starts. The evaluation
   // goes into the network's cache with the values the search would get: no move changes when nobody clicks
