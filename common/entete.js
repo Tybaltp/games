@@ -68,6 +68,25 @@ const WH = (function () {
   const srvUrl = () => (typeof WAYA !== 'undefined' && WAYA.url ? WAYA.url : typeof SRV !== 'undefined' && SRV.url ? SRV.url : '');
   const beta = true;   // la mention « beta » à côté du logo, sur waya.games aussi (décision de Thibault, 01.12.2026) ; false le jour où la bêta finit
 
+  // Mochalunt fermé sur waya.games (match.html dit « En construction ») : pas d'entrée au menu, tant que le serveur ne
+  // l'annonce pas ouvert (/sante : mochalunt true). La réponse est gardée (waya-mocha) et redemandée toutes les dix minutes
+  // au plus ; beta, l'essai et le Mac gardent l'entrée. match.html et mochalunt.html lisent aussi waya-mocha.
+  const MOCHA = (() => {
+    const prod = /^(www\.)?waya\.games$/.test(location.hostname);
+    const lu = () => { const v = get('waya-mocha'); return v && typeof v === 'object' ? v : null; };
+    const ouvert = () => !prod || !!(lu() || {}).ouvert;
+    function demander() {
+      const v = lu(), u = 'https://serveur.waya.games';
+      if (!prod || typeof fetch === 'undefined' || (v && Date.now() - (v.at || 0) < 600e3)) return;
+      fetch(u + '/sante', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+        const o = !!(d && d.mochalunt === true), avant = ouvert();
+        try { localStorage.setItem('waya-mocha', JSON.stringify({ ouvert: o, at: Date.now() })); } catch (e) { /* rien */ }
+        if (o !== avant) { draw(); if (S.page === 'mocha') document.documentElement.classList.toggle('mferme', !o); }
+      }).catch(() => {});
+    }
+    return { ouvert, demander };
+  })();
+
   // l'état : le compte (ce que l'appareil garde, tant que le serveur n'a rien dit), les compteurs
   const S = { compte: get('waya-jeton') ? get('waya-compte') : null, inv: 0, nb: { rejoindre: 0, observer: 0 }, presents: null,
     h: null, wa: null, page: '', game: null, mounted: false };
@@ -117,6 +136,7 @@ const WH = (function () {
       nv.setAttribute('aria-label', t('site'));
       nv.querySelectorAll('a').forEach((a) => {
         const k = a.dataset.k, n = S.nb[k];
+        a.hidden = k === 'mocha' && !MOCHA.ouvert() && S.page !== 'mocha';
         a.textContent = t(k);
         if (n) {
           const b = document.createElement('span');
@@ -303,5 +323,6 @@ const WH = (function () {
 
   const h = document.getElementById('wh');
   if (h) build(h);
+  MOCHA.demander();
   return X;
 })();
