@@ -8,6 +8,10 @@
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
   { d: '2026-12-07', t: 'fonction',
+    fr: 'Ayu, Diagonal Blocks et Ponte del Diavolo : aux plus hauts niveaux, l’ordinateur répond bien plus vite sur les appareils qui le permettent, à force égale. La suggestion de Ponte del Diavolo, et celle d’Ayu sur ces appareils, viennent maintenant du plus haut niveau.',
+    en: 'Ayu, Diagonal Blocks and Ponte del Diavolo: at the top levels, the computer answers much faster on devices that allow it, with the same strength. Hints in Ponte del Diavolo, and in Ayu on these devices, now come from the top level.',
+    es: 'Ayu, Diagonal Blocks y Ponte del Diavolo: en los niveles más altos, el ordenador responde mucho más rápido en los dispositivos que lo permiten, con la misma fuerza. La sugerencia de Ponte del Diavolo, y la de Ayu en esos dispositivos, vienen ahora del nivel más alto.' },
+  { d: '2026-12-07', t: 'fonction',
     fr: 'Parties contre l’ordinateur : une fois connecté, vos parties finies figurent dans votre historique et dans celui du site ; cochez « Partie privée » pour qu’elles ne soient visibles que de vous. Une partie publique en cours peut être observée par les autres joueurs. Sur l’accueil, une partie commencée peut être supprimée.',
     en: 'Games against the computer: when you are signed in, your finished games appear in your history and in the site’s; tick “Private game” to keep them visible to you only. Other players can watch a public game in progress. On the home page, a game you have started can be deleted.',
     es: 'Partidas contra el ordenador: con la sesión iniciada, tus partidas terminadas aparecen en tu historial y en el del sitio; marca «Partida privada» para que solo las veas tú. Los demás jugadores pueden observar una partida pública en curso. En la página de inicio, una partida empezada se puede borrar.' },
