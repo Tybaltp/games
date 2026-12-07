@@ -1303,11 +1303,11 @@ const levelDesc=o=>o.sims<=1?[o.temp?'lvd_nn1t':'lvd_nn1']:['lvd_nn',o.sims];
 const aiPos=st=>({n:st.size,b:Array.from(st.b),ph:st.ph,tok:st.jeton,sac:st.sac.slice()});
 let pageAI=null;
 // the network's search is async, core's worker handler is not: requests with algo 'nn' are answered here (same reply);
-// if the network cannot load (offline, old browser), the page's own search answers instead (FALLBACK)
+// if the network cannot load (offline, old browser): no move (null), core says so and offers to try again (st_nnFailed), never a weaker search under the level's name
 const aiSrc=()=>EntropyAI.toString()+'\n'+EntropyNN.toString()+'\nconst EA=EntropyAI();function aiSearch(pos,opt){return EA.search(pos,opt);}'+
-  '\nconst NV=EntropyNN('+JSON.stringify(location.href)+'),NN_FALLBACK='+JSON.stringify(FALLBACK)+';'+
+  '\nconst NV=EntropyNN('+JSON.stringify(location.href)+');'+
   '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
-  'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>EA.search(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});';
+  'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});';
 
 // ---------- the home form: board and game, kept from one game to the next ----------
 function formSelects(){document.querySelectorAll('select.ensize').forEach(s=>{const v=s.value;s.innerHTML=[5,6,7].map(k=>`<option value="${k}">${k} × ${k}</option>`).join('');if(v)s.value=v;});

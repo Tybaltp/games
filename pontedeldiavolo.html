@@ -1738,10 +1738,10 @@ const GAME={howto:{off:true,titled:true,n:3,scene:pdHowto},id:'pdd',seatCol:s=>{
   wasm:{id:'pontedeldiavolo',v:2},
   aiSrc:()=>AISearch.toString()+'\n'+PonteAI.toString()+'\n'+PonteNN.toString()+'\nconst PA=PonteAI();function aiSearch(pos,opt){return (globalThis.WASM&&WASM.search(pos,opt))||PA.search(pos,opt);}'+
     // the network's search is async, core's worker handler is not: requests with algo 'nn' are answered here (same reply);
-    // if the network cannot load (offline, old browser), MC10 answers instead
-    '\nconst NV=PonteNN('+JSON.stringify(location.href)+'),NN_FALLBACK='+JSON.stringify(MC10)+';'+
+    // if the network cannot load (offline, old browser): no move (null), core says so and offers to try again (st_nnFailed), never a weaker search under the level's name
+    '\nconst NV=PonteNN('+JSON.stringify(location.href)+');'+
     '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
-    'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>aiSearch(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});',
+    'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});',
   aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||PonteAI()).search(aiPos(st),opt.algo==='nn'?MC10:opt),   // no worker: no network either
   evalInfo:pdEvalInfo,
   playerCard:pdCard,logText:pdLogText,logDesc:pdLogDesc,

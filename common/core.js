@@ -1638,7 +1638,7 @@ function renderGame(){if(!view)return;pendSeen();if(role==='ai'){LS.set(AK(),{vi
     status(r.over.w<0?t('draw'+q,{why:t(r.over.why)}):r.over.w===meS()&&!solo()&&role!=='file'?t('youWin'+q,{why:t(r.over.why)}):t('wins'+q,{n:nm(r.over.w),why:t(r.over.why)}),'win',navAt===null?[undoB]:null);}
   else if(busy==='hint'&&thinkAny())status(t(aiSlow?'hintSlow':'hintBusy'),'turn',[{label:t('dismiss'),on:hintOff},{label:t('hintNow'),on:hintNowOk,think:true}]);   // the hint's button, where it was: a second press shows the best move so far
   else if(role==='ai'&&busy==='ai')status(t(aiSlow?'aiSlow':'st_aiThinking'),'',aiSlow?[{label:t('playNow'),primary:true,on:playNow}]:null);
-  else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t('st_aiFailed'),'',[undoB]);   // the computer could not play (aiStep)
+  else if(role==='ai'&&aiErr===view.moves.length&&navAt===null&&r.st.turn!==mySeat)status(t(GAME.levels&&GAME.levels[level]&&GAME.levels[level].algo==='nn'?'st_nnFailed':'st_aiFailed'),'',[{label:t('retry'),primary:true,on:()=>aiStep()},undoB]);   // the computer could not play (aiStep); a network level: its network did not load (the pages no longer fall back on a weaker search)
   else if(!view.started&&(role==='host'||role==='guest'||role==='watch'))status('');   // before the game: the frame over the board says it all
   else if(role==='host'&&!view.names[1-mySeat])status(t(view.match?'m_waitOpp':'st_waitOpp'));
   else if(view.paused&&view.started)status(role==='host'?t('st_pausedHost',{n:nm(1-mySeat)}):mySeat>=0?t('st_pausedGuest'):t('st_pausedWatch'));
@@ -1942,6 +1942,9 @@ function pendClear(){C.pending=null;LS.del(netKey('pending',C.code));}
 const AI_SLOW_MS=10000;
 let worker=null,pool=[],reqId=0,cbs={},prog={},busy='',aiInfo=null,hintMv=null,aiLast=null;   // aiLast: the computer's last search (draw offers)
 let aiErr=-1;   // the computer could not play at this move (two searches without a move): a message, the game left usable
+Object.assign(I18C.fr,{st_nnFailed:"Ce niveau n'a pas pu se charger : vérifiez la connexion, puis réessayez."});
+Object.assign(I18C.en,{st_nnFailed:"This level could not load: check your connection, then try again."});
+Object.assign(I18C.es,{st_nnFailed:"Este nivel no ha podido cargarse: comprueba la conexión y vuelve a intentarlo."});
 let aiSlow=false,slowT=0,aiNow=null;   // the search in flight has passed AI_SLOW_MS · its timer · what « Play now » does
 // The sign that the computer is thinking (decisions of Thibault, 05.12.2026): three dots in the computer's card, and for
 // a level that counts in simulations (nn, mcts: more than one) a thin bar, the simulations done out of those aimed at
