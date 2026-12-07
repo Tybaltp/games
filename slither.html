@@ -168,10 +168,10 @@ ol.log .slm .tag{color:var(--muted);font-size:.72rem}
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/entete.js?v=10"></script>
-<script src="common/core.js?v=145"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=147"></script>
 <script src="common/codes.js?v=14"></script>
-<script src="common/salle.js?v=18"></script>
+<script src="common/salle.js?v=19"></script>
 <script src="common/ai.js?v=6"></script>
 <script>
 // ===== Slither (Corey Clark, 2010), base rules =====
@@ -1315,10 +1315,10 @@ const aiPos=st=>({size:st.size,b:Array.from(st.b),col:st.col.slice(),turn:st.tur
 let pageAI=null;
 const aiSrc=()=>AISearch.toString()+'\n'+SlitherEngine.toString()+'\n'+SlitherAI.toString()+'\n'+SlitherNN.toString()+'\nconst SA=SlitherAI(SlitherEngine());function aiSearch(pos,opt){return SA.search(pos,opt);}'+
   // the network's search is async, core's worker handler is not: requests with algo 'nn' are answered here (same reply);
-  // if the network cannot load (offline, old browser), the BEAM level answers instead
-  '\nconst NV=SlitherNN(SlitherEngine(),'+JSON.stringify(location.href)+'),NN_FALLBACK='+JSON.stringify(BEAM)+';'+
+  // if the network cannot load (offline, old browser): no move (null), core says so and offers to try again (st_nnFailed), never a weaker search under the level's name
+  '\nconst NV=SlitherNN(SlitherEngine(),'+JSON.stringify(location.href)+');'+
   '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
-  'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>SA.search(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn,mode:r.mode}}));});}});';
+  'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn,mode:r.mode}}));});}});';
 // the network levels (r.nn): a logit of the winning chances, as Volo
 function evalInfo(r){if(r.move==='swap')return {k:'ai_swapped'};const s=r.score;if(r.forced)return {k:'ai_forced'};
   if(r.nn){if(s>4)return {k:'ai_win'};if(s<-4)return {k:'ai_lost'};return {k:Math.abs(s)<.3?'ai_eq':s>0?(s>1.5?'ai_much':'ai_better'):(s<-1.5?'ai_muchWorse':'ai_worse'),d:r.depth};}
