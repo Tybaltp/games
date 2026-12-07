@@ -999,7 +999,7 @@ function srvOn(d){
     const w=SRV.wait;SRV.wait=[];for(const f of w)try{f(true);}catch(e){}
     if(SRV.keep){SRV.keep=null;acctMsg(t('srv_back'));}
     if(!d.compte)SRV.inv=[];if(SRV.salleOn)srvRaw({t:'salle',jeu:GAME.id,ordi:true});if(OW.code)srvRaw({t:'ordi',code:OW.code});
-    if(SRV.cle)srvRejoin();srvUi();return;}
+    if(SRV.cle&&SRV.note!=='srv_ailleurs')srvRejoin();srvUi();return;}   // a page sent away (« ailleurs »): « Reprendre ici » only
   if(d.t==='erreur'){if(d.quoi==='bonjour'){if(d.erreur==='non_connecte'){LS.del(SRV_JK);srvCompte(null);}
       else if(d.erreur==='protocole'){SRV.block=true;SRV.note='srv_version';try{SRV.ws&&SRV.ws.close();}catch(e){}srvUi();}}return;}
   if(d.t==='compte'){srvCompte(d.compte);return;}
