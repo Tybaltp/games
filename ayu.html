@@ -1158,6 +1158,11 @@ const BEAM={algo:'beam',depth:2,widths:[10,8]};
 // Variety of the network's levels (04.12.2026): during the first plies moves, a move drawn among those the search finds
 // nearly as good as the best (share of its visits, value within dq: NN block, varyPick); hints never.
 const VARY={plies:20,share:.2,dq:.03};
+// Batches (Thibault, 07.12.2026), when the device computes them faster (common/nn.js decides, else the plain setting):
+// level 12, 3000 simulations by batches of 16 against 3000 plain, 50.0 % ± 7.1 over 200 games, a turn in 0.54 s (Chrome)
+// or 0.80 s (Safari) instead of 4.85 s and 8.8 s; level 11, 1500 by batches of 16 against 1000 plain, 51.0 % ± 7.1, 0.29 s
+// or 0.40 s instead of 1.73 s and 3.45 s.
+const GPU12={sims:3000,lot:16}, GPU11={sims:1500,lot:16};
 const LEVELS={
   l0:{random:true},
   l1:{algo:'nn',sims:1,temp:4,net:NN_NET},
@@ -1170,9 +1175,11 @@ const LEVELS={
   l8:{algo:'nn',sims:30,net:NN_NET,vary:VARY},
   l9:{algo:'nn',sims:100,net:NN_NET,vary:VARY},
   l10:{algo:'nn',sims:300,net:NN_NET,vary:VARY},
-  l11:{algo:'nn',sims:1000,net:NN_NET,vary:VARY},
-  l12:{algo:'nn',sims:3000,net:NN_NET,vary:VARY}};
-const HINT={algo:'nn',sims:1200,net:NN_NET};   // the simulations of 5 s at most on the reference Mac
+  l11:{algo:'nn',sims:1000,net:NN_NET,vary:VARY,gpu:GPU11},
+  l12:{algo:'nn',sims:3000,net:NN_NET,vary:VARY,gpu:GPU12}};
+// Hints: the strongest level, never varied (Thibault, 07.12.2026); without faster batches, 1200 plain as before (the
+// simulations of 5 s at most on the reference Mac), not the 3000 of level 12.
+const HINT={...LEVELS.l12,vary:null,sims:1200};
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
 const ENGINE={fr:"réseau de neurones et recherche arborescente",en:"neural network and tree search",es:"red neuronal y búsqueda en árbol"};
