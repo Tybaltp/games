@@ -172,10 +172,10 @@ html:root{--accRight:0px}
 </section>
 </div>
 <script src="common/ice.js?v=1"></script>
-<script src="common/entete.js?v=10"></script>
-<script src="common/core.js?v=146"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=147"></script>
 <script src="common/codes.js?v=14"></script>
-<script src="common/salle.js?v=18"></script>
+<script src="common/salle.js?v=19"></script>
 <script src="common/ai.js?v=6"></script>
 <script>
 /*REGLES*/   // the rules, taken as they are by the game server (~/Jeux/serveur/moteurs), up to the closing mark
@@ -1751,11 +1751,11 @@ const GAME={howto:{n:3,scene:voHowto,titled:true},id:'volo',seatCol:s=>s?'mq_2':
     '\nfunction aiSearch(pos,opt){return vAI(vRad(pos)).search(pos,opt);}'+
     // the network's search is async, core's worker handler is not: requests with algo 'nn' are answered here (same reply);
     // opt.solve (from level 3, LEVELS): a forced win found by VoloAI's solver is played first;
-    // if the network cannot load (offline, old browser), the MCTS 3 s level answers instead
-    '\nconst vNN=k=>VNS[k]||(VNS[k]=VoloNN(vEng(k),VoloAI(vEng(k)),'+JSON.stringify(location.href)+')),NN_FALLBACK='+JSON.stringify(MCTS3)+';'+
+    // if the network cannot load (offline, old browser): no move (null), core says so and offers to try again (st_nnFailed), never a weaker search under the level's name
+    '\nconst vNN=k=>VNS[k]||(VNS[k]=VoloNN(vEng(k),VoloAI(vEng(k)),'+JSON.stringify(location.href)+'));'+
     '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;if(!m.opt||m.opt.algo!=="nn")return h(e);'+
     'const k=vRad(m.st),sv=m.opt.solve&&vAI(k).solve(m.st,m.opt.solve);if(sv&&sv.win){self.postMessage({id:m.id,r:{move:sv.move,score:1000,depth:sv.n,forced:false,policy:false}});return;}'+
-    'vNN(k).search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>vAI(k).search(m.st,NN_FALLBACK)).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy,mode:r.mode}}));});}});',
+    'vNN(k).search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,policy:r.policy,mode:r.mode}}));});}});',
   aiOpt:voProgress,
   aiPos:st=>Array.from(st),aiSearch:(st,opt)=>{const e=engOfPos(st);pageAI=pageAI||{};return (pageAI[e.RAD]=pageAI[e.RAD]||VoloAI(e)).search(Array.from(st),opt.algo==='nn'?{...MCTS3,solve:opt.solve}:opt);},   // no worker: no network either (the solver still)
   evalInfo:voEvalInfo,
