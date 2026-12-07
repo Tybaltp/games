@@ -135,6 +135,14 @@ const WH = (function () {
     drawAccount();
   }
 
+  // « Se connecter » : la page du compte, puis retour à cette page (son nom de fichier, index.html pour la racine du site,
+  // .html ajouté à une adresse qui ne l'a pas) ; aucun retour depuis la page du compte elle-même
+  function compteHref() {
+    let p = location.pathname.split('/').pop() || 'index.html';
+    if (!/\.html$/.test(p)) p += '.html';
+    return p === 'compte.html' ? 'compte.html' : 'compte.html?retour=' + encodeURIComponent(p + location.hash);
+  }
+
   function drawAccount() {
     const w = S.wa, c = S.compte;
     if (!w) return;
@@ -143,7 +151,8 @@ const WH = (function () {
     if (!c) {
       const a = document.createElement('a');
       a.className = 'wab out';
-      a.href = 'compte.html?retour=' + encodeURIComponent(location.pathname.split('/').pop() + location.hash);
+      a.href = compteHref();
+      a.addEventListener('click', () => { a.href = compteHref(); });   // l'adresse du moment (son # a pu changer)
       a.textContent = t('signin');
       if (S.target) a.target = S.target;
       w.appendChild(a);
@@ -263,7 +272,7 @@ const WH = (function () {
   });
 
   const X = {
-    build, mount, state: S,
+    build, mount, state: S, compteHref,
     page(p) { S.page = p; draw(); },
     compte(c) { S.compte = c ? { nom: c.nom, admin: !!c.admin } : null; if (!c) S.inv = 0; draw(); },
     inv(n) { S.inv = n | 0; draw(); },

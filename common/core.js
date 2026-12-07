@@ -1196,7 +1196,8 @@ function acctUi(){if(!SRV.url||$('acctBox'))return;const cf=$('createForm');if(!
   const box=mk('div',{class:'form acctbox',id:'acctBox',hidden:true});cf.before(box);
   {const jl=$('jName')&&$('jName').closest('label');if(jl)jl.hidden=true;}   // the name is the account's (an old code asks it over the board)
   mk('p',{class:'hint',id:'acctTxt'},box);const bx=mk('div',{class:'confirm'},box);mk('button',{type:'button',id:'acctBtn'},bx).onclick=()=>acctOpen('create');
-  if(typeof slTx==='function')mk('a',{id:'acctPage',class:'acctlink',href:'compte.html'},box);
+  if(typeof slTx==='function'){const a=mk('a',{id:'acctPage',class:'acctlink',href:'compte.html'},box);
+    a.addEventListener('click',()=>{if(typeof WH!=='undefined'&&WH.compteHref)a.href=WH.compteHref();});}   // back to this page once signed in
   mk('p',{class:'hint err',id:'acctMsg',hidden:true},box);mk('div',{class:'confirm',id:'acctMsgB',hidden:true},box);
   // the private table (§ 4.2): before the button
   const sb=cf.querySelector('button[type=submit]'),lb=mk('label',{class:'toggle',for:'cPriv'});mk('input',{type:'checkbox',id:'cPriv'},lb);lb.append(' ');mk('span',{id:'cPrivT'},lb);sb.before(lb);

@@ -93,21 +93,28 @@ function lire(){if(!WAYA.url){st='none';dessin();return;}if(!WAYA.jeton()){moi=n
   WAYA.post('/compte/moi',{}).then(r=>{if(r.ok){moi=r.compte;st='in';WAYA.set('waya-compte',{id:moi.id,nom:moi.nom});
       WAYA.post('/compte/bloques',{}).then(x=>{if(x.ok){ok.bloques=x.noms;dessin();}});}
     else if(r.erreur==='non_connecte'){WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';}
-    else{st='down';setTimeout(lire,5000);}dessin();});}
+    else{st='down';setTimeout(lire,5000);}enTete();dessin();});}
 // ?retour=<page>.html#… (l'en-tête la passe depuis toutes les pages) : on y revient une fois connecté, seulement si c'est
 // une page du site — un nom de fichier, suivi ou non d'un #…, sans « : », « / » ni « \ » ; sinon on reste sur « Mon compte »
-const RETOUR=(()=>{let u='';try{u=new URLSearchParams(location.search).get('retour')||'';}catch(e){return '';}
-  return /^[a-z0-9-]+\.html(#[^:/\\]*)?$/.test(u)?u:'';})();
+// sans ?retour, la page du site d'où l'on vient (document.referrer, même site), sauf « Mon compte » elle-même
+const RETOUR=(()=>{const bon=u=>/^[a-z0-9-]+\.html(#[^:/\\]*)?$/.test(u)&&!/^compte\.html/.test(u)?u:'';let u='';
+  try{u=new URLSearchParams(location.search).get('retour')||'';}catch(e){return '';}if(bon(u))return u;
+  try{const r=new URL(document.referrer);if(r.origin===location.origin){let p=r.pathname.split('/').pop()||'index.html';if(!/\.html$/.test(p))p+='.html';return bon(p+r.hash);}}catch(e){}
+  return '';})();
+// l'en-tête suit le compte de cette page (« Se connecter » ou le nom), une fois le serveur entendu
+const enTete=()=>{if(typeof WH!=='undefined'&&(st==='in'||st==='out'))WH.compte(moi?{nom:moi.nom,admin:!!moi.admin}:null);};
 // le formulaire d'entrée : un seul message à la fois, l'erreur en rouge ou la réussite en vert
 const enMsg=(err,okTxt)=>{say('enErr',err);say('enOk',okTxt);};
 $('enSwap').onclick=()=>{mode=mode==='login'?'create':'login';enMsg('','');dessin();};
 $('entree').onsubmit=e=>{e.preventDefault();const nom=$('enNom').value.trim(),mdp=$('enMdp').value,email=$('enMail').value.trim(),cr=mode==='create';
   if(!nom||!mdp){enMsg(slTx('coe_vide'),'');return;}$('enGo').disabled=true;enMsg('','');
   WAYA.post(cr?'/compte/creer':'/compte/connexion',cr?{nom,mdp,email:email||undefined}:{nom,mdp}).then(r=>{$('enGo').disabled=false;
-    if(!r.ok){enMsg(errTxt(r),'');return;}WAYA.set('waya-jeton',r.jeton);WAYA.set('waya-vu',true);$('enMdp').value='';moi=r.compte;st='in';if(RETOUR){WAYA.set('waya-compte',{id:moi.id,nom:moi.nom});location.href=RETOUR;return;}lire();});};
+    if(!r.ok){enMsg(errTxt(r),'');return;}WAYA.set('waya-jeton',r.jeton);WAYA.set('waya-vu',true);$('enMdp').value='';moi=r.compte;st='in';
+    // revenir là d'où l'on venait ; un compte tout neuf sans page d'origine : l'accueil
+    const vers=RETOUR||(cr?'index.html':'');if(vers){WAYA.set('waya-compte',{id:moi.id,nom:moi.nom});location.href=vers;return;}enTete();lire();});};
 $('enForgot').onclick=e=>{e.preventDefault();const n=$('enNom').value.trim();if(!n){enMsg(slTx('co_forgotNom'),'');return;}
   WAYA.post('/compte/oubli',n.includes('@')?{email:n}:{nom:n}).then(r=>{enMsg(r.ok?'':errTxt(r),r.ok?slTx('co_forgotSent'):'');});};
-$('sortir').onclick=()=>{WAYA.post('/compte/deconnexion',{}).then(()=>{WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';mode='login';dessin();});};
+$('sortir').onclick=()=>{WAYA.post('/compte/deconnexion',{}).then(()=>{WAYA.set('waya-jeton',null);WAYA.set('waya-compte',null);moi=null;st='out';mode='login';enTete();dessin();});};
 // Le profil (facultatif) : pays, année de naissance, pronom. La liste des pays porte leur nom dans la langue de la page ;
 // les champs ne sont remplis d'après le compte que quand celui-ci change (pas pendant une saisie).
 const PAYS='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
