@@ -253,7 +253,7 @@ function ArimaaEngine(){
 const AR_I18N={fr:{
  mq_q:"Voulez-vous jouer Or (premier) ou Argent ?",mq_1:"Or",mq_p1:"Or",mq_p2:"Argent",mq_2:"Argent",
  title:"Arimaa",lede:"Menez votre pièce la plus faible au bout du plateau : pousser, tirer, piéger.",by:"Un jeu d'Omar Syed.",p1:"Or",p2:"Argent",rm_ask:"{n} propose une nouvelle partie, couleurs inversées.",draw:"Partie interrompue : {why}.",
- lvd_steps:"{n} pas de profondeur",lvd_mix:"{n} % de tours joués au hasard, les autres à 4 pas de profondeur",m_aiMore:"Sharp, le meilleur programme d'Arimaa de 2015. Quatre pas font un tour. Annulation possible.",sharpBy:"L'ordinateur est Sharp, de David Wu (2015).",sharpLic:"Licence",
+ lvd_steps:"{n} pas de profondeur",lvd_noise:"4 pas de profondeur, jugement faussé d’environ 200, 100 puis 50 (un lapin vaut 100)",m_aiMore:"Sharp, le meilleur programme d'Arimaa de 2015. Quatre pas font un tour. Annulation possible.",sharpBy:"L'ordinateur est Sharp, de David Wu (2015).",sharpLic:"Licence",
  setupGo:"Confirmer la disposition",setupGoS:"Confirmer",undoStep:"Annuler le pas",undoStepS:"−1 pas",endTurn:"Terminer le tour",endTurnS:"Terminer",gold:"Or",silver:"Argent",t_caps:"Pièces prises : {l}",
  st_setup:"Disposez vos pièces : cliquez deux cases pour les échanger, puis validez.",st_oppSetup:"{n} dispose ses pièces.",st_soloTurn:"Au tour d'{n}.",
  st_steps:"Pas {k}/4 : continuez, ou terminez le tour.",st_steps4:"Pas 4/4 : terminez le tour.",
@@ -279,7 +279,7 @@ const AR_I18N={fr:{
 },en:{
  mq_q:"Do you want to play Gold (first) or Silver?",mq_1:"Gold",mq_p1:"Gold",mq_p2:"Silver",mq_2:"Silver",
  title:"Arimaa",lede:"Get your weakest piece to the far side: push, pull, trap.",by:"A game by Omar Syed.",p1:"Gold",p2:"Silver",rm_ask:"{n} offers a new game, colours swapped.",draw:"Game stopped: {why}.",
- lvd_steps:"{n} steps deep",lvd_mix:"{n} % of turns played at random, the others 4 steps deep",m_aiMore:"Sharp, the strongest Arimaa program of 2015. Four steps make a turn. Undo allowed.",sharpBy:"The computer is Sharp, by David Wu (2015).",sharpLic:"Licence",
+ lvd_steps:"{n} steps deep",lvd_noise:"4 steps deep, judgement blurred by about 200, 100 then 50 (a rabbit is worth 100)",m_aiMore:"Sharp, the strongest Arimaa program of 2015. Four steps make a turn. Undo allowed.",sharpBy:"The computer is Sharp, by David Wu (2015).",sharpLic:"Licence",
  setupGo:"Confirm the setup",setupGoS:"Confirm",undoStep:"Undo step",undoStepS:"−1 step",endTurn:"End turn",endTurnS:"End",gold:"Gold",silver:"Silver",t_caps:"Captured pieces: {l}",
  st_setup:"Arrange your pieces: click two squares to swap them, then confirm.",st_oppSetup:"{n} is arranging their pieces.",st_soloTurn:"{n} to move.",
  st_steps:"Step {k}/4: go on, or end the turn.",st_steps4:"Step 4/4: end the turn.",
@@ -305,7 +305,7 @@ const AR_I18N={fr:{
 },es:{
  mq_q:"¿Quieres jugar con Oro (primero) o con Plata?",mq_1:"Oro",mq_p1:"con Oro",mq_p2:"con Plata",mq_2:"Plata",
  title:"Arimaa",lede:"Lleva tu pieza más débil al otro extremo: empujar, tirar, atrapar.",by:"Un juego de Omar Syed.",p1:"Oro",p2:"Plata",rm_ask:"{n} propone una nueva partida, con los colores invertidos.",draw:"Partida interrumpida: {why}.",
- lvd_steps:"{n} pasos de profundidad",lvd_mix:"{n} % de turnos jugados al azar, los demás a 4 pasos de profundidad",m_aiMore:"Sharp, el mejor programa de Arimaa de 2015. Cuatro pasos hacen un turno. Se puede deshacer.",sharpBy:"El ordenador es Sharp, de David Wu (2015).",sharpLic:"Licencia",
+ lvd_steps:"{n} pasos de profundidad",lvd_noise:"4 pasos de profundidad, juicio alterado en unos 200, 100 y luego 50 (un conejo vale 100)",m_aiMore:"Sharp, el mejor programa de Arimaa de 2015. Cuatro pasos hacen un turno. Se puede deshacer.",sharpBy:"El ordenador es Sharp, de David Wu (2015).",sharpLic:"Licencia",
  setupGo:"Confirmar la colocación",setupGoS:"Confirmar",undoStep:"Deshacer el paso",undoStepS:"−1 paso",endTurn:"Terminar el turno",endTurnS:"Terminar",gold:"Oro",silver:"Plata",t_caps:"Piezas capturadas: {l}",
  st_setup:"Coloca tus piezas: haz clic en dos casillas para intercambiarlas y luego valida.",st_oppSetup:"{n} coloca sus piezas.",st_soloTurn:"Le toca a {n}.",
  st_steps:"Paso {k}/4: continúa o termina el turno.",st_steps4:"Paso 4/4: termina el turno.",
@@ -623,19 +623,17 @@ function drawBoard(o){const svg=$('svg');svg.textContent='';const real=o.real,sh
 // Levels: d, the depth of Sharp's search in steps (4 = one turn, no look-ahead); never a time (16.11.2026): Sharp's
 // own clock (-t) is set out of reach, so a level plays the same on every device. Sharp gives no move under 4 steps:
 // every level searches at least 4 (the setups too). Depth 8 takes about 0.85 s a turn, deeper gains nothing measured.
-const SHARP_V=1,SHARP_T=86400;
-// The ladder (v1, 17.11.2026, outils/aitools/res/arimaa/niveaux.md, 96 games a pair): d = Sharp's depth in steps
-// (4 = one turn); mix p = a random turn with probability p, else Sharp at depth d (the setups always by Sharp);
-// random = a random setup, then random turns (rndMove). Levels 1-6 beat the one below by 84-94 % (random play is far
-// below depth 4), 7 (d6) beats d4 by 65 %, and 8 (d8, the strongest: deeper searches gain nothing measurable) beats
-// d6 by 91 %. The default: the shared rule (a third of the way up, level 3).
+const SHARP_V=2,SHARP_T=86400;
+// The ladder (v2, 06.12.2026, Thibault): d = Sharp's depth in steps (4 = one turn); noise r = Sharp's own evaluation
+// noise (its -randdelta, added by outils/sharp_wasm: three draws in [-r,r] on every position judged, so about r; a
+// rabbit is worth about 100, a horse 365). No random turns any more (game 121 of 06.12.2026: level 4 of v1, a quarter
+// of its turns at random, threw pieces into the traps): the lowest levels are Sharp at depth 4 judging worse.
+// 200, 100, 50 chosen by Thibault without measurement: to be measured on the bench (outils/aitools/budget/arimaa.mjs).
+// Levels 3-5 as in v1 (l6-l8: d4, d6 beats d4 by 65 %, d8 beats d6 by 91 %). Default: the shared rule (level 2).
 const LEVELS={
-  l0:{random:true},
-  l1:{d:4,mix:.9},
-  l2:{d:4,mix:.75},
-  l3:{d:4,mix:.5},
-  l4:{d:4,mix:.25},
-  l5:{d:4,mix:.1},
+  b200:{d:4,noise:200},
+  b100:{d:4,noise:100},
+  b50:{d:4,noise:50},
   l6:{d:4},
   l7:{d:6},
   l8:{d:8}};
@@ -643,7 +641,7 @@ const HINT=LEVELS.l8;
 // The engine (decisions of 15.11.2026): its kind (no versions since 21.11.2026), under the level and in
 // « Signaler un défaut » · levelDesc: what a level does, for the help text under « Ordinateur » (common/core.js)
 const ENGINE={fr:"Sharp, de David Wu",en:"Sharp, by David Wu",es:"Sharp, de David Wu"};
-const levelDesc=o=>o.mix?['lvd_mix',Math.round(o.mix*100)]:['lvd_steps',o.d];
+const levelDesc=o=>o.noise?['lvd_noise']:['lvd_steps',o.d];   // lvd_noise names the three noises itself, in the ladder's order (core.js sorts the values upward)
 // Sharp's setup tokens (« Ra1 … ») -> 'S' + the 16 letters in E.SETUP_SQ order
 function sharpSetup(E,toks,s){const at={};for(const t of toks){const m=/^([RCDHME])([a-h][1-8])$/i.exec(t);if(m)at[m[2]]=m[1].toUpperCase();}
   const L=E.SETUP_SQ[s].map(i=>at[E.sq(i)]);return L.every(Boolean)?'S'+L.join(''):null;}
@@ -655,20 +653,10 @@ function sharpTurn(E,b,s,steps){const out=[];
       if(tk.every((x,j)=>x===steps[i+j])){out.push(E.code(a));if(rec(r.b,i+tk.length,left-r.n))return true;out.pop();}}
     return false;};
   return rec(b,0,4)?out.join(','):null;}
-// A turn at random (level 0, and the random turns of mix), as the ladder's bench (outils/aitools/budget/arimaa.mjs):
-// the setup, the 16 pieces shuffled; a turn, actions drawn one by one among E.actions until 4 steps or a stop at 25 %,
-// kept if the rules accept it (200 tries; none: null, and Sharp plays). Runs in the worker, reps as [key, count] pairs.
-function rndMove(pos){const s=pos.turn,R=a=>a[(Math.random()*a.length)|0];
-  if(pos.n<2){const L=E.DEFAULT[s].split('');for(let i=L.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]];}return 'S'+L.join('');}
-  const b=Int8Array.from(pos.b),reps=new Map(pos.reps||[]);
-  for(let t=0;t<200;t++){let cur=b,left=4;const codes=[];
-    while(left>0){const A=E.actions(cur,s,left);if(!A.length)break;const a=R(A),r=E.apply(cur,a);codes.push(E.code(a));cur=r.b;left-=r.n;if(left>0&&Math.random()<.25)break;}
-    const c=codes.join(',');if(codes.length&&E.turn(b,s,c,reps))return c;}
-  return null;}
-// The search in the worker: random first (level 0 always, mix in play only; the hint's level has neither), else Sharp
-function sharpSearch(pos,opt){if(opt.random||opt.mix&&pos.n>=2&&Math.random()<opt.mix){const m=rndMove(pos);if(m)return {move:m};}
+// The search in the worker: Sharp at depth d, its evaluation noise r when the level has one (else Sharp's own 20)
+function sharpSearch(pos,opt){
   OUT=[];Module.FS.writeFile('/g.txt',opt.hist+'\n');
-  const a=['-movefile','/g.txt','-t',String(SHARP_T),'-d',String(opt.d||4),'-hashmem','64MB','-no-output-files'];if(opt.seed)a.push('-seed',String(opt.seed));
+  const a=['-movefile','/g.txt','-t',String(SHARP_T),'-d',String(opt.d||4),'-hashmem','64MB','-no-output-files'];if(opt.seed)a.push('-seed',String(opt.seed));if(opt.noise)a.push('-randdelta',String(opt.noise));
   try{Module.callMain(a);}catch(e){}
   const line=OUT.filter(l=>l&&/^[RCDHMErcdhme][a-h][1-8]/.test(l.trim())).pop()||'',toks=line.trim().split(/\s+/),b=Int8Array.from(pos.b);
   const move=pos.n<2?sharpSetup(E,toks,pos.turn):sharpTurn(E,b,pos.turn,toks.filter(x=>!/x$/.test(x)));
@@ -677,7 +665,6 @@ function aiSrc(){const u=f=>JSON.stringify(new URL('sharp/'+f+'?v='+SHARP_V,loca
   return `const E=(${ArimaaEngine})();
 ${sharpSetup}
 ${sharpTurn}
-${rndMove}
 let OUT=[];const SHARP_T=${SHARP_T};
 var Module={print:s=>OUT.push(s),printErr:()=>{},noInitialRun:true};
 {const x=new XMLHttpRequest();x.open('GET',${u('sharp.wasm')},false);x.responseType='arraybuffer';x.send();Module.wasmBinary=x.response;}
