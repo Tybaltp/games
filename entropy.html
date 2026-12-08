@@ -90,27 +90,23 @@ ol.log .enl svg{width:14px;height:14px;display:block;flex:none}
       </div>
       <form class="form" id="createForm" hidden>
         <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize" class="ensize"></select></label>
-        <label for="cMode"><span data-i18n="gameOpt">Game</span><select id="cMode" class="enmode"></select></label>
         <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
         <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
         <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
       </form>
       <form class="form" id="aiForm" hidden>
         <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize" class="ensize"></select></label>
-        <label for="aMode"><span data-i18n="gameOpt">Game</span><select id="aMode" class="enmode"></select></label>
         <label for="aFirst"><span data-i18n="roleOpt">Your role</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="chaos">Chaos</option><option value="ai" data-i18n="ordre">Order</option></select></label>
         <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="faceForm" hidden>
         <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize" class="ensize"></select></label>
-        <label for="fMode"><span data-i18n="gameOpt">Game</span><select id="fMode" class="enmode"></select></label>
         <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="testForm" hidden>
         <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize" class="ensize"></select></label>
-        <label for="tMode"><span data-i18n="gameOpt">Game</span><select id="tMode" class="enmode"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="loadForm" hidden>
@@ -356,9 +352,6 @@ const glyph=c=>{const k=HUE[c];return `<svg viewBox="-10 -10 20 20" aria-hidden=
 // ---------- strings ----------
 // TEXTES of the engine, made the page's texts: the colour names are Tintas's hues; the end of a game names the winner's
 // score first (the engine's {a}, {b} are seats 0 and 1)
-// the threshold of each board, as the engine sets it (EN.PALIER): « 40 points » when they are all the same, else one per size
-const PALS=Object.keys(EN.PALIER).map(Number).sort((a,b)=>a-b),PALONE=PALS.every(k=>EN.PALIER[k]===EN.PALIER[PALS[0]]);
-const palTxt=(pts,on,and)=>PALONE?EN.PALIER[PALS[0]]+' '+pts:PALS.map((k,j)=>EN.PALIER[k]+(j?'':' '+pts)+' '+on+' '+k+' × '+k).join(', ').replace(/, ([^,]*)$/,' '+and+' $1');
 const EN_I18N={fr:{
  title:"Entropy",lede:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",by:"Un jeu d’Eric Solomon.",
  cols:["rouge","vert","bleu","jaune","violet","orange","bleu ciel"],chaos:"Chaos",ordre:"Ordre",
@@ -374,7 +367,7 @@ const EN_I18N={fr:{
  <li><b>Matériel</b> : un plateau de 5 × 5, 6 × 6 ou 7 × 7 cases, vide au départ, et un sac de jetons : autant de couleurs que le plateau a de côté, autant de jetons de chaque couleur ; le sac remplit le plateau.</li>
  <li><b>Tour</b> : un joueur est le Chaos, l’autre l’Ordre. À chaque tour, un jeton est tiré du sac au hasard ; le Chaos le pose sur une case vide. L’Ordre peut ensuite faire glisser un jeton, n’importe lequel, en ligne droite sur des cases vides, ou passer.</li>
  <li><b>Compte</b> : quand le plateau est plein, l’Ordre marque. Dans chaque rangée et chaque colonne, toute suite d’au moins deux jetons voisins qui se lit pareil dans les deux sens vaut sa longueur, les suites contenues dans une autre aussi : trois jetons pareils valent 2 + 2 + 3 = 7.</li>
- <li><b>Fin</b> : en deux manches, les rôles s’échangent et le meilleur score d’Ordre gagne. En une manche, l’Ordre gagne s’il atteint le palier (${palTxt('points','au','et')}), sinon le Chaos gagne.</li></ul>`
+ <li><b>Fin</b> : la partie se joue en deux manches, les rôles s’échangent et le meilleur score d’Ordre gagne.</li></ul>`
 },en:{
  title:"Entropy",lede:"Order lines up colour palindromes, Chaos gets in the way.",by:"A game by Eric Solomon.",
  cols:["red","green","blue","yellow","purple","orange","sky blue"],chaos:"Chaos",ordre:"Order",
@@ -390,7 +383,7 @@ const EN_I18N={fr:{
  <li><b>Material</b>: a 5 × 5, 6 × 6 or 7 × 7 board, empty at the start, and a bag of counters: as many colours as the board has cells on a side, as many counters of each colour; the bag fills the board.</li>
  <li><b>Turn</b>: one player is Chaos, the other Order. Each turn, a counter is drawn at random from the bag; Chaos places it on an empty cell. Order may then slide any one counter in a straight line over empty cells, or pass.</li>
  <li><b>Scoring</b>: when the board is full, Order scores. In every row and column, each run of at least two adjacent counters that reads the same both ways is worth its length, runs inside a longer one included: three alike are worth 2 + 2 + 3 = 7.</li>
- <li><b>End</b>: over two rounds, roles are swapped and the higher Order score wins. In a single round, Order wins by reaching the threshold (${palTxt('points','on the','and')}); otherwise Chaos wins.</li></ul>`
+ <li><b>End</b>: the game is played over two rounds, roles are swapped and the higher Order score wins.</li></ul>`
 },es:{
  title:"Entropy",lede:"El Orden alinea palíndromos de colores, el Caos se lo impide.",by:"Un juego de Eric Solomon.",
  cols:["rojo","verde","azul","amarillo","violeta","naranja","azul celeste"],chaos:"Caos",ordre:"Orden",
@@ -406,7 +399,7 @@ const EN_I18N={fr:{
  <li><b>Material</b>: un tablero de 5 × 5, 6 × 6 o 7 × 7 casillas, vacío al principio, y una bolsa de fichas: tantos colores como casillas tiene un lado del tablero, tantas fichas de cada color; la bolsa llena el tablero.</li>
  <li><b>Turno</b>: un jugador es el Caos, el otro el Orden. En cada turno se saca al azar una ficha de la bolsa; el Caos la coloca en una casilla vacía. El Orden puede entonces deslizar una ficha cualquiera en línea recta por casillas vacías, o pasar.</li>
  <li><b>Recuento</b>: cuando el tablero está lleno, el Orden puntúa. En cada fila y cada columna, toda serie de al menos dos fichas vecinas que se lee igual en ambos sentidos vale su longitud, incluidas las series contenidas en otra: tres fichas iguales valen 2 + 2 + 3 = 7.</li>
- <li><b>Fin</b>: a dos rondas, los papeles se intercambian y gana la mejor puntuación de Orden. A una ronda, el Orden gana si alcanza el umbral (${palTxt('puntos','en el','y')}); si no, gana el Caos.</li></ul>`
+ <li><b>Fin</b>: la partida se juega a dos rondas, los papeles se intercambian y gana la mejor puntuación de Orden.</li></ul>`
 }};
 // the text of an end, with its values: the winner's score first (whyText: the log of a server table, later)
 function finText(why,v){if(why==='w_score')return t(why,{a:Math.max(v.a,v.b),b:Math.min(v.a,v.b)});return t(why,v);}
@@ -1310,17 +1303,15 @@ const aiSrc=()=>EntropyAI.toString()+'\n'+EntropyNN.toString()+'\nconst EA=Entro
   'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});';
 
 // ---------- the home form: board and game, kept from one game to the next ----------
-function formSelects(){document.querySelectorAll('select.ensize').forEach(s=>{const v=s.value;s.innerHTML=[5,6,7].map(k=>`<option value="${k}">${k} × ${k}</option>`).join('');if(v)s.value=v;});
-  document.querySelectorAll('select.enmode').forEach(s=>{const v=s.value;s.innerHTML=`<option value="deux">${t('m_deux')}</option><option value="palier">${t('m_palier',{p:EN.PALIER[+(($(s.id[0]+'Size')||{}).value)||5]})}</option>`;if(v)s.value=v;});}
+function formSelects(){document.querySelectorAll('select.ensize').forEach(s=>{const v=s.value;s.innerHTML=[5,6,7].map(k=>`<option value="${k}">${k} × ${k}</option>`).join('');if(v)s.value=v;});}
 formSelects();
-document.querySelectorAll('select.ensize').forEach(e=>e.addEventListener('change',formSelects));   // the threshold shown follows the board
 $('needConfirm').checked=LS.get('entropy-confirm',true)!==false;
 $('needConfirm').onchange=e=>{LS.set('entropy-confirm',e.target.checked);if(view)renderGame();};
 $('cbOn').checked=cbOn;$('cbOn').onchange=e=>{cbOn=e.target.checked;LS.set('entropy-cb',cbOn);if(view)renderGame();};
 
 // ---------- the interface with common/core.js ----------
 const GAME={id:'entropy',size:5,codeTag:'ENTROPY1',i18n:EN_I18N,
-  rules:REGLES.rules,form:p=>REGLES.rules({size:+$(p+'Size').value,mode:$(p+'Mode').value}),
+  rules:REGLES.rules,form:p=>REGLES.rules({size:+$(p+'Size').value,mode:'deux'}),
   replay:enGameReplay,legal:REGLES.legal,
   tirage:REGLES.tirage,   // the counter drawn before each placement: drawn by core on this device (tirFill)
   whyText:finText,
@@ -1335,7 +1326,7 @@ const GAME={id:'entropy',size:5,codeTag:'ENTROPY1',i18n:EN_I18N,
   evalInfo:()=>null,
   applyStatic:()=>formSelects(),
   home:()=>drawBoard(scene(EN.init(EN.rules({}))))};
-formKeep('Size','size','5');formKeep('Mode','mode','deux');   // the board and the game, as last chosen
+formKeep('Size','size','5');   // the board, as last chosen
 coreStart();
 </script>
 <script src="common/accueil.js?v=5"></script>
