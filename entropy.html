@@ -1279,15 +1279,16 @@ return {search, searchS, state, load, X, F, Search, game};
 // moteur.c): N slides of the Order ahead, a position valued by the exact expectation of the final score. One ladder by
 // board (Thibault, 08.12.2026: the number of levels is decided board by board), weakest first; a level is a recipe of
 // the engine: N the depth, delta a noise on the root moves' values (plancher: never worse than the move of N − 1),
-// budget a number of nodes for the progressive reading (iter), elagO / elagC the pruning margins. 5 × 5: measured, steps
-// of 68 to 80 % of the pairs; 6 × 6 and 7 × 7: by eye from the first benches, some steps too high. The network
+// budget a number of nodes for the progressive reading (iter), elagO / elagC the pruning margins. all three measured
+// (08.12.2026: 7, 11 and 12 levels), steps of 60 to 80 % of the pairs but 9 → 10 on 7 × 7 (84 %). The network
 // (EntropyNN) stays in the page, unused. FALLBACK: the page's own search (EntropyAI), when the wasm cannot load.
 const HAUT=b=>({N:8,iter:1,budget:b,elagO:2,elagC:3});
+const P3C={N:3,iter:1,budget:4e6};   // depth 3 under a ceiling of nodes: same strength, no move beyond 10 s
 const REC={
   5:[{N:1,delta:2},{N:1,delta:1},{N:1},{N:2,delta:4,plancher:1},{N:2},{N:3},HAUT(4e6)],
-  6:[{N:1,delta:2},{N:1,delta:1},{N:1},{N:2,delta:4,plancher:1},{N:2},{N:3,delta:4,plancher:1},{N:3},HAUT(3e6)],
-  7:[{N:1,delta:2},{N:1,delta:1},{N:1,delta:.5},{N:1},{N:2,delta:1},{N:2,delta:4,plancher:1},{N:2},{N:3,delta:4,plancher:1},{N:3,iter:1,budget:4e6},HAUT(2e6)]};
-const LEVELS={};for(let i=0;i<10;i++)LEVELS['l'+i]={algo:'lec',i,r:REC};   // as many keys as the longest ladder; a board shows its own (nivSel)
+  6:[{N:1,delta:2},{N:1,delta:1.5},{N:1,delta:1},{N:1,delta:.5},{N:1},{N:2,delta:.75},{N:2,delta:4,plancher:1},{N:2},{N:3,delta:2,plancher:1},{N:3},HAUT(3e6)],
+  7:[{N:1,delta:2},{N:1,delta:1.5},{N:1,delta:1},{N:1,delta:.5},{N:1},{N:2,delta:1},{N:2,delta:.75},{N:2,delta:4,plancher:1},{N:2},{N:3,delta:2,plancher:1},P3C,HAUT(2e6)]};
+const LEVELS={};for(let i=0;i<12;i++)LEVELS['l'+i]={algo:'lec',i,r:REC};   // as many keys as the longest ladder; a board shows its own (nivSel)
 const HINT={algo:'lec',haut:1,r:REC};   // the hint is always the strongest level (Thibault, 05.12.2026)
 const FALLBACK={depth:2};
 const ENGINE={fr:"lecture des coups à venir",en:"look-ahead search",es:"lectura de las jugadas siguientes"};
