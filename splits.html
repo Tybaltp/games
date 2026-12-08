@@ -193,11 +193,13 @@ html:root{--accRight:0px}
 // ===== Splits =====
 // The rules engine was written in chat after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/splits-moteur.js,
 // 03.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written around
-// it. No computer opponent yet (common/codes.js: off ai). Phases of a game (st.phase): 0 the board is built, tile by
+// it. The computer: a neural network (the /*NN*/ block, generated). Phases of a game (st.phase): 0 the board is built, tile by
 // tile (four each, seat 0 first; the first tile, at 0,0, is the only move: the page plays it by itself) · 1 each seat places its stack of sixteen on the outer
 // edge · 2 a move splits a stack and slides the part that leaves as far as it goes. A seat that cannot move is skipped;
 // nobody can move: the most cells held wins, then the largest group; the game stops once a seat
 // cannot move while the other already holds more cells.
+// the engine's own text, handed to the computer's worker as it is (aiSrc): the rules are written once
+const SP_SRC=(()=>{const s=document.currentScript?document.currentScript.text:'',a=s.indexOf('/*REG'+'LES*/'),b=s.indexOf('/*REG'+'LES-FIN*/');return a>=0&&b>a?s.slice(a,b):'';})();
 /*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
 const SP=(()=>{
 
@@ -408,7 +410,7 @@ const SP_TEXTES={
 const ruleLi=(L,lab,note)=>`<ul>${SP_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[SP_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
 const SP_I18N={fr:{
  title:SP_TEXTES.fr.nom,lede:SP_TEXTES.fr.phrase,by:"Un jeu de Francesco Rotta.",
- cBlue:"Bleu",cAmber:"Ambre",needConfirm:"Confirmer chaque coup",
+ cBlue:"Bleu",lvd_nn1:"réseau de neurones, intuition seule",lvd_nn:"réseau de neurones, {n} simulations par coup",cAmber:"Ambre",needConfirm:"Confirmer chaque coup",
  ph0:"Construction du plateau",ph1:"Pose des piles",ph2:"Partie",
  st_tile:"{ph} · posez une tuile ({n}/{m}).",st_pile:"{ph} · posez {pile} ({n} pions) sur le bord extérieur.",
  st_pick:"{ph} · choisissez une pile à scinder.",st_split:"{ph} · choisissez où part la moitié de la pile.",st_tip:"{ph} · choisissez la seconde case : l’autre pointe, ou l’autre case du milieu.",
@@ -424,7 +426,7 @@ const SP_I18N={fr:{
  <p class="hint" style="margin-top:.6em">Règles d’un jeu de Francesco Rotta (2010), redites ici avec nos mots.</p>`
 },en:{
  title:SP_TEXTES.en.nom,lede:SP_TEXTES.en.phrase,by:"A game by Francesco Rotta.",
- cBlue:"Blue",cAmber:"Amber",needConfirm:"Confirm each move",
+ cBlue:"Blue",lvd_nn1:"neural network, intuition only",lvd_nn:"neural network, {n} simulations a move",cAmber:"Amber",needConfirm:"Confirm each move",
  ph0:"Building the board",ph1:"Placing the stacks",ph2:"Play",
  st_tile:"{ph} · place a tile ({n}/{m}).",st_pile:"{ph} · place {pile} ({n} pieces) on the outer edge.",
  st_pick:"{ph} · choose a stack to split.",st_split:"{ph} · choose where half the stack goes.",st_tip:"{ph} · choose the second cell: the other tip, or the other middle cell.",
@@ -440,7 +442,7 @@ const SP_I18N={fr:{
  <p class="hint" style="margin-top:.6em">Rules of a game by Francesco Rotta (2010), retold here in our own words.</p>`
 },es:{
  title:SP_TEXTES.es.nom,lede:SP_TEXTES.es.phrase,by:"Un juego de Francesco Rotta.",
- cBlue:"Azul",cAmber:"Ámbar",needConfirm:"Confirmar cada jugada",
+ cBlue:"Azul",lvd_nn1:"red neuronal, solo intuición",lvd_nn:"red neuronal, {n} simulaciones por jugada",cAmber:"Ámbar",needConfirm:"Confirmar cada jugada",
  ph0:"Construcción del tablero",ph1:"Colocación de las pilas",ph2:"Partida",
  st_tile:"{ph} · coloca una pieza ({n}/{m}).",st_pile:"{ph} · coloca {pile} ({n} fichas) en el borde exterior.",
  st_pick:"{ph} · elige una pila para dividir.",st_split:"{ph} · elige adónde va la mitad de la pila.",st_tip:"{ph} · elige la segunda casilla: la otra punta, o la otra casilla central.",
@@ -615,7 +617,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // 2 my stacks that can move, and the arrivals of the one chosen
   const halo=new Set(),click=new Set();let dests=[];
   if(st.phase===0)for(const m of SP.legalMoves(st))for(const k of m.cells)halo.add(k);
-  const pm0=mine&&ms.phase===2&&ui.pending?parseMv(ui.pending):null,TM=mine&&ms.phase===0?tipMap(ms):null;
+  const hp=mine&&hintOn()?hintMv:null,pm0=mine&&ms.phase===2&&(hp||ui.pending)?parseMv(hp||ui.pending):null,TM=mine&&ms.phase===0?tipMap(ms):null;
   if(mine){if(ms.phase===0){if(ui.tip)for(const x of TM.get(ui.tip)||[])click.add(x.o);else for(const k of TM.keys())click.add(k);}
     else if(ms.phase===1){if(!SP.choix(ms))for(const m of SP.legalMoves(ms))click.add(m.code);}
     else if(pm0){click.add(pm0.de);click.add(pm0.a);}
@@ -642,7 +644,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   // the tiles' shapes, while the board is built only (then the board is just its cells)
   if(st.phase===0){for(let i=0;i<ti;i++)outline(tg,cells.filter(k=>tileOf[k]===i),{stroke:'var(--tile-edge)','stroke-width':2});
     const start=cells.filter(k=>tileOf[k]===undefined);if(start.length)outline(tg,start,{stroke:'var(--tile-edge)','stroke-width':2});}   // the starting triangle (odd game)
-  const pend=mine?ui.pending:null,pm=mine&&ms.phase===2&&pend?parseMv(pend):null,L=sh.last,showLast=L&&!(mine&&preparing());
+  const pend=mine?hp||ui.pending:null,pm=mine&&ms.phase===2&&pend?parseMv(pend):null,L=sh.last,showLast=L&&!(mine&&(preparing()||hp));
   const pg=el('g',{'pointer-events':'none'},svg);
   // the stacks (a move awaiting confirmation: the part left behind)
   for(const k of cells){const v=st.c[k];if(!v)continue;const[x,y]=XY(lit(k));let h=v[1];if(pm&&pm.de===k)h-=pm.n;stack(pg,x,y,v[0],h);}
@@ -670,7 +672,7 @@ function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('ari
   el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
 // Under the mouse, in transparency: the tile a click would lay, the stack a click would place, the part that would leave
 function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,k=ui.hover;
-  if(!sh||!sh.mine||!k||ui.pending)return;const ms=sh.ms;
+  if(!sh||!sh.mine||!k||ui.pending||hintOn())return;const ms=sh.ms;
   // phase 0: a first cell, then the tile the second would lay
   if(ms.phase===0){const TM=tipMap(ms);
     if(!ui.tip){if(TM.has(k))ghost(g,k,.5,1.8);return;}
@@ -692,14 +694,16 @@ function myState(){if(!view||navAt!==null)return null;const r=posNow();return is
 const heightAt=(st,k)=>st.c[k]?st.c[k][1]:0;
 // a move awaiting confirmation: one more piece in the stack that leaves (d 1) or in the one that stays (d -1), each keeping
 // at least one
-function setN(d){const st=myState(),m=ui.pending&&parseMv(ui.pending);if(!st||!m)return;const n=Math.max(1,Math.min(heightAt(st,m.de)-1,m.n+d));
+function setN(d){if(hintOn())return;const st=myState(),m=ui.pending&&parseMv(ui.pending);if(!st||!m)return;const n=Math.max(1,Math.min(heightAt(st,m.de)-1,m.n+d));
   if(n===m.n)return;ui.pending=m.de+'>'+m.a+':'+n;renderGame();}
 // a click on the board (k: the cell, null: the board's background)
 //  · phase 0: a first cell next to the board, then the second (the other tip, or the other middle cell) lays the tile (awaiting confirmation: a click on the tile plays it)
 //  · phase 1: a cell of the outer edge (awaiting confirmation: a second click plays it)
 //  · phase 2: my stack, then an arrival: the stack splits in two halves (the larger one stays); then a click on either
 //    stack moves one piece into it; anywhere else drops the move (a click on another of my stacks chooses it)
-function onCell(k){if(!view||navAt!==null)return;const r=posNow();if(!isMyTurn(r))return;const st=meSt(r);
+function onCell(k){if(!view||navAt!==null)return;
+  if(hintMv||busy==='hint'){if(busy==='hint')stopAI();hintMv=null;}   // a click drops the suggestion
+  const r=posNow();if(!isMyTurn(r))return;const st=meSt(r);
   if(!k){if(preparing()&&!(ui.pending&&GAME.again(ui.pending))){resetUi();renderGame();}return;}
   if(st.phase===0){const TM=tipMap(st);
     if(ui.pending){if(tileCells(ui.pending).includes(k)){pendAgain();return;}resetUi();}
@@ -771,6 +775,646 @@ function playerCard(el,p,d){const st=d.st,x=document.createElement('div'),dot=el
   if(a.n>o.n)x.className+=' lead';
   x.title=t('ptsT',{n:a.n});x.innerHTML=`<b>${a.n}</b><span>${t('cells')}</span>`;el.appendChild(x);}
 
+/*NN*/
+// GENERATED by ~/Jeux/ia/games/splits/site/build.js from games/splits/encode.js and lib/mcts.js — do not edit here.
+// The neural network computer (AlphaZero-style PUCT): SplitsNN(page URL, SP).search(st, opt) is async; st: the engine's
+// position, as it is; opt: {algo:'nn', sims (1: the network's intuition, no search), temp, net (weights URL, relative to
+// the page), cpuct, fpu}. The rules are the page's engine (SP), handed over: nothing is written twice. The network has no
+// fixed size (one shape per board): onnxruntime-web (onnxruntime-web@1.20.1), WASM, one thread, one session with free axes; it and the
+// weights are loaded on the first search.
+function SplitsNN(base, SP) {
+const M = {}, req = p => M[p.split('/').pop().replace(/\.js$/, '')];
+M.splits = {SP, variantOf: st => st.swap + 3 * (st.P !== 4 * st.T ? 1 : 0) + 6 * (st.T === 6 ? 1 : 0)};
+(function (module, require) {
+// Encodage d'une position de Splits pour le réseau, coups ↔ sorties du réseau, repères (symétries de l'hexagone),
+// enregistrement d'entraînement. Sans dépendance à Node (hors writeRecord et l'écriture de geometry.json). CONCEPTION.md
+// § 3, 5, 8 et 9.
+//
+// Grille adaptée à chaque position : la zone active Z (phases 1 et 2 : les cases du plateau ; phase 0 : le plateau et
+// toutes les cases à distance hexagonale ≤ 2) est lue dans un repère f, l'une des 12 symétries G[f] de l'hexagone, puis
+// recalée en haut à gauche : (x, y) = G[f](q, r) − (min x, min y) sur Z ; canevas h × w. Le repère canonique (frameOf) :
+// h ≤ w, la plus petite surface, puis le plus petit h, puis le plus petit indice. Hors de Z, tout vaut zéro.
+// Plans (C = 47), sorties de coups (pol : 154 plans par case ; sc : swap, keep) : CONCEPTION.md § 5 (tables).
+const {SP, variantOf} = require('./splits.js');
+const D = SP.D, OR = 'abc';
+const C = 47, NP = 154, NF = 29, NSC = 17, NC = 224, MAXM = 256, HWMAX = 1024, NMAX = 25;
+const SWAPC = 254, KEEPC = 255;
+const PLANES = ['zone active', 'plateau', 'plateau vide', 'ma pile', 'pile adverse', 'hauteur de ma pile', 'hauteur adverse',
+  'ma pile peut bouger', 'pile adverse peut bouger', 'bord extérieur', 'phase 0 : tuile légale', 'phase 1 : pose légale',
+  ...[0, 1, 2, 3, 4, 5].map(d => 'ma glissade ' + d), ...[0, 1, 2, 3, 4, 5].map(d => 'glissade adverse ' + d),
+  'arrivée de mes coups', 'arrivée des coups adverses', 'région : moi seul', 'région : adversaire seul', 'région : les deux',
+  'région : personne', 'phase 0', 'phase 1 pose', 'phase 1 choix', 'phase 2', 'échange 1 en jeu', 'échange 2 en jeu',
+  'partie impaire', 'grand plateau', 'mes tuiles', 'tuiles adverses', 'piles posées', 'mon camp joue le premier',
+  'mes cases', 'cases adverses', 'mes pions déplaçables', 'pions déplaçables adverses', 'adversaire bloqué'];
+
+// ----- les 12 symétries : G[k] = ρᵏ (k < 6), ρᵏ∘μ (k ≥ 6) ; matrice [a, b, c, d] : x = a·q + b·r, y = c·q + d·r -----
+const mul = (A, B) => [A[0] * B[0] + A[1] * B[2], A[0] * B[1] + A[1] * B[3], A[2] * B[0] + A[3] * B[2], A[2] * B[1] + A[3] * B[3]];
+const RHO = [1, 1, -1, 0], MU = [0, 1, 1, 0];
+const G = []; { let R = [1, 0, 0, 1]; for (let k = 0; k < 6; k++) { G[k] = R; G[6 + k] = mul(R, MU); R = mul(RHO, R); } }
+const same = (A, B) => A.every((v, i) => v === B[i]);
+const app = (M, q, r) => [M[0] * q + M[1] * r, M[2] * q + M[3] * r];
+const dirOf = (dq, dr) => D.findIndex(([a, b]) => a === dq && b === dr);
+// DIR[k][d] : la direction image de D[d] par G[k] ; COMP[f][g] : l'indice de G[f]∘G[g] ; INV[k] : l'inverse
+const DIR = G.map(M => D.map(([q, r]) => dirOf(...app(M, q, r))));
+const COMP = G.map(A => G.map(B => G.findIndex(M => same(M, mul(A, B)))));
+const INV = G.map((_, k) => COMP[k].indexOf(0));
+for (let k = 0; k < 12; k++) for (let d = 0; d < 6; d++)   // la table du § 3.1
+  if (DIR[k][d] !== (k < 6 ? (d + k) % 6 : (5 - d + k) % 6)) throw new Error('encode : table des directions');
+// les décalages à distance hexagonale ≤ 2 (la marge de construction)
+const BALL2 = []; for (let dq = -2; dq <= 2; dq++) for (let dr = -2; dr <= 2; dr++) if (Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr)) <= 2) BALL2.push([dq, dr]);
+
+const key = (q, r) => q + ',' + r;
+const lit = k => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; };
+const byRQ = (a, b) => { const [qa, ra] = lit(a), [qb, rb] = lit(b); return ra - rb || qa - qb; };
+// l'ordre canonique des cases (r puis q) : st.c reconstruit avec ses clés triées (CONCEPTION.md § 4)
+function sortC(c) { const o = {}; for (const k of Object.keys(c).sort(byRQ)) o[k] = c[k]; return o; }
+
+// ----- géométrie d'un plateau : zone active, voisines, bord, repère canonique -----
+// {keys, q, r, on (case du plateau), idx (clé → indice), nb (voisine dans Z par direction, −1), bord, n, f, h, w, fr[]}
+function buildGeo(st) {
+  const board = Object.keys(st.c), p0 = st.phase === 0, Z = new Set(board);
+  if (p0) { const src = board.length ? board.map(lit) : [[0, 0]];
+    for (const [q, r] of src) for (const [a, b] of BALL2) Z.add(key(q + a, r + b)); }
+  const keys = [...Z].sort(byRQ), n = keys.length, q = new Int16Array(n), r = new Int16Array(n), on = new Uint8Array(n), idx = new Map();
+  keys.forEach((k, i) => { [q[i], r[i]] = lit(k); on[i] = k in st.c ? 1 : 0; idx.set(k, i); });
+  const nb = new Int32Array(6 * n).fill(-1);
+  for (let i = 0; i < n; i++) for (let d = 0; d < 6; d++) { const j = idx.get(key(q[i] + D[d][0], r[i] + D[d][1])); if (j !== undefined) nb[6 * i + d] = j; }
+  const bord = new Uint8Array(n); if (board.length) for (const k of SP.bord(st)) bord[idx.get(k)] = 1;
+  const geo = {keys, q, r, on, idx, nb, bord, n, fr: new Array(12).fill(null)};
+  let best = -1;
+  for (let f = 0; f < 12; f++) { const F = frameXY(geo, f);
+    if (F.h > F.w) continue;
+    if (best < 0) { best = f; continue; }
+    const B = geo.fr[best]; if (F.h * F.w < B.h * B.w || (F.h * F.w === B.h * B.w && F.h < B.h)) best = f; }
+  const F = geo.fr[best]; geo.f = best; geo.h = F.h; geo.w = F.w;
+  return geo;
+}
+// les coordonnées des cases de Z dans le repère f : {x, y, h, w, mx, my (le recalage)}
+function frameXY(geo, f) {
+  if (geo.fr[f]) return geo.fr[f];
+  const M = G[f], n = geo.n, X = new Int16Array(n), Y = new Int16Array(n); let mx = 1e9, my = 1e9, Mx = -1e9, My = -1e9;
+  for (let i = 0; i < n; i++) { const [x, y] = app(M, geo.q[i], geo.r[i]); X[i] = x; Y[i] = y;
+    if (x < mx) mx = x; if (x > Mx) Mx = x; if (y < my) my = y; if (y > My) My = y; }
+  for (let i = 0; i < n; i++) { X[i] -= mx; Y[i] -= my; }
+  return geo.fr[f] = {x: X, y: Y, h: My - my + 1, w: Mx - mx + 1, mx, my};
+}
+// la géométrie d'une position S de game.js (calculée une fois, gardée dans S.geo)
+const geoOf = S => S.geo || (S.geo = buildGeo(S.st));
+const frameOf = S => geoOf(S).f;
+const shape = S => { const g = geoOf(S); return [g.h, g.w]; };
+
+// ----- « moi » : le camp du siège au trait, ou le siège tant que les camps ne sont pas attribués -----
+const meOf = st => st.col ? st.col[st.turn] : st.turn;
+const tilesOf = (st, s) => st.phase === 0 ? st.T - (s === 0 ? Math.ceil(st.nt / 2) : Math.floor(st.nt / 2)) : 0;
+// le code d'une tuile → [q, r, o]
+const tileOf = m => { const [q, r] = lit(m.slice(0, -1)); return [q, r, OR.indexOf(m[m.length - 1])]; };
+// le code d'un coup de jeu → [q, r, d, n, aq, ar] (d : la direction de de vers a)
+function slideOf(m) {
+  const i = m.indexOf('>'), j = m.lastIndexOf(':'), [q, r] = lit(m.slice(0, i)), [aq, ar] = lit(m.slice(i + 1, j));
+  const dq = aq - q, dr = ar - r, k = Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
+  return [q, r, dirOf(dq / k, dr / k), +m.slice(j + 1), aq, ar];
+}
+
+// ----- les nombres du jeu, par case de Z : piles, glissades, régions (CONCEPTION.md § 5.1) -----
+// rend {hgt (Int8 : +n camp 0, −n camp 1, 0 vide, −128 hors plateau), slide (Int8Array 6n : pas de la glissade, piles ≥ 2),
+// dest (Int32Array 6n : arrivée), mob (pile ≥ 2 qui peut bouger), cells[2], free[2] (Σ hauteur − 1), can[2], reg (bits par
+// case vide : 1 camp 0, 2 camp 1, 4 : case vide d'une région)}
+function stats(S) {
+  const st = S.st, geo = geoOf(S), n = geo.n, hgt = new Int8Array(n), slide = new Int8Array(6 * n), dest = new Int32Array(6 * n).fill(-1);
+  const mob = new Uint8Array(n), reg = new Uint8Array(n), cells = [0, 0], free = [0, 0], can = [false, false];
+  for (let i = 0; i < n; i++) { if (!geo.on[i]) { hgt[i] = -128; continue; } const v = st.c[geo.keys[i]]; if (v) hgt[i] = v[0] === 0 ? v[1] : -v[1]; }
+  const empty = j => j >= 0 && geo.on[j] && hgt[j] === 0;
+  for (let i = 0; i < n; i++) { const h = hgt[i]; if (h === 0 || h === -128) continue; const c = h > 0 ? 0 : 1, a = Math.abs(h);
+    cells[c]++; free[c] += a - 1; if (a < 2) continue;
+    for (let d = 0; d < 6; d++) { let x = i, s = 0; for (;;) { const j = geo.nb[6 * x + d]; if (empty(j)) { x = j; s++; } else break; }
+      if (s) { slide[6 * i + d] = s; dest[6 * i + d] = x; mob[i] = 1; can[c] = true; } } }
+  // régions de cases vides : quels camps y touchent par une pile d'au moins 2 pions
+  const seen = new Uint8Array(n), stack = [], comp = [];
+  for (let i = 0; i < n; i++) { if (!empty(i) || seen[i]) continue; let bits = 4; stack.push(i); seen[i] = 1; comp.length = 0;
+    while (stack.length) { const x = stack.pop(); comp.push(x);
+      for (let d = 0; d < 6; d++) { const j = geo.nb[6 * x + d]; if (j < 0 || !geo.on[j]) continue;
+        if (hgt[j] === 0) { if (!seen[j]) { seen[j] = 1; stack.push(j); } } else if (Math.abs(hgt[j]) >= 2) bits |= hgt[j] > 0 ? 1 : 2; } }
+    for (const x of comp) reg[x] = bits; }
+  return {hgt, slide, dest, mob, reg, cells, free, can};
+}
+
+// ----- position → plans, dans le repère f, canevas H × W, décalage (ox, oy) -----
+// out : Float32Array d'au moins C·H·W, mis à zéro en entier, plans en [C][H][W] ; moves : les coups de S (codes du moteur)
+function encodeIn(S, out, moves, f, H, W, ox, oy) {
+  const st = S.st, geo = geoOf(S), F = frameXY(geo, f), n = geo.n, HW = H * W;
+  if (C * HW > out.length) throw new Error(`encode : canevas ${H} × ${W} trop grand pour le tampon (${out.length})`);
+  if (F.h + oy > H || F.w + ox > W) throw new Error(`encode : la zone ${F.h} × ${F.w} ne tient pas dans ${H} × ${W} décalé de ${ox}, ${oy}`);
+  out.fill(0);
+  const pos = new Int32Array(n); for (let i = 0; i < n; i++) pos[i] = (F.y[i] + oy) * W + F.x[i] + ox;
+  const set = (pl, i, v) => { out[pl * HW + pos[i]] = v; };
+  const me = meOf(st), op = 1 - me, choix = SP.choix(st), L = moves || SP.legalMoves(st).map(m => m.code);
+  for (let i = 0; i < n; i++) { set(0, i, 1); if (geo.on[i]) { set(1, i, 1); if (st.c[geo.keys[i]] === null) set(2, i, 1); if (geo.bord[i]) set(9, i, 1); } }
+  if (st.phase === 0) for (const m of L) { const [q, r, o] = tileOf(m);
+    for (const k of SP.tuile(q, r, o)) { const i = geo.idx.get(k); if (i !== undefined) set(10, i, 1); } }
+  if (st.phase === 1 && !choix) for (const m of L) set(11, geo.idx.get(m), 1);
+  let A = null;
+  if (st.np > 0) { A = stats(S); const {hgt, slide, dest, mob, reg} = A;
+    for (let i = 0; i < n; i++) { const h = hgt[i];
+      if (h === 0 && geo.on[i]) { const b = reg[i] & 3, mine = me === 0 ? 1 : 2, his = me === 0 ? 2 : 1;
+        set(b === mine ? 26 : b === his ? 27 : b === 3 ? 28 : 29, i, 1); continue; }
+      if (h === 0 || h === -128) continue;
+      const c = h > 0 ? 0 : 1, a = Math.abs(h), my = c === me;
+      set(my ? 3 : 4, i, 1); set(my ? 5 : 6, i, a / st.P); if (mob[i]) set(my ? 7 : 8, i, 1);
+      for (let d = 0; d < 6; d++) if (slide[6 * i + d]) { set((my ? 12 : 18) + DIR[f][d], i, Math.min(1, slide[6 * i + d] / 8)); set(my ? 24 : 25, dest[6 * i + d], 1); } } }
+  const odd = st.P !== 4 * st.T ? 1 : 0, K = new Float32Array(NSC);
+  K[0] = st.phase === 0 ? 1 : 0; K[1] = st.phase === 1 && !choix ? 1 : 0; K[2] = choix ? 1 : 0; K[3] = st.phase === 2 ? 1 : 0;
+  K[4] = st.swap === 1 && st.col === null ? 1 : 0; K[5] = st.swap === 2 && st.col === null ? 1 : 0;
+  K[6] = odd; K[7] = st.T === 6 ? 1 : 0; K[8] = tilesOf(st, st.turn) / 6; K[9] = tilesOf(st, 1 - st.turn) / 6;
+  K[10] = st.np / 2; K[11] = me === 0 ? 1 : 0;
+  if (A) { K[12] = A.cells[me] / 26; K[13] = A.cells[op] / 26; K[14] = A.free[me] / 25; K[15] = A.free[op] / 25; K[16] = st.phase === 2 && !A.can[op] ? 1 : 0; }
+  for (let k = 0; k < NSC; k++) if (K[k]) for (let i = 0; i < n; i++) set(30 + k, i, K[k]);
+  return out;
+}
+// le contrat du cœur (lib/net.js) : le repère canonique, plateau calé en haut à gauche ; h, w : la forme (game.shape) ;
+// sans h, w (tests communs : tampon de C·HWMAX), la forme canonique, écrite en tête du tampon
+function encode(S, out, moves, h, w) {
+  const g = geoOf(S); h = h || g.h; w = w || g.w;
+  if (h * w > HWMAX) throw new Error(`encode : canevas ${h} × ${w} au-delà de ${HWMAX} cases (X.HW)`);
+  out = out || new Float32Array(C * h * w);
+  return encodeIn(S, out, moves, g.f, h, w, 0, 0);
+}
+
+// ----- coups ↔ sorties du réseau (CONCEPTION.md § 5.2) -----
+// la sortie d'un coup dans le repère f : [plan, x, y] (coordonnées du repère, sans décalage) ; swap : [−1], keep : [−2]
+function moveSlot(S, m, f) {
+  if (m === 'swap') return [-1]; if (m === 'keep') return [-2];
+  const F = frameXY(geoOf(S), f), M = G[f], xy = (q, r) => { const [x, y] = app(M, q, r); return [x - F.mx, y - F.my]; };
+  const st = S.st;
+  if (st.phase === 0) { const [q, r, o] = tileOf(m), d = DIR[f][o];
+    return d < 3 ? [d, ...xy(q, r)] : [d - 3, ...xy(q + D[o][0], r + D[o][1])]; }
+  if (st.phase === 1) return [3, ...xy(...lit(m))];
+  const [q, r, d, k] = slideOf(m);
+  return [4 + NMAX * DIR[f][d] + (k - 1), ...xy(q, r)];
+}
+// l'indice dans pol (plan·H·W + y·W + x), canevas H × W décalé de (ox, oy) ; −1 : swap, −2 : keep
+function moveIndex(S, m, f, H, W, ox = 0, oy = 0) {
+  const s = moveSlot(S, m, f); if (s[0] < 0) return s[0];
+  return s[0] * H * W + (s[2] + oy) * W + s[1] + ox;
+}
+// l'inverse : le coup légal de la sortie (plan, x, y) du repère f, ou null ; legal : Set des codes légaux (facultatif)
+function indexMove(S, plan, x, y, f, legal) {
+  const st = S.st, F = frameXY(geoOf(S), f), M = G[INV[f]], [q, r] = app(M, x + F.mx, y + F.my);
+  legal = legal || new Set(SP.legalMoves(st).map(m => m.code));
+  let m = null;
+  if (plan < 3) { if (st.phase !== 0) return null; const e = DIR[INV[f]][plan];
+    m = e < 3 ? key(q, r) + OR[e] : key(q + D[e][0], r + D[e][1]) + OR[e - 3]; }
+  else if (plan === 3) { if (st.phase !== 1) return null; m = key(q, r); }
+  else { if (st.phase !== 2 || plan >= NP) return null; const k = plan - 4, e = DIR[INV[f]][Math.floor(k / NMAX)], cnt = k % NMAX + 1;
+    let aq = q, ar = r; for (;;) { const v = key(aq + D[e][0], ar + D[e][1]); if (v in st.c && st.c[v] === null) { aq += D[e][0]; ar += D[e][1]; } else break; }
+    if (aq === q && ar === r) return null; m = key(q, r) + '>' + key(aq, ar) + ':' + cnt; }
+  return legal.has(m) ? m : null;
+}
+// probabilités des coups : softmax des sorties des seuls coups légaux ; pol (Float32Array NP·H·W), sc ([swap, keep])
+function movePriorsIn(S, moves, pol, sc, f, H, W, ox = 0, oy = 0, out) {
+  out = out || new Float32Array(moves.length); let mx = -Infinity;
+  for (let j = 0; j < moves.length; j++) { const k = moveIndex(S, moves[j], f, H, W, ox, oy), s = k === -1 ? sc[0] : k === -2 ? sc[1] : pol[k];
+    out[j] = s; if (s > mx) mx = s; }
+  let t = 0; for (let j = 0; j < moves.length; j++) { out[j] = Math.exp(out[j] - mx); t += out[j]; }
+  for (let j = 0; j < moves.length; j++) out[j] /= t;
+  return out;
+}
+// le contrat du cœur : la sortie de unpack (repère canonique, canevas o.H × o.W en haut à gauche ; sans o.H, la forme
+// canonique : sorties neutres des tests communs)
+const movePriors = (S, moves, o) => { const g = geoOf(S); return movePriorsIn(S, moves, o.pol, o.sc, g.f, o.H || g.h, o.W || g.w); };
+
+// ----- symétries : l'image g·S d'une position et d'un coup (tests ; l'entraînement les refait dans data.py) -----
+function symKey(k, g) { const [q, r] = lit(k), [x, y] = app(G[g], q, r); return key(x, y); }
+function symState(st, g) { const c = {}; for (const k in st.c) c[symKey(k, g)] = st.c[k] ? st.c[k].slice() : null; return {...st, c: sortC(c), col: st.col && st.col.slice()}; }
+function symMove(st, m, g) {
+  if (m === 'swap' || m === 'keep') return m;
+  if (st.phase === 0) { const [q, r, o] = tileOf(m), d = DIR[g][o], [x, y] = app(G[g], q, r);
+    return d < 3 ? key(x, y) + OR[d] : key(x + D[d][0], y + D[d][1]) + OR[d - 3]; }
+  if (st.phase === 1) return symKey(m, g);
+  const i = m.indexOf('>'), j = m.lastIndexOf(':');
+  return symKey(m.slice(0, i), g) + '>' + symKey(m.slice(i + 1, j), g) + m.slice(j);
+}
+
+// ----- enregistrement d'une position pour l'entraînement (binaire, petit-boutiste, taille fixe ; CONCEPTION.md § 9) -----
+// rv u8 · v u8 · ph u8 (0, 1 pose, 2 choix, 3 jeu) · np u8 · turn u8 · col0 u8 (camp du siège 0 ; 255 non attribué) ·
+// nt u8 · h, w u8 · nc u16 · nm u16 · ply u16 · z f32 (résultat du siège au trait) · q f32 · sd i8 (écart de cases final
+// vu du siège au trait) · sc u8[17] (plans 30–46 × 255) · cx, cy i8[NC] (repère canonique) · hgt i8[NC] · f u8[NC·29]
+// (plans 1–29 × 255) · own i8[NC] · mx, my i8[MAXM] · mp u8[MAXM] (plan de pol ; 254 swap, 255 keep) · pi u16[MAXM]
+const RV = 1;
+const REC = (() => { let o = 0; const r = {}; const f = (k, sz, al) => { if (al) o = Math.ceil(o / al) * al; r[k] = [o, sz]; o += sz; };
+  for (const k of ['rv', 'v', 'ph', 'np', 'turn', 'col0', 'nt', 'h', 'w']) f(k, 1);
+  f('nc', 2, 2); f('nm', 2); f('ply', 2); f('z', 4, 4); f('q', 4); f('sd', 1); f('sc', NSC);
+  f('cx', NC); f('cy', NC); f('hgt', NC); f('f', NC * NF); f('own', NC); f('mx', MAXM); f('my', MAXM); f('mp', MAXM);
+  f('pi', 2 * MAXM, 2); r.bytes = Math.ceil(o / 4) * 4; return r; })();
+// la position S dans son repère canonique, pour record (null si Z dépasse NC cases) ; visits : les visites des coups
+function recordOf(S, moves, visits, extra) {
+  const st = S.st, geo = geoOf(S), n = geo.n; if (n > NC) return null;
+  const {f, h, w} = geo, F = frameXY(geo, f), HW = h * w, buf = encodeIn(S, new Float32Array(C * HW), moves, f, h, w, 0, 0);
+  const A = stats(S), fe = new Uint8Array(n * NF), sc = new Uint8Array(NSC);
+  for (let i = 0; i < n; i++) { const p = F.y[i] * w + F.x[i]; for (let k = 0; k < NF; k++) fe[i * NF + k] = Math.round(buf[(1 + k) * HW + p] * 255); }
+  { const p0 = F.y[0] * w + F.x[0]; for (let k = 0; k < NSC; k++) sc[k] = Math.round(buf[(30 + k) * HW + p0] * 255); }
+  let idx = moves.map((m, j) => j), tot = 0; for (const v of visits) tot += v;
+  if (idx.length > MAXM) { idx.sort((a, b) => visits[b] - visits[a]); idx.length = MAXM; }
+  const mx = [], my = [], mp = [], pi = [];
+  for (const j of idx) { const s = moveSlot(S, moves[j], f);
+    if (s[0] < 0) { mx.push(0); my.push(0); mp.push(s[0] === -1 ? SWAPC : KEEPC); } else { mp.push(s[0]); mx.push(s[1]); my.push(s[2]); }
+    pi.push(tot ? visits[j] / tot : 0); }
+  const ph = st.phase === 0 ? 0 : st.phase === 2 ? 3 : SP.choix(st) ? 2 : 1;
+  return {v: variantOf(st), ph, np: st.np, turn: st.turn, col0: st.col ? st.col[0] : 255, nt: st.nt, h, w, nc: n,
+    cx: F.x, cy: F.y, hgt: A.hgt, f: fe, sc, mx, my, mp, pi, keys: geo.keys, ...extra};
+}
+// la propriété finale sur les cases de Z (clés keys) vue du camp c, d'après l'état final fin ; et l'écart de cases
+function ownOf(fin, keys, c) { const o = new Int8Array(keys.length); keys.forEach((k, i) => { const v = fin.c[k]; o[i] = v ? (v[0] === c ? 1 : -1) : 0; }); return o; }
+function diffOf(fin, c) { let d = 0; for (const k in fin.c) { const v = fin.c[k]; if (v) d += v[0] === c ? 1 : -1; } return d; }
+// r : recordOf + {z, q, ply, sd, own}
+function writeRecord(buf, off, r) {
+  const u8 = (k, v) => buf.writeUInt8(v, off + REC[k][0]);
+  u8('rv', RV); u8('v', r.v); u8('ph', r.ph); u8('np', r.np); u8('turn', r.turn); u8('col0', r.col0); u8('nt', r.nt); u8('h', r.h); u8('w', r.w);
+  buf.writeUInt16LE(r.nc, off + REC.nc[0]); buf.writeUInt16LE(r.mp.length, off + REC.nm[0]); buf.writeUInt16LE(Math.min(65535, r.ply), off + REC.ply[0]);
+  buf.writeFloatLE(r.z, off + REC.z[0]); buf.writeFloatLE(r.q, off + REC.q[0]); buf.writeInt8(Math.max(-127, Math.min(127, r.sd)), off + REC.sd[0]);
+  for (let k = 0; k < NSC; k++) buf[off + REC.sc[0] + k] = r.sc[k];
+  for (let i = 0; i < r.nc; i++) { buf.writeInt8(r.cx[i], off + REC.cx[0] + i); buf.writeInt8(r.cy[i], off + REC.cy[0] + i);
+    buf.writeInt8(r.hgt[i], off + REC.hgt[0] + i); buf.writeInt8(r.own[i], off + REC.own[0] + i); }
+  for (let k = 0; k < r.nc * NF; k++) buf[off + REC.f[0] + k] = r.f[k];
+  for (let j = 0; j < r.mp.length; j++) { buf.writeInt8(r.mx[j], off + REC.mx[0] + j); buf.writeInt8(r.my[j], off + REC.my[0] + j);
+    buf.writeUInt8(r.mp[j], off + REC.mp[0] + j); buf.writeUInt16LE(Math.round(r.pi[j] * 65535), off + REC.pi[0] + 2 * j); }
+}
+// géométrie partagée avec Python : écrite par « node games/splits/encode.js » dans geometry.json
+function geometry() {
+  return {C, NP, NF, NSC, NC, MAXM, HWMAX, NMAX, RV, D, G, DIR, COMP, INV, planes: PLANES, codes: {swap: SWAPC, keep: KEEPC}, record: REC};
+}
+module.exports = {C, NP, NF, NSC, NC, MAXM, HW: HWMAX, HWMAX, NMAX, PLANES, G, DIR, COMP, INV, D, SWAPC, KEEPC, REC, RV,
+  key, lit, sortC, buildGeo, geoOf, frameXY, frameOf, shape, meOf, stats, encodeIn, encode, moveSlot, moveIndex, indexMove,
+  movePriorsIn, movePriors, symKey, symState, symMove, recordOf, ownOf, diffOf, writeRecord, geometry, tileOf, slideOf};
+if (typeof require !== 'undefined' && require.main === module) {
+  const fs = require('fs'), path = require('path');
+  fs.writeFileSync(path.join(__dirname, 'geometry.json'), JSON.stringify(geometry()));
+  console.log('écrit games/splits/geometry.json : C', C, ', NP', NP, ', enregistrement', REC.bytes, 'octets, repères', G.length);
+}
+
+})(M._e = {exports: {}}, req); M.encode = M._e.exports;
+(function (module, require) {
+// PUCT (AlphaZero) sur les règles rapides du jeu (game.node, game.play), avec un réseau évalué par lots : step() descend
+// jusqu'à une feuille et la rend (à évaluer) ou la règle seule (fin de partie, cache) ; deliver() développe la feuille avec
+// la sortie du réseau et remonte la valeur. Le trait change à chaque coup : la valeur change de signe à chaque niveau.
+// Valeurs du point de vue du camp au trait du nœud, dans [-1, 1].
+//
+// Venue d'ayu-ia (09.11.2026), elle remplace celle de volo-ia (le même PUCT, sans ce qui suit) :
+//   - réutilisation de l'arbre d'un coup à l'autre (advance) : le sous-arbre du coup joué devient la racine ; le pilote
+//     ne la fait que si la config le demande (reuse_tree ; Volo : non, Ayu : oui, voir game.defaults) ;
+//   - playouts forcés et élagage de la cible de politique (KataGo) dans les recherches complètes (o.forced > 0) : chaque
+//     coup de la racine déjà visité reçoit au moins √(k·P·N) visites, retirées ensuite de la cible si elles n'étaient dues
+//     qu'au forçage ;
+//   - répétition : une position déjà vue dans la partie ou sur le chemin depuis la racine est une nulle, si le jeu a une
+//     clé de répétition (game.key) ;
+//   - cache des évaluations (priors et valeur, par clé de la position) partagé par les recherches d'un processus.
+// Ajout du 12.11.2026 (Slither, un tour en deux demi-coups) : si le jeu a game.side(S) (le siège au trait), la valeur
+// ne change de signe qu'entre deux nœuds de sièges différents ; sans game.side (Volo, Ayu), à chaque niveau comme avant.
+// Ajout du 15.11.2026 : évaluation par lots dans une recherche (o.batch = B > 1, débrayée par défaut) : gather() descend
+// jusqu'à B pistes sans attendre le réseau, avec une perte virtuelle (une visite perdue) sur chaque arête traversée, et
+// rend les feuilles à évaluer en un seul appel ; deliverMany() retire la perte virtuelle et remonte les valeurs. Fins de
+// partie et cache se règlent pendant la descente, sans appel ; une piste qui retombe sur une feuille déjà dans le lot
+// (collision) garde sa perte virtuelle jusqu'à la remise puis s'annule ; deux feuilles de même clé (transposition, jeux
+// à cache) partagent une seule évaluation. o.ms (facultatif) : la recherche s'arrête aussi après ms millisecondes.
+// Sans o.batch ni o.ms, rien ne change (mêmes coups, mêmes visites).
+// Ajout du 22.11.2026 (dBlocks, départs de parties d'humains) : o.hint = {m, f} (facultatif) : le coup m de la racine
+// reçoit au moins la part f des visites tout au long de la recherche (avant les playouts forcés) ; si sa valeur est
+// alors sous celle du plus visité des autres coups, targetVisits() lui met 0 (ses visites n'étaient dues qu'au
+// plancher), sinon il les garde ; pick() choisit sur ces visites-là. Sans o.hint, rien ne change.
+// Correction du 23.11.2026 (audit de dBlocks) : les playouts forcés ne s'appliquaient pas qu'aux coups déjà visités ;
+// N < √(k·P·N) étant vrai pour tout coup jamais visité, une recherche complète bruitée visitait d'abord chaque coup légal,
+// dans l'ordre de la liste (dBlocks : 400 à 550 coups pour 400 visites, la recherche ne cherchait plus). Désormais, comme
+// KataGo, seul un coup qui a déjà reçu une visite est forcé. pick() choisit toujours sur targetVisits() (visites élaguées)
+// et value() ne compte plus les visites élaguées.
+// Ajout du 23.11.2026 (dBlocks, solveur exact de fin dans l'arbre, MCTS-Solver) : o.exact(S) (facultatif) : le résultat
+// exact d'une position pour son camp au trait (1, 0, −1), ou null s'il n'est pas prouvé ; appelé sur chaque feuille avant
+// le réseau (step seul, pas gather), la racine exceptée. Une feuille prouvée devient une fin (term) ; la preuve remonte :
+// un nœud dont un enfant gagne pour son camp au trait est gagné, un nœud dont tous les enfants sont prouvés vaut le
+// meilleur d'entre eux. La sélection ne prend plus un enfant prouvé perdant (s'il en reste d'autres), pick() joue un
+// coup prouvé gagnant et écarte les coups prouvés perdants ; une racine prouvée finit la recherche. o.skip (facultatif) :
+// des coups de la racine prouvés perdants d'avance (solveur à la racine) : traités comme les enfants prouvés perdants.
+// Sans o.exact ni o.skip, rien ne change.
+// Ajout du 01.12.2026 (Entropy, un tirage du sac avant chaque pose du Chaos) : les nœuds de hasard. Si le jeu a
+// game.chance(S) et qu'elle rend les issues [{m, p}] (null : pas de hasard en S), le nœud est un nœud de hasard : ni
+// priors ni évaluation du réseau, il est développé dès sa création (P = les parts p, qui ne servent qu'à la descente) ;
+// la descente y prend l'issue la plus en retard sur sa part (p_i · (n + 1) − N_i le plus grand, à égalité la plus
+// probable : les visites suivent les parts au plus près) ; la valeur remontée y est la moyenne des valeurs des issues
+// pondérée par leurs visites, sans changement de signe (le siège au trait d'un nœud de hasard est celui qui jouera
+// ensuite, game.side). Seuls les nœuds de décision vont au réseau. Une recherche ne commence pas à un nœud de hasard :
+// le pilote (lib/driver.js) tire avant. Le solveur (o.exact, o.skip) ne connaît pas les nœuds de hasard : ne pas les
+// mêler. Sans game.chance, rien ne change (mêmes coups, mêmes visites).
+// Sans dépendance à Node : le même fichier peut aller dans la page du site (games/volo/site/build.js).
+
+class Node {
+  // term : null, ou la valeur finale pour le camp au trait (1 il gagne, 0 nulle, −1 il perd)
+  constructor(game, S, rep) {
+    this.S = S; this.k = game.key ? game.key(S) : undefined; this.sd = game.side ? game.side(S) : 0;
+    const {moves, term} = game.node(S, rep); this.moves = moves; this.term = term;
+    this.P = null; this.N = null; this.W = null; this.ch = null; this.n = 0; this.v = 0;
+    if (game.chance) { const c = game.chance(S);   // nœud de hasard : développé tout de suite, P = les parts des issues
+      if (c) { const L = c.length; this.moves = c.map(x => x.m); this.term = null; this.pc = this.P = Float32Array.from(c, x => x.p);
+        this.N = new Int32Array(L); this.W = new Float32Array(L); this.ch = new Array(L).fill(null); } }
+  }
+}
+
+// Γ(a) par Marsaglia-Tsang (a < 1 : Γ(a+1)·U^(1/a))
+function gamma(a) {
+  if (a < 1) return gamma(a + 1) * Math.pow(Math.random(), 1 / a);
+  const d = a - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) { let x, v; do { const u1 = Math.random(), u2 = Math.random(); x = Math.sqrt(-2 * Math.log(u1 || 1e-12)) * Math.cos(2 * Math.PI * u2); v = 1 + c * x; } while (v <= 0);
+    v = v * v * v; const u = Math.random(); if (u < 1 - .0331 * x ** 4 || Math.log(u) < .5 * x * x + d * (1 - v + Math.log(v))) return d * v; }
+}
+
+// cache des évaluations : clé → {P, v} (seulement pour les jeux à clé, et les positions que le jeu dit cacheable)
+class Cache {
+  constructor(game, size) { this.game = game; this.size = game.key ? size : 0; this.m = new Map(); this.hits = 0; this.miss = 0; }
+  ok(node) { return this.size && node.k !== undefined && (!this.game.cacheable || this.game.cacheable(node.S)); }
+  get(node) { if (!this.ok(node)) return null; const e = this.m.get(node.k); if (e && e.P.length === node.moves.length) { this.hits++; return e; } this.miss++; return null; }
+  put(node) { if (!this.ok(node)) return; if (this.m.size >= this.size) this.m.delete(this.m.keys().next().value); this.m.set(node.k, {P: node.P, v: node.v}); }
+}
+
+class Search {
+  // game : l'adaptateur (lib/game.js) ; S : la position ; hist : Set des clés des positions de la partie (S compris ;
+  // vide pour un jeu sans répétition) ; cache : Cache ou null
+  constructor(game, S, hist, cache) { this.game = game; this.root = new Node(game, S, false); this.hist = hist || new Set(); this.cache = cache || null; this.o = null; this.pending = null; this.sims = 0; }
+  // une recherche : o {sims (visites de la racine visées, réutilisées comprises), cpuct, fpu, noise {total, eps} | null,
+  // forced (k des playouts forcés, 0 : aucun)}
+  begin(o) { this.o = o; this.sims = 0; this.lot = null; this.skip = o.skip && o.skip.length ? new Set(o.skip) : null;
+    this.solver = !!(o.exact || this.skip); if (o.exact) this.proved = this.proved || 0; if (o.ms > 0) this.t0 = Date.now(); const r = this.root;
+    if (r.P) { if (r.P0) { r.P = r.P0; r.P0 = null; } if (o.noise) this.noise(r); } }
+  done() { return this.root.P !== null && this.sims > 0 && (this.root.n >= this.o.sims || (this.solver && this.root.term !== null) || (this.o.ms > 0 && Date.now() - this.t0 >= this.o.ms)); }
+  // la feuille à évaluer (son nœud : {S, moves}), ou null si la simulation s'est finie seule (fin de partie, cache)
+  step() {
+    const root = this.root;
+    if (!root.P) { this.pending = {node: root, path: []}; return this.lookup() ? null : root; }
+    let node = root; const path = [];
+    for (;;) {
+      if (node.term !== null) { this.backup(path, node.term, node); this.sims++; return null; }
+      if (!node.P) {
+        if (this.o.exact && path.length) { const v = this.o.exact(node.S);
+          if (v !== null && v !== undefined) { node.term = v; this.proved++; this.backup(path, v, node); this.prove(path); this.sims++; return null; } }
+        this.pending = {node, path}; return this.lookup() ? null : node; }
+      const a = this.select(node); path.push([node, a]);
+      if (!node.ch[a]) { const S = this.game.play(node.S, node.moves[a]), k = this.game.key ? this.game.key(S) : undefined;
+        node.ch[a] = new Node(this.game, S, k !== undefined && (this.hist.has(k) || path.some(([p]) => p.k === k))); }
+      node = node.ch[a];
+    }
+  }
+  // évaluation par lots : jusqu'à o.batch pistes ; rend les nœuds à évaluer ({S, moves}, sans doublon ; vide si tout
+  // s'est réglé sans réseau) ; deliverMany(outs) avec une sortie par nœud rendu, dans l'ordre
+  gather() {
+    const root = this.root, want = root.P ? Math.max(1, Math.min(this.o.batch, this.o.sims - root.n)) : 1;
+    const leaves = [], dups = [], coll = [], byKey = new Map();
+    for (let tries = 0; leaves.length + dups.length < want && tries < 2 * this.o.batch && (tries === 0 || root.n < this.o.sims); tries++) {
+      let node = root; const path = [];
+      for (;;) {
+        if (node.term !== null) { this.backup(path, node.term, node); this.sims++; break; }
+        if (!node.P) {
+          if (node.lot) { this.vloss(path, 1); coll.push(path); break; }   // collision
+          const e = this.cache && this.cache.get(node);
+          if (e) { this.pending = {node, path}; this.expand(e.P, e.v, false); break; }
+          const ok = this.cache && this.cache.ok(node), d = ok ? byKey.get(node.k) : undefined;
+          node.lot = true; this.vloss(path, 1);
+          if (d !== undefined) dups.push({node, path, of: d});
+          else { if (ok) byKey.set(node.k, leaves.length); leaves.push({node, path}); }
+          break;
+        }
+        const a = this.select(node); path.push([node, a]);
+        if (!node.ch[a]) { const S = this.game.play(node.S, node.moves[a]), k = this.game.key ? this.game.key(S) : undefined;
+          node.ch[a] = new Node(this.game, S, k !== undefined && (this.hist.has(k) || path.some(([p]) => p.k === k))); }
+        node = node.ch[a];
+      }
+      if (!root.P && leaves.length) break;
+    }
+    this.lot = {leaves, dups, coll}; this.stats = this.stats || {lots: 0, evals: 0, dups: 0, coll: 0};
+    this.stats.lots++; this.stats.evals += leaves.length; this.stats.dups += dups.length; this.stats.coll += coll.length;
+    return leaves.map(l => l.node);
+  }
+  deliverMany(outs) {
+    const {leaves, dups, coll} = this.lot; this.lot = null;
+    for (const l of leaves) { this.vloss(l.path, -1); l.node.lot = false; }
+    for (const l of dups) { this.vloss(l.path, -1); l.node.lot = false; }
+    for (const p of coll) this.vloss(p, -1);
+    const put = (l, o, fresh) => { this.pending = l; this.expand(this.game.priors(l.node.S, l.node.moves, o), o.value, fresh); };
+    leaves.forEach((l, i) => put(l, outs[i], true));
+    for (const l of dups) put(l, outs[l.of], false);
+  }
+  // perte virtuelle : s visites perdues (s = −1 : retirées) sur les arêtes du chemin, du point de vue de chaque parent
+  vloss(path, s) { for (const [p, a] of path) { p.N[a] += s; p.W[a] -= s; p.n += s; } }
+  lookup() { const e = this.cache && this.cache.get(this.pending.node); if (!e) return false; this.expand(e.P, e.v, false); return true; }
+  // la valeur prouvée de l'enfant c pour le camp au trait de son parent p (null : pas prouvé)
+  cval(p, c) { return c.term === null ? null : !this.game.side || p.sd !== c.sd ? -c.term : c.term; }
+  // MCTS-Solver : la preuve d'une feuille remonte le chemin tant qu'un parent se trouve prouvé à son tour
+  prove(path) {
+    for (let i = path.length - 1; i >= 0; i--) { const p = path[i][0], sk = p === this.root ? this.skip : null; let best = -2, all = true;
+      for (let a = 0; a < p.moves.length; a++) { const c = p.ch[a], v = c ? this.cval(p, c) : sk && sk.has(p.moves[a]) ? -1 : null;
+        if (v === null) { all = false; continue; } if (v === 1) { best = 1; all = true; break; } if (v > best) best = v; }
+      if (!all) return; p.term = best; }
+  }
+  select(node) {
+    if (node.pc) return this.selectChance(node);
+    if (this.solver) return this.selectS(node);
+    const {cpuct, fpu} = this.o, sq = Math.sqrt(Math.max(1, node.n)), q0 = node.v - fpu, L = node.moves.length;
+    if (node === this.root && this.o.hint) { const h = this.hintIdx(); if (h >= 0 && node.N[h] < this.o.hint.f * node.n) return h; }   // coup imposé
+    if (node === this.root && this.o.forced && this.o.noise) {   // playouts forcés
+      for (let a = 0; a < L; a++) if (node.N[a] > 0 && node.N[a] < Math.sqrt(this.o.forced * node.P[a] * node.n)) return a;
+    }
+    let best = 0, bv = -Infinity;
+    for (let a = 0; a < L; a++) { const n = node.N[a], q = n ? node.W[a] / n : q0, u = q + cpuct * node.P[a] * sq / (1 + n);
+      if (u > bv) { bv = u; best = a; } }
+    return best;
+  }
+  // un nœud de hasard : l'issue la plus en retard sur sa part (à égalité, la plus probable)
+  selectChance(node) {
+    const p = node.pc, t = node.n + 1; let best = 0, bv = -Infinity;
+    for (let a = 0; a < p.length; a++) { const d = p[a] * t - node.N[a]; if (d > bv || (d === bv && p[a] > p[best])) { bv = d; best = a; } }
+    return best;
+  }
+  // select() quand le solveur est là : sans les enfants prouvés perdants ni les coups écartés (o.skip) ; s'il n'en reste
+  // aucun, select() ordinaire
+  selectS(node) {
+    const {cpuct, fpu} = this.o, sq = Math.sqrt(Math.max(1, node.n)), q0 = node.v - fpu, L = node.moves.length, sk = node === this.root ? this.skip : null;
+    let best = -1, bv = -Infinity;
+    for (let a = 0; a < L; a++) { const c = node.ch[a];
+      if (sk && sk.has(node.moves[a])) continue;
+      if (c && c.term !== null) { const cv = this.cval(node, c); if (cv === 1) return a; if (cv === -1) continue; }
+      const n = node.N[a], q = n ? node.W[a] / n : q0, u = q + cpuct * node.P[a] * sq / (1 + n);
+      if (u > bv) { bv = u; best = a; } }
+    if (best >= 0) return best;
+    this.solver = false; try { return this.select(node); } finally { this.solver = true; }
+  }
+  // out : la sortie du réseau pour la feuille en attente (lib/net.js, game.unpack)
+  deliver(out) { const node = this.pending.node; this.expand(this.game.priors(node.S, node.moves, out), out.value, true); }
+  expand(P, v, fresh) {
+    const {node, path} = this.pending; this.pending = null; const L = node.moves.length;
+    node.P = P; node.N = new Int32Array(L); node.W = new Float32Array(L); node.ch = new Array(L).fill(null); node.v = v;
+    if (fresh && this.cache) this.cache.put(node);
+    if (node === this.root && this.o.noise) this.noise(node);
+    this.backup(path, v, node); this.sims++;
+  }
+  // bruit de Dirichlet à la racine, sur une copie des priors (P0 garde l'original, pour le coup suivant)
+  noise(node) { const L = node.moves.length; if (L < 2) return;
+    const al = Math.min(1, this.o.noise.total / L), g = []; let t = 0; node.P0 = node.P; node.P = new Float32Array(L);
+    for (let a = 0; a < L; a++) { g.push(gamma(al)); t += g[a]; }
+    for (let a = 0; a < L; a++) node.P[a] = (1 - this.o.noise.eps) * node.P0[a] + this.o.noise.eps * g[a] / t; }
+  // v : la valeur de la feuille leaf pour son camp au trait
+  backup(path, v, leaf) { const sided = !!this.game.side; let sd = leaf.sd;
+    for (let i = path.length - 1; i >= 0; i--) { const [p, a] = path[i];
+      if (!sided || p.sd !== sd) v = -v; sd = p.sd; p.N[a]++; p.W[a] += v; p.n++; }
+    if (!path.length) this.root.n++; }
+  // le coup (indice dans root.moves) : tiré selon les visites de la cible (targetVisits : sans les visites dues au seul
+  // forçage ni au plancher de o.hint ; temp > 0) ou le plus visité ; sans visite (une seule simulation : le réseau à
+  // l'intuition), selon la politique
+  pick(temp) {
+    const r = this.root; let N = this.o && r.N ? this.targetVisits() : r.N, a = 0;
+    if (this.solver && r.N) { const w = this.provedPick(N); if (w !== null) { if (w.win >= 0) return w.win; N = w.N; } }
+    if (!N.some(n => n > 0)) N = r.N.some(n => n > 0) ? r.N : r.P;
+    if (temp > 0) { let t = 0; const w = Array.from(N, n => Math.pow(n, 1 / temp)); for (const x of w) t += x;
+      let u = Math.random() * t; for (a = 0; a < w.length - 1; a++) { u -= w[a]; if (u <= 0) break; } }
+    else for (let k = 1; k < N.length; k++) if (N[k] > N[a]) a = k;
+    return a;
+  }
+  // pick() avec le solveur : {win} le plus visité des coups prouvés gagnants, sinon {win: −1, N} les visites sans les
+  // coups prouvés perdants ni écartés (null : il ne resterait rien)
+  provedPick(N) {
+    const r = this.root; let win = -1; const M = Array.from(N); let left = 0;
+    for (let a = 0; a < r.moves.length; a++) { const c = r.ch[a], v = c ? this.cval(r, c) : null;
+      if (v === 1 && (win < 0 || r.N[a] > r.N[win])) win = a;
+      if (v === -1 || (this.skip && this.skip.has(r.moves[a]))) M[a] = 0; else left++; }
+    if (win >= 0) return {win};
+    if (left && !M.some(n => n > 0)) for (let a = 0; a < M.length; a++) { const c = r.ch[a];   // aucun visité : les priors
+      if (!(c && this.cval(r, c) === -1) && !(this.skip && this.skip.has(r.moves[a]))) M[a] = r.P[a]; }
+    return left ? {win: -1, N: M} : null;
+  }
+  // les visites pour la cible de politique : sans les playouts forcés superflus (élagage de KataGo) ; sans forçage, les
+  // visites telles quelles
+  hintIdx() { const r = this.root; return r.moves.indexOf(this.o.hint.m); }
+  targetVisits() {
+    const N = this.forcedTarget();
+    if (this.o.hint) { const h = this.hintIdx(), r = this.root; if (h < 0 || !r.N[h]) return N;
+      let b = -1; for (let a = 0; a < N.length; a++) if (a !== h && r.N[a] && (b < 0 || r.N[a] > r.N[b])) b = a;
+      if (b >= 0 && r.W[h] / r.N[h] < r.W[b] / r.N[b]) N[h] = 0; }
+    return N;
+  }
+  forcedTarget() {
+    const r = this.root, N = Array.from(r.N), k = this.o.forced;
+    if (!k || !this.o.noise) return N;
+    const {cpuct} = this.o, sq = Math.sqrt(Math.max(1, r.n)); let b = 0;
+    for (let a = 1; a < N.length; a++) if (N[a] > N[b]) b = a;
+    const ub = r.W[b] / Math.max(1, N[b]) + cpuct * r.P[b] * sq / (1 + N[b]);
+    for (let a = 0; a < N.length; a++) { if (a === b || !N[a]) continue;
+      const nf = Math.sqrt(k * r.P[a] * r.n), q = r.W[a] / N[a]; let n = N[a];
+      while (n > 0 && N[a] - n < nf && q + cpuct * r.P[a] * sq / n < ub) n--;
+      N[a] = n <= 1 ? 0 : n; }
+    return N;
+  }
+  // valeur de la racine après la recherche (camp au trait) : la moyenne des Q des coups, pondérée par les visites de la
+  // cible (targetVisits) ; sans recherche, la valeur du réseau
+  value() { const r = this.root; if (!r.N) return r.v; const T = this.o ? this.targetVisits() : r.N; let n = 0, w = 0;
+    for (let a = 0; a < r.moves.length; a++) if (T[a] && r.N[a]) { n += T[a]; w += T[a] * r.W[a] / r.N[a]; }
+    return n ? w / n : r.v; }
+  // le coup m est joué : son sous-arbre devient la racine (s'il a été développé), sinon une racine neuve
+  advance(m) { const r = this.root, a = r.ch ? r.moves.indexOf(m) : -1, c = a >= 0 ? r.ch[a] : null;
+    this.pending = null;
+    if (c && c.P && c.term === null) { this.root = c; if (c.P0) { c.P = c.P0; c.P0 = null; } return true; }
+    this.root = new Node(this.game, this.game.play(r.S, m), false); return false; }
+}
+if (typeof module !== 'undefined') module.exports = {Search, Cache, Node};
+
+})(M._m = {exports: {}}, req);
+const X = M.encode, {Search, Cache} = M._m.exports;
+// the game for lib/mcts.js, as games/splits/game.js (search only): S = {st, over, n, geo}, the moves are the engine's codes
+const mk = (st, over, n, geo) => ({st, over: over || null, n, geo: geo || null});
+function play(S, m) {
+  const r = SP.play(S.st, m), st = r.st;
+  if (S.st.phase === 0) st.c = X.sortC(st.c);
+  return mk(st, r.over, S.n + 1, S.st.phase === 0 ? null : X.geoOf(S));
+}
+const moves = S => S.over ? [] : SP.legalMoves(S.st).map(m => m.code);
+function key(S) {
+  if (S.k !== undefined) return S.k;
+  const st = S.st; let k = st.phase + '|' + st.turn + '|' + st.np + '|' + (st.col ? st.col.join('') : '-') + '|' + st.swap + '|' + st.T + '|' + st.P + '|' + (S.over ? 'x' : '');
+  for (const c in st.c) { const v = st.c[c]; k += c + (v ? ':' + v[0] + '.' + v[1] : '') + ';'; }
+  return S.k = k;
+}
+const game = {
+  node: S => { if (S.over) return {moves: [], term: S.over.w < 0 ? 0 : S.over.w === S.st.turn ? 1 : -1}; return {moves: moves(S), term: null}; },
+  play, key, side: S => S.st.turn,
+  priors: (S, mv, out) => X.movePriors(S, mv, out)};
+// the page's position (the engine's state) → the search's, its cells in the canonical order
+function state(st) { st = {...st, c: X.sortC(st.c), col: st.col && st.col.slice()}; return mk(st, null, 0, null); }
+const CDN = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/', 'https://unpkg.com/onnxruntime-web@1.20.1/dist/'];
+const OUTS = ['pol', 'sc', 'wdl'];
+let sess = null, loading = null, ortLib = null;
+function load(opt) {
+  if (!loading) loading = (async () => {
+    const r = await fetch(new URL(opt.net, base)); if (!r.ok) throw new Error('weights: HTTP ' + r.status);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    let dir = null;
+    for (const d of CDN) { try { importScripts(d + 'ort.wasm.min.js'); dir = d; break; } catch (e) {} }
+    if (!dir) throw new Error('onnxruntime-web unavailable');
+    ortLib = self.ort; ortLib.env.wasm.numThreads = 1; ortLib.env.wasm.wasmPaths = self.NN_WASM || dir;   // NN_WASM : tests (Node)
+    sess = await ortLib.InferenceSession.create(bytes, {executionProviders: ['wasm'], graphOptimizationLevel: 'all'});
+  })().catch(e => { loading = null; throw e; });
+  return loading;
+}
+const cache = new Cache(game, 20000);
+// the network's outputs for the leaf, in its canonical frame (h × w): the moves' logits, swap and keep, the value for
+// the seat to move (win − loss)
+async function evalNet(leaf) {
+  const S = leaf.S, [h, w] = X.shape(S), x = X.encode(S, new Float32Array(X.C * h * w), leaf.moves, h, w);
+  const o = await sess.run({x: new ortLib.Tensor('float32', x, [1, X.C, h, w])}, OUTS), V = o.wdl.data;
+  return {pol: o.pol.data, sc: o.sc.data, value: V[0] - V[2], H: h, W: w};
+}
+const logit = v => { v = Math.max(-.999, Math.min(.999, v)); return Math.log((1 + v) / (1 - v)); };
+const topOf = r => { let b = 0; for (let k = 1; k < r.N.length; k++) if (r.N[k] > r.N[b]) b = k; return b; };
+// the search on S until its sims (no clock stops it). tell (optional): the most visited move so far and the value, every
+// 16 evaluations, the visits done and aimed at left just before in __aiN, __aiT (core's worker reads them)
+async function searchS(S, opt, tell) {
+  const s = new Search(game, S, null, cache);
+  s.begin({sims: opt.sims, cpuct: opt.cpuct ?? 1.5, fpu: opt.fpu ?? .2, noise: null, forced: 0});
+  let k = 0;
+  while (!s.done()) { const leaf = s.step(); if (leaf) { s.deliver(await evalNet(leaf));
+    if (tell && (++k & 15) === 0 && s.root.N) { globalThis.__aiN = s.root.n; globalThis.__aiT = s.o.sims; tell(s.root.moves[topOf(s.root)], s.value()); } } }
+  const m = s.root.moves[s.pick(opt.temp || 0)]; let d = 0, n = s.root;
+  while (n && n.N) { let b = 0; for (let j = 1; j < n.N.length; j++) if (n.N[j] > n.N[b]) b = j; if (!n.N[b]) break; d++; n = n.ch[b]; }
+  return {m, value: s.value(), depth: d, nodes: s.sims};
+}
+// the answer in the page's form: the move's code (the engine's), the score a logit of the search's value for the seat
+// to move, nn: true
+async function search(st, opt, tell) {
+  const S = state(st), L = moves(S); if (!L.length) return null;
+  if (L.length === 1) return {move: L[0], score: 0, depth: 0, forced: true, nn: true};
+  await load(opt);
+  const r = await searchS(S, opt, tell && ((m, v) => tell({move: m, score: logit(v), depth: 0})));
+  return {move: r.m, score: logit(r.value), depth: r.depth, forced: false, nn: true, nodes: r.nodes};
+}
+return {search, searchS, state, load, X, Search, game};
+}
+/*NNEND*/
+// ---------- the computer ----------
+// The levels (08.12.2026): the neural network n° 132 (~/Jeux/ia, games/splits), the same for the three phases, the three
+// swaps, the odd game and both boards. PROVISIONAL, chosen by eye, neither timed nor matched: 0 its intuition alone (no
+// search), then a search of more and more simulations a move. A level is an amount of work, never a time; no random
+// moves. If the network cannot load: no move, core says so and offers to try again (never a weaker search).
+const NN_NET='splits-net.onnx?v=132';
+const LEVELS={
+  l0:{algo:'nn',sims:1,net:NN_NET},
+  l1:{algo:'nn',sims:30,net:NN_NET},
+  l2:{algo:'nn',sims:100,net:NN_NET},
+  l3:{algo:'nn',sims:300,net:NN_NET},
+  l4:{algo:'nn',sims:700,net:NN_NET},
+  l5:{algo:'nn',sims:1500,net:NN_NET}};   // seen on the reference Mac, trainings running: about 3 to 4 s a move (5 to 6 s on the large board)
+const HINT={...LEVELS.l5};   // the hint is always the strongest level
+const ENGINE={fr:"réseau de neurones et recherche arborescente",en:"neural network and tree search",es:"red neuronal y búsqueda en árbol"};
+const levelDesc=o=>o.sims<=1?['lvd_nn1']:['lvd_nn',o.sims];
+// the worker: the engine's text, the /*NN*/ block; the network's search is async, core's worker handler is not: the
+// requests are answered here (same reply)
+const aiSrc=()=>SP_SRC+'\n'+SplitsNN.toString()+'\nfunction aiSearch(){return null;}\nconst NV=SplitsNN('+JSON.stringify(location.href)+',SP);'+
+  '\nObject.defineProperty(self,"onmessage",{configurable:true,set(h){self.addEventListener("message",e=>{const m=e.data;'+
+  'NV.search(m.st,m.opt,r=>self.aiBest(r,m.id)).catch(()=>null).then(r=>self.postMessage({id:m.id,r:r&&{move:r.move,score:r.score,depth:r.depth,forced:r.forced,nn:r.nn}}));});}});';
+// common/codes.js still says « off ai » for Splits (the shared code is not touched on this branch): lifted here, for the trial
+if(typeof CODE_GAMES!=='undefined'&&CODE_GAMES.sp)delete CODE_GAMES.sp.off;
+
 // ---------- the interface with common/core.js ----------
 const GAME={id:'splits',size:'splits',i18n:SP_I18N,
   // a seat is named by its camp's colour once known (Bleu, Ambre), « Joueur 1 / 2 » while a swap is to be chosen
@@ -789,6 +1433,9 @@ const GAME={id:'splits',size:'splits',i18n:SP_I18N,
   again:mv=>!!mv&&/^-?\d+,-?\d+[abc]?$/.test(mv),   // a tile or a stack placed, awaiting confirmation: a click on it plays it
   board:spBoard,turnStatus:spTurnStatus,waitStatus:spWaitStatus,pendText,
   playerCard,logNode,logText,
+  hintable:o=>!o||!SP.choix(o.st),   // the swap choice is two buttons: no suggestion there
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos:st=>st,aiSearch:()=>null,evalInfo:()=>null,   // no worker: no network either
   home:()=>{shown=null;drawBoard();}};
 coreStart();
 </script>
