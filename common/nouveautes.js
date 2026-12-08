@@ -7,6 +7,14 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-08', t: 'fonction', l: 'entropy.html',
+    fr: 'Entropy : un nouvel ordinateur, qui lit les coups à venir, en 7 à 12 niveaux selon la taille du plateau. Le mode à palier n’est plus proposé.',
+    en: 'Entropy: a new computer opponent, which reads the moves ahead, with 7 to 12 levels depending on the board size. The threshold mode is no longer offered.',
+    es: 'Entropy: un nuevo ordenador, que lee las jugadas siguientes, con 7 a 12 niveles según el tamaño del tablero. El modo con umbral ya no se ofrece.' },
+  { d: '2026-12-08', t: 'fonction', l: 'splits.html',
+    fr: 'Splits : on peut jouer contre l’ordinateur, en version beta ; ses niveaux ne sont pas encore étalonnés.',
+    en: 'Splits: you can play against the computer, in beta; its levels are not calibrated yet.',
+    es: 'Splits: se puede jugar contra el ordenador, en versión beta; sus niveles aún no están calibrados.' },
   { d: '2026-12-07', t: 'fonction',
     fr: 'Une fois connecté, vos parties interrompues contre l’ordinateur ou en face à face sont gardées, sans limite de nombre ni de durée, et se reprennent depuis n’importe quel appareil. Sur l’accueil, « Parties en attente » réunit vos invitations, vos parties en ligne et vos parties à reprendre ; celles contre l’ordinateur et en face à face peuvent y être supprimées.',
     en: 'When you are signed in, your unfinished games against the computer or face to face are kept, with no limit on number or time, and can be resumed from any device. On the home page, “Games waiting” gathers your invitations, your online games and the games you can resume; games against the computer and face to face can be deleted there.',

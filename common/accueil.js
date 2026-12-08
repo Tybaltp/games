@@ -49,7 +49,10 @@
         mk('small', '', b).dataset.i18n = 'acc_off';
         continue;
       }
-      b.dataset.i18n = cls === 'accAdv' ? 'acc_o_' + k : 'acc_a_' + k;
+      if (cls === 'accAdv' && essai.includes(k)) {   // proposé, à l'essai pour ce jeu : son nom et l'étiquette « beta »
+        mk('span', '', b).dataset.i18n = 'acc_o_' + k;
+        mk('small', 'gbeta', b).textContent = 'beta';
+      } else b.dataset.i18n = cls === 'accAdv' ? 'acc_o_' + k : 'acc_a_' + k;
       b.onclick = () => on(k);
     }
     return g;
@@ -66,6 +69,7 @@
   // ---- Adversaire, et pour l'analyse : position de départ ou fichier
   // (un adversaire pas encore proposé pour ce jeu — common/codes.js, off — n'est plus dans #modeSel : le socle l'en a retiré)
   const off = (typeof codeById === 'function' && (codeById(GAME.id) || {}).off) || [];
+  const essai = (typeof codeById === 'function' && (codeById(GAME.id) || {}).essai) || [];
   const dispo = [...ms.querySelectorAll('option')].map((o) => o.value);
   const modes = ['link', 'ai', 'face'].filter((k) => dispo.includes(k) || off.includes(k)).concat('ana');
   let ana = 'free';
