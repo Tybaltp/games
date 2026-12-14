@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TwixT</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=7">
+<style>
+/* TwixT palette (light, dark), board, pegs and links; the shared layout is in common/games.css */
+:root{
+  --bg:#e3e6e1;--panel:#f1f3ef;--ink:#1c2321;--muted:#5d6763;--line:#c9d0cb;
+  --accent:#56781f;--accent-ink:#ffffff;--danger:#b3261e;
+  --xboard:#ecebe2;--xedge:#d9d7c9;--xhole:rgba(40,46,42,.38);
+  --xr:#c8372d;--xre:#7c1c15;--xb:#23272a;--xbe:#000;--xbl:#23272a;--mk:#56781f;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151a19;--panel:#1d2422;--ink:#e3e9e6;--muted:#9aa6a1;--line:#2f3835;
+  --accent:#a6cc6e;--accent-ink:#17220a;--danger:#ef8579;
+  --xboard:#353c38;--xedge:#2b312e;--xhole:rgba(225,232,228,.38);
+  --xr:#e0574a;--xre:#ffb3a8;--xb:#0b0d0e;--xbe:#b9c2bd;--xbl:#9aa4a0;--mk:#a6cc6e;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#151a19;--panel:#1d2422;--ink:#e3e9e6;--muted:#9aa6a1;--line:#2f3835;
+  --accent:#a6cc6e;--accent-ink:#17220a;--danger:#ef8579;
+  --xboard:#353c38;--xedge:#2b312e;--xhole:rgba(225,232,228,.38);
+  --xr:#e0574a;--xre:#ffb3a8;--xb:#0b0d0e;--xbe:#b9c2bd;--xbl:#9aa4a0;--mk:#a6cc6e;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{--bp:0px;padding:0;background:var(--xboard);border:0;border-radius:8px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 34px -18px rgba(20,30,25,.5)}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+/* players' cards: the seat's colour (it changes with the swap) */
+.dot.txd{width:16px;height:16px;border-radius:50%;box-sizing:border-box}
+.player .who{padding:2px 0 2px 2px}
+.txd.r{background:var(--xr);border:1.5px solid var(--xre)}
+.txd.b{background:var(--xb);border:1.5px solid var(--xbe)}
+/* move list: a small peg */
+.mini{display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;flex:none;vertical-align:-1px}
+.mini.r{background:var(--xr);border:1px solid var(--xre)}.mini.b{background:var(--xb);border:1px solid var(--xbe)}
+ol.log li{align-items:center}
+ol.log .txm{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+ol.log .txm .tag{color:var(--muted);font-size:.72rem}
+</style>
+<style>
+/* accueil : ce qui est propre à TwixT ; le reste dans common/accueil.css. Le fond : le plateau entier en cours de partie,
+   sur le fond de la page (première version, à valider) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/twixt.svg);--accImgD:url(../img/accueil/twixt-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#56781f;--accTintD:#a6cc6e}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="twixt.html"><b id="ttl" style="font-weight:inherit">TwixT</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="tx-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label class="toggle" for="cSwap"><input type="checkbox" id="cSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label class="toggle" for="aSwap"><input type="checkbox" id="aSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label class="toggle" for="fSwap"><input type="checkbox" id="fSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <label class="toggle" for="tSwap"><input type="checkbox" id="tSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 700" role="img" aria-label="TwixT board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=16"></script>
+<script src="common/salle.js?v=19"></script>
+<script src="common/ai.js?v=6"></script>
+<script>
+// ===== TwixT (Alex Randolph, 1962), règle « PP » : le moteur écrit le 14.12.2026 (Dropbox Projets/Jeux/moteurs/twixt-moteur.js),
+// repris tel quel. Règles en propres mots et choix faits : en tête de ce fichier-là.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par TX / tx.
+const TX=(()=>{
+ const SIZES=[24,30];   // page : 24 et 30 (décision de Thibault, 14.12.2026 ; le moteur du chat proposait 12, 18 et 24)
+ // nom d'une colonne : a … z, puis aa, ab, ac, ad (30 × 30)
+ const colName=x=>x<26?String.fromCharCode(97+x):'a'+String.fromCharCode(71+x);
+ const RED=0,BLACK=1;   // couleurs des fiches dans st.b ; st.col[siège] = couleur de ce siège
+ // les huit sauts de cavalier ; la direction k+4 est l'opposée de k
+ const KD=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+
+ // ---- rules(src)
+ function rules(src){
+  const n=+(src&&src.size);
+  return{size:SIZES.includes(n)?n:24,swap:!(src&&src.swap===false)};
+ }
+
+ // ---- Croisements : pour un lien de (0,0) dans la direction k, les liens (dx, dy, k2) qui le croisent, k2 de 0 à 3
+ //      (chaque lien est vu depuis celle de ses extrémités d'où il part dans une direction 0 à 3).
+ function crosses(a,b,c,d){   // segments ab et cd se coupent-ils en un point intérieur aux deux ?
+  const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+  const o1=o(a,b,c),o2=o(a,b,d),o3=o(c,d,a),o4=o(c,d,b);
+  return o1*o2<0&&o3*o4<0;
+ }
+ const CROSS=KD.map(([ax,ay])=>{
+  const l=[];
+  for(let dx=-3;dx<=3;dx++)for(let dy=-3;dy<=3;dy++)for(let k2=0;k2<4;k2++){
+   const[bx,by]=KD[k2];
+   if(crosses([0,0],[ax,ay],[dx,dy],[dx+bx,dy+by]))l.push([dx,dy,k2]);
+  }
+  return l;
+ });
+
+ // ---- Géométrie : trous, noms, sauts de cavalier, trous permis à chaque couleur, bords.
+ const geoCache={};
+ function geo(n){
+  if(geoCache[n])return geoCache[n];
+  const cells=[],byName={},corner=new Uint8Array(n*n),ok=[new Uint8Array(n*n),new Uint8Array(n*n)];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=cells.length,name=colName(x)+(y+1),cx=x===0||x===n-1,cy=y===0||y===n-1;
+   cells.push({x,y,name});
+   if(cx&&cy){corner[i]=1;continue;}
+   byName[name]=i;
+   ok[RED][i]=cx?0:1;     // Rouge ne pose pas dans les colonnes de bord de Noir
+   ok[BLACK][i]=cy?0:1;   // Noir ne pose pas dans les rangées de bord de Rouge
+  }
+  const kn=cells.map(c=>KD.map(([dx,dy])=>{const x=c.x+dx,y=c.y+dy;return x>=0&&y>=0&&x<n&&y<n&&!corner[y*n+x]?y*n+x:-1;}));
+  return geoCache[n]={n,cells,byName,corner,ok,kn};
+ }
+ // la case i est-elle sur le premier (0) ou le second (1) bord de la couleur col ?
+ function edge(g,col,i,k){const c=g.cells[i],t=col===RED?c.y:c.x;return k?t===g.n-1:t===0;}
+ // un lien de i dans la direction k croiserait-il un lien de la couleur opp ?
+ function blocked(st,g,i,k,opp){
+  const c=g.cells[i],n=g.n;
+  for(const[dx,dy,k2]of CROSS[k]){
+   const x=c.x+dx,y=c.y+dy;if(x<0||y<0||x>=n||y>=n)continue;
+   const m=y*n+x;if(st.b[m]===opp&&(st.L[m]>>k2)&1)return true;
+  }
+  return false;
+ }
+
+ // ---- init(r) : b = couleur de la fiche ou -1 ; L = liens, un bit par direction, posé aux deux bouts.
+ function init(r){
+  const N=r.size*r.size;
+  return{size:r.size,swap:r.swap,b:new Int8Array(N).fill(-1),L:new Uint8Array(N),col:[RED,BLACK],turn:0,ply:0};
+ }
+
+ function holes(st,c){const g=geo(st.size),out=[];for(let i=0;i<st.b.length;i++)if(g.ok[c][i]&&st.b[i]===-1)out.push(i);return out;}
+
+ // ---- legalMoves(st)
+ function legalMoves(st){
+  const g=geo(st.size),out=[];
+  if(st.swap&&st.ply===1)out.push({code:'swap'});
+  for(const i of holes(st,st.col[st.turn]))out.push({code:g.cells[i].name,i});
+  if(!out.length)out.push({code:'pass'});
+  return out;
+ }
+
+ // ---- legal(st, code)
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  code=code.trim().toLowerCase();
+  if(code==='swap')return st.swap&&st.ply===1?'swap':null;
+  if(code==='pass')return holes(st,st.col[st.turn]).length?null:'pass';
+  const g=geo(st.size),i=g.byName[code];
+  return i!==undefined&&st.b[i]===-1&&g.ok[st.col[st.turn]][i]?code:null;
+ }
+
+ // ---- chain(st, i) : les fiches reliées à celle de i, de lien en lien.
+ function chain(st,i){
+  const g=geo(st.size),seen=new Uint8Array(st.b.length),stack=[i],out=[];seen[i]=1;
+  while(stack.length){const a=stack.pop();out.push(a);for(let k=0;k<8;k++)if((st.L[a]>>k)&1){const j=g.kn[a][k];if(!seen[j]){seen[j]=1;stack.push(j);}}}
+  return out;
+ }
+
+ // ---- canWin(st, c) : la couleur c pourrait-elle encore relier ses bords, si elle avait tous les trous qui lui
+ //      restent et tous les liens qui ne croisent aucun lien adverse déjà posé ? (fausse : elle ne gagnera jamais)
+ function canWin(st,c){
+  const g=geo(st.size),n=g.n,opp=1-c,seen=new Uint8Array(st.b.length),stack=[];
+  const mine=i=>st.b[i]===c||(st.b[i]===-1&&g.ok[c][i]);
+  for(let i=0;i<st.b.length;i++)if(!g.corner[i]&&edge(g,c,i,0)&&mine(i)){seen[i]=1;stack.push(i);}
+  // on explore d'abord vers le bord d'arrivée : le plus souvent, un chemin se trouve en quelques pas
+  const fwd=c===RED?[1,0,7,2,6,3,5,4]:[1,2,0,3,7,4,6,5];
+  while(stack.length){
+   const a=stack.pop();if(edge(g,c,a,1))return true;
+   for(let t=7;t>=0;t--){const k=fwd[t],j=g.kn[a][k];
+    if(j<0||seen[j]||!mine(j))continue;
+    if(st.b[a]===c&&st.b[j]===c&&!((st.L[a]>>k)&1))continue;   // deux fiches posées sans lien : il ne viendra plus
+    if(blocked(st,g,a,k,opp))continue;
+    seen[j]=1;stack.push(j);}
+  }
+  return false;
+ }
+
+ // ---- play(st, code)
+ function play(st,code){
+  const p=st.turn,n={size:st.size,swap:st.swap,b:st.b.slice(),L:st.L.slice(),col:st.col.slice(),turn:1-p,ply:st.ply+1};
+  if(code==='swap'){
+   n.col=[st.col[1],st.col[0]];n.turn=0;          // le siège 0, désormais Noir, joue
+   const first=st.b.findIndex(x=>x!==-1);
+   return{st:n,e:{p,code},last:{cells:[first],links:[]},over:null};
+  }
+  if(code==='pass')return{st:n,e:{p,code},last:{cells:[],links:[]},over:null};
+  const g=geo(st.size),i=g.byName[code],c=st.col[p];
+  n.b[i]=c;
+  const links=[];
+  for(let k=0;k<8;k++){const j=g.kn[i][k];
+   if(j<0||n.b[j]!==c||blocked(n,g,i,k,1-c))continue;
+   n.L[i]|=1<<k;n.L[j]|=1<<((k+4)&7);links.push(j);}
+  const e={p,code,l:links.map(j=>g.cells[j].name)},last={cells:[i],links:links.map(j=>[i,j])};
+  const grp=chain(n,i);
+  if(grp.some(k=>edge(g,c,k,0))&&grp.some(k=>edge(g,c,k,1)))return{st:n,e,last,over:{w:p,why:'w_connect'}};
+  if(!canWin(n,RED)&&!canWin(n,BLACK))return{st:n,e,last,over:{w:-1,why:'w_blocked'}};
+  return{st:n,e,last,over:null};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,chain,canWin};
+})();
+function txReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>TX.init(TX.rules(r)),play:(st,code)=>{const c=TX.legal(st,code);return c===null?null:TX.play(st,c);}});
+}
+const REGLES={id:'twixt',v:1,rules:TX.rules,replay:txReplay,legal:(st,code)=>TX.legal(st,code),drawOffer:true};
+/*REGLES-FIN*/
+// the engine's source, for the computer's worker (it cannot load the page): the section above, as it is
+const TX_SRC=(()=>{const s=document.currentScript.textContent;return s.slice(s.indexOf('const TX=('),s.indexOf('function txReplay'));})();
+
+// ===== TwixT: the page's side of common/core.js =====
+const RULES_SRC='<p class="hint" style="margin-top:.6em">TwixT — Alex Randolph (1962). {src} : <a href="https://en.wikipedia.org/wiki/TwixT">Wikipedia</a>, <a href="https://www.littlegolem.net/jsp/info/player_list.jsp?gtvar=twixt_DEFAULT">Little Golem</a>.</p>';
+const TX_I18N={fr:{
+ title:"TwixT",lede:"Reliez vos deux bords par une chaîne de fiches liées en saut de cavalier.",by:"Un jeu d'Alex Randolph.",
+ sizeOpt:"Plateau",size_fmt:"{n} × {n}",swapOpt:"Règle d'échange",needConfirm:"Confirmer chaque coup",
+ sRed:"Rouge",sBlack:"Noir",cRed:"rouge",cBlack:"noir",
+ swap:"Échanger",swapT:"Échanger : vous prenez la fiche posée et devenez Rouge ; votre adversaire joue Noir.",
+ st_play:"Posez une fiche ({c}).",st_swapQ:" Ou échangez.",
+ st_none:"Plus aucun trou où poser : vous passez.",st_noneN:"{name} n'a plus aucun trou où poser et passe.",
+ st_turnC:"Au tour de {name} ({c}).",
+ pend0:"Fiche en {p}, sans lien.",pend1:"Fiche en {p}, un lien.",pendN:"Fiche en {p}, {n} liens.",confirm1:"Confirmer",
+ d_place:"fiche en {p}",d_swap:"échange",d_pass:"passe",
+ l_swap:"échange",l_pass:"passe",l_link:"lien",l_links:"liens",
+ w_connect:"deux bords reliés",w_blocked:"plus personne ne peut relier ses bords",
+ ai_swapped:"Ordinateur : échange.",
+ lvd_g:"un coup d'avance, au plus court chemin, avec une part de hasard",lvd_g0:"un coup d'avance, au plus court chemin",lvd_beam:"{n} coups d'avance, sur les meilleurs candidats",
+ boardLbl:"Plateau de TwixT",
+ rules:`<summary>Règles en bref</summary><ul>
+ <li><b>Plateau</b> : une grille de 24 × 24 trous (ou 30 × 30), sans les quatre trous d'angle. Rouge possède les rangées du haut et du bas, Noir les colonnes de gauche et de droite.</li>
+ <li><b>Coup</b> : chacun à son tour pose une fiche dans un trou vide, jamais dans les rangées de bord de l'adversaire. Rouge commence.</li>
+ <li><b>Liens</b> : la nouvelle fiche se lie d'elle-même à chacune de vos fiches placées à un saut de cavalier, sauf si le lien croiserait un lien adverse. Vos propres liens peuvent se croiser, sans se rejoindre. Un lien ne s'enlève jamais.</li>
+ <li><b>Fin</b> : gagne le premier qui relie ses deux bords par une chaîne de fiches liées. Quand plus personne ne peut y arriver, la partie est nulle ; une nulle peut aussi se proposer. Sans trou où poser, on passe.</li>
+ <li><b>Échange</b> (option, activée par défaut) : au lieu de jouer son premier coup, le second joueur peut prendre la première fiche et devenir Rouge ; l'autre joue alors Noir.</li></ul>`+RULES_SRC.replace('{src}','Règles')
+},en:{
+ title:"TwixT",lede:"Link your two edges with a chain of pegs joined by knight's moves.",by:"A game by Alex Randolph.",
+ sizeOpt:"Board",size_fmt:"{n} × {n}",swapOpt:"Swap rule",needConfirm:"Confirm each move",
+ sRed:"Red",sBlack:"Black",cRed:"red",cBlack:"black",
+ swap:"Swap",swapT:"Swap: you take the peg placed and become Red; your opponent plays Black.",
+ st_play:"Place a peg ({c}).",st_swapQ:" Or swap.",
+ st_none:"No hole left to place in: you pass.",st_noneN:"{name} has no hole left to place in and passes.",
+ st_turnC:"{name} to move ({c}).",
+ pend0:"Peg on {p}, no link.",pend1:"Peg on {p}, one link.",pendN:"Peg on {p}, {n} links.",confirm1:"Confirm",
+ d_place:"peg on {p}",d_swap:"swap",d_pass:"pass",
+ l_swap:"swap",l_pass:"passes",l_link:"link",l_links:"links",
+ w_connect:"both edges linked",w_blocked:"nobody can link their edges any more",
+ ai_swapped:"Computer: swaps.",
+ lvd_g:"one move ahead, by the shortest path, with some randomness",lvd_g0:"one move ahead, by the shortest path",lvd_beam:"{n} moves ahead, on the best candidates",
+ boardLbl:"TwixT board",
+ rules:`<summary>Rules in brief</summary><ul>
+ <li><b>Board</b>: a grid of 24 × 24 holes (or 30 × 30), without the four corner holes. Red owns the top and bottom rows, Black the left and right columns.</li>
+ <li><b>Move</b>: in turn, each player places a peg in an empty hole, never in the opponent's border rows. Red starts.</li>
+ <li><b>Links</b>: the new peg links itself to each of your pegs a knight's move away, unless the link would cross an opposing link. Your own links may cross each other, without joining. A link is never removed.</li>
+ <li><b>End</b>: the first player to link their two edges with a chain of linked pegs wins. When nobody can do it any more, the game is a draw; a draw may also be offered. With no hole to place in, you pass.</li>
+ <li><b>Swap</b> (option, on by default): instead of making their first move, the second player may take the first peg and become Red; the other player then plays Black.</li></ul>`+RULES_SRC.replace('{src}','Rules')
+},es:{
+ title:"TwixT",lede:"Une tus dos bordes con una cadena de clavijas enlazadas a salto de caballo.",by:"Un juego de Alex Randolph.",
+ sizeOpt:"Tablero",size_fmt:"{n} × {n}",swapOpt:"Regla de intercambio",needConfirm:"Confirmar cada jugada",
+ sRed:"Rojo",sBlack:"Negro",cRed:"rojo",cBlack:"negro",
+ swap:"Intercambiar",swapT:"Intercambiar: tomas la clavija colocada y pasas a ser Rojo; tu adversario juega con Negro.",
+ st_play:"Coloca una clavija ({c}).",st_swapQ:" O intercambia.",
+ st_none:"No queda ningún agujero donde colocar: pasas.",st_noneN:"A {name} no le queda ningún agujero donde colocar y pasa.",
+ st_turnC:"Turno de {name} ({c}).",
+ pend0:"Clavija en {p}, sin enlace.",pend1:"Clavija en {p}, un enlace.",pendN:"Clavija en {p}, {n} enlaces.",confirm1:"Confirmar",
+ d_place:"clavija en {p}",d_swap:"intercambio",d_pass:"pasa",
+ l_swap:"intercambio",l_pass:"pasa",l_link:"enlace",l_links:"enlaces",
+ w_connect:"dos bordes unidos",w_blocked:"ya nadie puede unir sus bordes",
+ ai_swapped:"Ordenador: intercambio.",
+ lvd_g:"una jugada de antelación, por el camino más corto, con algo de azar",lvd_g0:"una jugada de antelación, por el camino más corto",lvd_beam:"{n} jugadas de antelación, sobre las mejores candidatas",
+ boardLbl:"Tablero de TwixT",
+ rules:`<summary>Reglas en breve</summary><ul>
+ <li><b>Tablero</b>: una cuadrícula de 24 × 24 agujeros (o 30 × 30), sin los cuatro agujeros de las esquinas. Rojo posee las filas de arriba y de abajo, Negro las columnas de izquierda y derecha.</li>
+ <li><b>Jugada</b>: por turnos, cada jugador coloca una clavija en un agujero vacío, nunca en las filas de borde del adversario. Empieza Rojo.</li>
+ <li><b>Enlaces</b>: la nueva clavija se enlaza sola con cada una de tus clavijas a un salto de caballo, salvo si el enlace cruzaría un enlace contrario. Tus propios enlaces pueden cruzarse, sin unirse. Un enlace no se quita nunca.</li>
+ <li><b>Final</b>: gana el primero que une sus dos bordes con una cadena de clavijas enlazadas. Cuando ya nadie puede lograrlo, la partida es tablas; también se pueden proponer tablas. Sin agujero donde colocar, se pasa.</li>
+ <li><b>Intercambio</b> (opción, activada por defecto): en lugar de hacer su primera jugada, el segundo jugador puede quedarse con la primera clavija y pasar a ser Rojo; el otro juega entonces con Negro.</li></ul>`+RULES_SRC.replace('{src}','Reglas')
+}};
+const RED=0,BLACK=1;
+const CNL=c=>t(c===RED?'cRed':'cBlack'),CN=c=>t(c===RED?'sRed':'sBlack'),CK=c=>c===RED?'r':'b';
+const nameOf=(st,i)=>TX.geo(st.size).cells[i].name;
+const nowSt=()=>view?replay(view,view.moves,view.result).st:null;
+const linksTxt=n=>n?' ('+n+' '+t(n>1?'l_links':'l_link')+')':'';
+function describe(mv,st){const c=String(mv);if(c==='swap')return t('d_swap');if(c==='pass')return t('d_pass');return t('d_place',{p:c});}
+// the move list: a small peg of the colour placed (the board keeps every peg: its colour is read there), the hole, the links
+function logNode(e){const s=document.createElement('span');s.className='txm';const st=nowSt();
+  let c=e.code==='swap'?RED:st?st.col[e.p]:e.p;
+  if(st&&e.code!=='swap'&&e.code!=='pass'){const i=TX.geo(st.size).byName[e.code];if(i!==undefined&&st.b[i]>=0)c=st.b[i];}
+  s.innerHTML=`<span class="mini ${CK(c)}"></span>`+(e.code==='swap'?`<span class="tag">${t('l_swap')}</span>`:e.code==='pass'?`<span class="tag">${t('l_pass')}</span>`:
+    e.code+(e.l&&e.l.length?` <span class="tag">${e.l.length} ${t(e.l.length>1?'l_links':'l_link')}</span>`:''));
+  return s;}
+function logText(e){return e.code==='swap'?t('l_swap'):e.code==='pass'?t('l_pass'):e.code+linksTxt(e.l?e.l.length:0);}
+
+// ---------- the move being prepared ----------
+// ui.cell: the peg placed provisionally, ui.pending: its code (core's Confirm), ui.hover: the hole under the mouse
+const newUi=()=>({cell:-1,pending:null,hover:-1});
+const prepared=()=>ui.cell>=0||!!ui.pending;
+function clearPrep(){ui.cell=-1;ui.pending=null;}
+function cancelPrep(){clearPrep();ui.hover=-1;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function txBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.cell>=0&&!TX.legal(ms,nameOf(ms,ui.cell)))clearPrep();
+  shown={d,ms,mine:mine&&live,over:r.over};drawBoard();return {};}
+const onlyPass=st=>{const lm=TX.legalMoves(st);return lm.length===1&&lm[0].code==='pass';};
+function txTurnStatus({r,prep,idle,RST}){const st=r.st,S=solo(),c=CNL(st.col[st.turn]);
+  if(onlyPass(st)){status(S?t('st_noneN',{name:seatName(st.turn)}):t('st_none'),'turn',[{label:t('pass'),primary:true,on:()=>{clearPrep();send('pass');}},...idle]);return;}
+  const sw=st.swap&&st.ply===1;
+  status((S?soloWho(st.turn,t('st_play',{c})):t('st_play',{c}))+(sw&&!prep?t('st_swapQ'):''),'turn',prep?[RST]:[sw?{id:'bSwap',label:t('swap'),on:()=>{dropHint();clearPrep();send('swap');}}:null,...idle]);
+  if(sw&&$('bSwap'))$('bSwap').title=t('swapT');}
+function txWaitStatus({r}){const st=r.st;status(tN('st_turnC',{name:seatName(st.turn),c:CNL(st.col[st.turn])}));return true;}
+function pendText(mv,st){const c=String(mv);if(c==='swap'||c==='pass')return [describe(c,st),t('confirm1')];
+  const x=TX.legal(st,c)?TX.play(st,c):null,n=x?x.last.links.length:0;
+  return [t(n===0?'pend0':n===1?'pend1':'pendN',{p:c,n}),t('confirm1')];}
+function playerCard(el,p,d){const col=d.st.col[p],dot=el.querySelector&&el.querySelector('.dot');
+  if(dot){dot.className='dot txd '+CK(col);dot.title=CN(col);}}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown)return out;const g=TX.geo(shown.d.st.size);
+  for(const c of anaAlts()){const i=g.byName[c];if(i!==undefined)out.set(i,c);}return out;}
+// A click on a hole: the peg is placed provisionally, with the links it would make (Confirm), or at once with « Confirm each
+// move » off and a mouse; a click on the provisional peg removes it (confirmation off: plays it).
+function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!prepared()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r),code=TX.legal(st,nameOf(st,i));
+  if(ui.cell===i){clearPrep();if(!confirmOn()&&code){send(code);return;}renderGame();return;}
+  if(!code){renderGame();return;}
+  if(!confirmOn()&&!touch){clearPrep();send(code);return;}
+  ui.cell=i;ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('twixt-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('twixt-confirm',e.target.checked);
+  if(!e.target.checked&&ui.pending&&ui.cell>=0&&view){const st=myState();if(st){const mv=ui.pending;clearPrep();send(mv);}}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)onCell(+g.dataset.i,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>hoverAt(-1));}
+
+// ---------- drawing ----------
+// 20 units a hole; Red's border lines between the first two and the last two rows, Black's between the first two and the
+// last two columns; links under the pegs, each drawn twice (its colour's edge, then its colour) so it stays visible in both themes
+const NS='http://www.w3.org/2000/svg',CELL=20,PR=CELL*.3,LW=CELL*.15;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+let G={n:24,pad:CELL};
+const PX=i=>G.pad+(i%G.n)*CELL,PY=i=>G.pad+Math.floor(i/G.n)*CELL;
+const FILL=['var(--xr)','var(--xb)'],EDGE=['var(--xre)','var(--xbe)'];
+function peg(g,i,c,op){const e=el('circle',{cx:PX(i),cy:PY(i),r:PR,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.3},g);if(op!==undefined)e.setAttribute('opacity',op);return e;}
+function link(g,i,j,c,dash,op){const a={x1:PX(i),y1:PY(i),x2:PX(j),y2:PY(j),'stroke-linecap':'round'},o=op===undefined?{}:{opacity:op};
+  el('line',{...a,stroke:EDGE[c],'stroke-width':LW+1.6,...o,...(dash?{'stroke-dasharray':'3 4'}:{})},g);
+  el('line',{...a,stroke:FILL[c],'stroke-width':LW,...o,...(dash?{'stroke-dasharray':'3 4'}:{})},g);}
+const ring=(g,i,dash)=>el('circle',{cx:PX(i),cy:PY(i),r:PR+CELL*.17,fill:'none',stroke:'var(--mk)','stroke-width':2,...(dash?{'stroke-dasharray':'4 3'}:{})},g);
+// every link of st, once: [i, j, colour]
+function linksOf(st){const g=TX.geo(st.size),out=[];for(let i=0;i<st.b.length;i++)if(st.L[i])for(let k=0;k<4;k++)if((st.L[i]>>k)&1)out.push([i,g.kn[i][k],st.b[i]]);return out;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown,st=sh&&view?sh.d.st:TX.init(TX.rules(view||{size:homeSize()})),n=st.size,g=TX.geo(n),N=n*n;
+  G={n,pad:coordsOn?CELL*1.45:CELL*.9};const W=2*G.pad+(n-1)*CELL;
+  svg.setAttribute('viewBox',`0 0 ${W} ${W}`);document.documentElement.style.setProperty('--board-ar','1/1');
+  el('rect',{x:0,y:0,width:W,height:W,fill:'var(--xboard)'},svg);
+  // the border lines: Red's (top, bottom), Black's (left, right)
+  const a=G.pad+CELL*.5,b=G.pad+(n-1.5)*CELL,bw=CELL*.12;
+  for(const y of [a,b])el('line',{x1:a,y1:y,x2:b,y2:y,stroke:'var(--xr)','stroke-width':bw,'stroke-linecap':'round'},svg);
+  for(const x of [a,b])el('line',{x1:x,y1:a,x2:x,y2:b,stroke:'var(--xbl)','stroke-width':bw,'stroke-linecap':'round'},svg);
+  // the holes
+  let d='';const hr=CELL*.09;for(let i=0;i<N;i++)if(!g.corner[i])d+=`M${PX(i)-hr} ${PY(i)}a${hr} ${hr} 0 1 0 ${2*hr} 0a${hr} ${hr} 0 1 0 ${-2*hr} 0`;
+  el('path',{d,fill:'var(--xhole)'},svg);
+  if(coordsOn){const lab=(x,y,s)=>{const e=el('text',{class:'coord',x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':CELL*.42},svg);e.textContent=s;};
+    for(let k=0;k<n;k++){lab(G.pad+k*CELL,W-CELL*.45,g.cells[k].name.replace(/\d+$/,''));lab(CELL*.5,G.pad+k*CELL,String(k+1));}}
+  const pc=el('g',{'pointer-events':'none'},svg),mine=!!(sh&&sh.mine),ms=sh&&sh.ms;
+  for(const [i,j,c] of linksOf(st))link(pc,i,j,c);
+  // the winning chain: an accent line along its links
+  if(sh&&sh.over&&sh.over.why==='w_connect'&&sh.d.over&&sh.d.last&&sh.d.last.cells.length){const ch=new Set(TX.chain(st,sh.d.last.cells[0]));
+    for(const [i,j] of linksOf(st))if(ch.has(i)&&ch.has(j))el('line',{x1:PX(i),y1:PY(i),x2:PX(j),y2:PY(j),stroke:'var(--mk)','stroke-width':CELL*.06,'stroke-linecap':'round'},pc);}
+  for(let i=0;i<N;i++)if(st.b[i]>=0)peg(pc,i,st.b[i]);
+  // the provisional peg (or the suggestion): its links dashed, a dashed ring
+  let P=-1;if(mine){if(hintOn()&&hintMv&&TX.legal(ms,String(hintMv))&&String(hintMv)!=='swap'&&String(hintMv)!=='pass')P=g.byName[String(hintMv)];else if(!hintOn())P=ui.cell;}
+  if(P>=0){const c=ms.col[ms.turn],x=TX.play(ms,nameOf(ms,P));for(const [i,j] of x.last.links)link(pc,i,j,c,true);peg(pc,P,c);ring(pc,P,true);}
+  // the last move: a solid ring round its peg (the first peg after a swap), until a move is being prepared
+  const last=sh?sh.d.last:null;if(view&&last&&P<0)for(const i of last.cells)if(i>=0)ring(pc,i,false);
+  // analysis: the other variations of the move shown, a hollow mark
+  if(sh)for(const [i] of altCells())if(st.b[i]<0)el('circle',{cx:PX(i),cy:PY(i),r:PR*.75,fill:'none',stroke:'var(--mk)','stroke-width':2},pc);
+  el('g',{id:'hov','pointer-events':'none'},svg);
+  const hit=el('g',{fill:'transparent'},svg),c=mine?ms.col[ms.turn]:-1,okc=mine?g.ok[c]:null,alt=sh?altCells():new Map();
+  for(let i=0;i<N;i++){if(g.corner[i])continue;const e=el('rect',{x:PX(i)-CELL/2,y:PY(i)-CELL/2,width:CELL,height:CELL,'data-i':i},hit);
+    if(mine&&((okc[i]&&ms.b[i]<0)||ui.cell===i)||alt.has(i))e.setAttribute('class','pt');}
+  drawHover();}
+// under the mouse: the peg a click would place, in transparency, with its links, only where it is legal
+function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,i=ui.hover;
+  if(!sh||!sh.mine||i<0||hintOn()||busy==='hint'||sending||ui.cell>=0)return;const ms=sh.ms,code=TX.legal(ms,nameOf(ms,i));
+  if(!code||(altCells().has(i)))return;const c=ms.col[ms.turn],x=TX.play(ms,code);
+  for(const [a,b] of x.last.links)link(g,a,b,c,true,.5);peg(g,i,c,.5);}
+const homeSize=()=>TX.rules({size:LS.get('twixt-size',24)}).size;
+
+// ---------- computer opponent ----------
+// Evaluation: the opponent's distance minus mine, a distance being the number of holes still to fill to link one's edges
+// (knight's moves through one's own pegs and the holes one may use, a hole of one's own border rows counting half, a jump that would cross an opposing link barred, two
+// own pegs left unlinked barred for good), plus half the log-ratio of the numbers of such shortest paths (as Slither).
+// Candidates: the holes near the pegs already placed (two holes from any peg, three from one's own). The swap: taken when
+// the first peg is near the centre; the first peg: the centre without the swap, near an opposing border with it.
+/*AI*/
+function TwixtAI(TX){
+'use strict';
+const INF=1e4,KD=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+function crosses(a,b,c,d){const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+  return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;}
+const CROSS=KD.map(([ax,ay])=>{const l=[];for(let dx=-3;dx<=3;dx++)for(let dy=-3;dy<=3;dy++)for(let k2=0;k2<4;k2++){const[bx,by]=KD[k2];
+  if(crosses([0,0],[ax,ay],[dx,dy],[dx+bx,dy+by]))l.push([dx,dy,k2]);}return l;});
+function blocked(b,L,n,i,k,opp){const x0=i%n,y0=(i-x0)/n;
+  for(const[dx,dy,k2]of CROSS[k]){const x=x0+dx,y=y0+dy;if(x<0||y<0||x>=n||y>=n)continue;const m=y*n+x;if(b[m]===opp&&(L[m]>>k2)&1)return true;}return false;}
+// [distance, number of shortest paths] for colour c (0 Red: rows, 1 Black: columns), in holes: a hole of one's own border
+// rows counts half (the opponent can never fill it), a peg of one's own nothing. Dijkstra on costs 0, 1, 2 (buckets)
+function distC(st,c){const g=TX.geo(st.size),n=g.n,N=n*n,b=st.b,L=st.L,opp=1-c,ok=g.ok[c];
+  const D=new Int32Array(N).fill(INF),C=new Float64Array(N),done=new Uint8Array(N),B=[];
+  const pass=i=>b[i]===c||(b[i]<0&&ok[i]===1),pos=i=>c===0?(i-i%n)/n:i%n,cost=i=>b[i]===c?0:pos(i)===0||pos(i)===n-1?1:2;
+  const put=(i,v)=>{(B[v]||(B[v]=[])).push(i);};
+  for(let i=0;i<N;i++)if(!g.corner[i]&&pos(i)===0&&pass(i)){D[i]=cost(i);C[i]=1;put(i,D[i]);}
+  let best=INF,cnt=0;
+  for(let v=0;v<B.length&&v<=best;v++){const q=B[v];if(!q)continue;
+    for(let h=0;h<q.length;h++){const i=q[h];if(done[i]||D[i]!==v)continue;done[i]=1;
+      if(pos(i)===n-1){if(v<best){best=v;cnt=C[i];}else if(v===best)cnt+=C[i];continue;}
+      const kn=g.kn[i];
+      for(let k=0;k<8;k++){const j=kn[k];if(j<0||done[j]||!pass(j))continue;
+        if(!((L[i]>>k)&1)){if(b[i]===c&&b[j]===c)continue;if(blocked(b,L,n,i,k,opp))continue;}
+        const w=v+cost(j);if(w<D[j]){D[j]=w;C[j]=C[i];put(j,w);}else if(w===D[j])C[j]+=C[i];}}}
+  return [best>=INF?INF:best/2,cnt];}
+// S: {st (the engine's position), win (colour that has linked its edges, -1 none), draw}
+const side=S=>S.st.col[S.st.turn];
+function evalS(S,p){const A=distC(S.st,p),B=distC(S.st,1-p);if(A[0]>=INF&&B[0]>=INF)return 0;
+  return (Math.min(B[0],60)-Math.min(A[0],60))+.5*(Math.log(A[1]+1)-Math.log(B[1]+1));}
+const done=S=>S.win>=0||S.draw;
+const result=(S,p)=>S.draw?0:S.win===p?1000:-1000;
+function play(S,m){const x=TX.play(S.st,m<0?'pass':TX.geo(S.st.size).cells[m].name),c=side(S);
+  return {st:x.st,win:x.over&&x.over.w>=0?c:-1,draw:!!(x.over&&x.over.w<0)};}
+// the candidates: holes near the pegs (m: the hole, -1 to pass), best first
+function cands(st){const g=TX.geo(st.size),n=g.n,N=n*n,c=st.col[st.turn],ok=g.ok[c],near=new Uint8Array(N);let any=false;
+  for(let i=0;i<N;i++){if(st.b[i]<0)continue;any=true;const r=st.b[i]===c?3:2,x0=i%n,y0=(i-x0)/n;
+    for(let y=Math.max(0,y0-r);y<=Math.min(n-1,y0+r);y++)for(let x=Math.max(0,x0-r);x<=Math.min(n-1,x0+r);x++)near[y*n+x]=1;}
+  const out=[];for(let i=0;i<N;i++)if(ok[i]&&st.b[i]<0&&(near[i]||!any))out.push(i);
+  if(!out.length)for(let i=0;i<N;i++)if(ok[i]&&st.b[i]<0)out.push(i);
+  return out;}
+function gen(S){const st=S.st,c=side(S),out=[];
+  for(const i of cands(st)){const T=play(S,i);out.push({m:i,s:T.win===c?2000:T.draw?0:evalS(T,c),T});}
+  if(!out.length)out.push({m:-1,s:evalS(S,c)});
+  out.sort((a,b)=>b.s-a.s);return out;}
+let TELL=null;   // the cells of the board searched, while the search is the move's own (core's « Play now »)
+const KS=AISearch({moves:S=>gen(S),play:(S,m)=>play(S,m),turn:side,done,result,eval:evalS,playout:()=>{},scratch:S=>S,
+  best:r=>{if(TELL)aiBest({move:r.m<0?'pass':TELL[r.m].name,score:r.s,depth:r.depth});}});
+function search(P,opt){
+  const st={size:P.size,swap:P.swap,b:Int8Array.from(P.b),L:Uint8Array.from(P.L),col:P.col.slice(),turn:P.turn,ply:P.ply};
+  const g=TX.geo(st.size),n=g.n,lm=TX.legalMoves(st),m=(n-1)/2;
+  if(lm.length===1)return {move:lm[0].code,score:0,depth:0,forced:true};
+  if(opt.random)return {move:lm[(Math.random()*lm.length)|0].code,score:0,depth:0};
+  const dc=i=>{const x=i%n,y=(i-x)/n;return Math.max(Math.abs(x-m),Math.abs(y-m));};
+  // the swap: taken when the first peg is near the centre
+  if(st.swap&&st.ply===1){const p=st.b.findIndex(x=>x>=0);if(p>=0&&dc(p)<=n/4)return {move:'swap',score:0,depth:0,kind:'swap'};}
+  // the first peg: near the centre without the swap; with it, close to an opposing border (worth too little to be taken)
+  if(!st.b.some(x=>x>=0)){const c=st.col[st.turn],pts=[];
+    for(let i=0;i<n*n;i++){if(!g.ok[c][i])continue;const x=i%n,y=(i-x)/n,sd=c===0?x:y,along=c===0?y:x;
+      if(st.swap?(sd>=1&&sd<=2||sd>=n-3&&sd<=n-2)&&Math.abs(along-m)<=n/6:dc(i)<=1)pts.push(i);}
+    return {move:g.cells[pts[(Math.random()*pts.length)|0]].name,score:0,depth:0};}
+  KS.start(opt.nodes);const S={st,win:-1,draw:false},C=gen(S);
+  if(C[0].m<0)return {move:'pass',score:C[0].s,depth:0,forced:true};
+  for(const x of C)if(x.s>=2000)return {move:g.cells[x.m].name,score:1000,depth:1};
+  TELL=typeof aiBest==='function'?g.cells:null;const r=C.length===1?{m:C[0].m,s:C[0].s,depth:0}:KS[opt.algo](S,C,opt);TELL=null;
+  return {move:r.m<0?'pass':g.cells[r.m].name,score:r.s,depth:r.depth,nodes:KS.nodes()};}
+return {search,distC,evalS};
+}
+/*AIEND*/
+// Levels (provisional, not measured): a legal hole at random; one move ahead with some randomness among the best; one move
+// ahead, the best; two moves ahead on the best candidates (beam, common/ai.js). Hints: the strongest.
+const LEVELS={l0:{random:true},l1:{algo:'greedy',pick:8,temp:1},l2:{algo:'greedy',pick:3,temp:.15},l3:{algo:'beam',depth:2,widths:[10,8]}};
+const HINT={...LEVELS.l3};
+const ENGINE={v:1,fr:"plus court chemin et recherche en faisceau",en:"shortest path and beam search",es:"camino más corto y búsqueda en haz"};
+const levelDesc=o=>o.algo==='greedy'?[o.temp>=.5?'lvd_g':'lvd_g0']:['lvd_beam',o.depth];
+const aiPos=st=>({size:st.size,swap:st.swap,b:Array.from(st.b),L:Array.from(st.L),col:st.col.slice(),turn:st.turn,ply:st.ply});
+let pageAI=null;
+const aiSrc=()=>AISearch.toString()+'\n'+TX_SRC+'\n'+TwixtAI.toString()+'\nconst XA=TwixtAI(TX);function aiSearch(pos,opt){return XA.search(pos,opt);}';
+// the computer's opinion: its score is the difference of distances, in holes
+function evalInfo(r){if(r.move==='swap')return {k:'ai_swapped'};const s=r.score;if(r.forced)return {k:'ai_forced'};
+  if(s>900)return {k:'ai_win'};if(s<-900)return {k:'ai_lost'};
+  return {k:Math.abs(s)<1?'ai_eq':s>0?(s>3?'ai_much':'ai_better'):(s<-3?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'twixt',seatCol:s=>(s===0)!==(!!view&&view.moves[1]==='swap')?'sRed':'sBlack',   // seat 0 Red, Black once the swap is taken
+  size:'square',codeTag:'TWIXT1',i18n:TX_I18N,drawOffer:true,
+  rules:REGLES.rules,
+  form:p=>{const r=TX.rules({size:$(p+'Size').value,swap:$(p+'Swap').checked});LS.set('twixt-size',r.size);LS.set('twixt-swap',r.swap);return r;},
+  replay:REGLES.replay,
+  legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
+  board:txBoard,turnStatus:txTurnStatus,waitStatus:txWaitStatus,pendText,
+  playerCard,logNode,logText,
+  applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeSize();s.innerHTML=[24,30].map(n=>`<option value="${n}">${t('size_fmt',{n})}</option>`).join('');s.value=v;}},
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||TwixtAI(TX)).search(aiPos(st),opt),
+  evalInfo};
+for(const p of ['c','a','f','t']){if($(p+'Swap'))$(p+'Swap').checked=LS.get('twixt-swap',true)!==false;if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('twixt-size',+e.target.value);if(!view)GAME.home();});}
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>

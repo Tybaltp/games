@@ -301,6 +301,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   splits:{k:'splits',fr:"Scindez vos piles pour occuper le plus de cases.",en:"Split your stacks to occupy the most cells.",es:"Divide tus pilas para ocupar el mayor número de casillas."},
   tintas:{k:'tintas',fr:"Un pion commun, sept couleurs : collectez-les.",en:"One shared pawn, seven colours: race to collect a set.",es:"Un peón común, siete colores: colecciónalos."},
   tumbleweed:{k:'tumbleweed',fr:"Empilez pour contrôler le plateau.",en:"Stack up to control the board.",es:"Apila para controlar el tablero."},
+  twixt:{k:'twixt',fr:"Reliez vos deux bords par une chaîne de fiches liées en saut de cavalier.",en:"Link your two edges with a chain of pegs joined by knight's moves.",es:"Une tus dos bordes con una cadena de clavijas enlazadas a salto de caballo."},
   volo:{k:'volo',fr:"Réunissez tous vos oiseaux en une seule nuée.",en:"Gather all your birds into a single flock.",es:"Reúne todos tus pájaros en una sola bandada."},
   zertz:{k:'zertz',fr:"Des billes sur un plateau d'anneaux qui rétrécit : collectez-les.",en:"Marbles on a shrinking board of rings: race to collect a set.",es:"Bolas en un tablero de anillos que se encoge: colecciónalas."},
   mochalunt:{k:'mocha',fr:"Un match en plusieurs jeux, entre deux joueurs.",en:"A match over several games, between two players.",es:"Un match en varios juegos, entre dos jugadores."}};
