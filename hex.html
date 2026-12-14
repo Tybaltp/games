@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hex</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=8">
+<style>
+/* Hex: palette (light, dark), board and stones; the shared layout is in common/games.css. Red (s0: top and bottom) and
+   Blue (s1: left and right) are the stones' colours, not the seats': the swap exchanges them */
+:root{
+  --bg:#eeeae2;--panel:#f8f5ef;--ink:#24211c;--muted:#71695d;--line:#d8d0c2;
+  --accent:#2f7d5b;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#e4ddd0;--board-edge:#d6cdbd;--hex:#fbf8f2;--hex-edge:#cfc4b0;--lab:#7d7262;
+  --s0:#c63c2e;--s0e:#7a1e14;--s1:#2f5ea8;--s1e:#152f5c;--mk:#24211c;--mk-on:#ffffff;
+  --board-ar:1/1;color-scheme:light;   /* set by the page from the board's viewBox */
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1a18;--panel:#24221f;--ink:#ebe6dc;--muted:#a2998b;--line:#3a3630;
+  --accent:#6cc39b;--accent-ink:#0d241a;--danger:#ef8579;
+  --board:#2a2723;--board-edge:#221f1c;--hex:#3a362f;--hex-edge:#565045;--lab:#a2998b;
+  --s0:#e0604f;--s0e:#ffc1b8;--s1:#6f9be3;--s1e:#cfe0ff;--mk:#ebe6dc;--mk-on:#1b1a18;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1b1a18;--panel:#24221f;--ink:#ebe6dc;--muted:#a2998b;--line:#3a3630;
+  --accent:#6cc39b;--accent-ink:#0d241a;--danger:#ef8579;
+  --board:#2a2723;--board-edge:#221f1c;--hex:#3a362f;--hex-edge:#565045;--lab:#a2998b;
+  --s0:#e0604f;--s0e:#ffc1b8;--s1:#6f9be3;--s1e:#cfe0ff;--mk:#ebe6dc;--mk-on:#1b1a18;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* players' cards: the edges the seat links */
+.player .edges{font-size:.72rem;color:var(--muted);white-space:nowrap}
+/* move list: a small stone, then the cell */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .hxm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .hxm .tag{color:var(--muted);font-size:.72rem}
+</style>
+<style>
+/* accueil : ce qui est propre à Hex ; le reste dans common/accueil.css. Le fond : un plateau 11 × 11 en cours de partie
+   (img/accueil/hex.svg, tiré d'une partie de l'ordinateur contre lui-même) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/hex.svg);--accImgD:url(../img/accueil/hex-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1.62038;--accTintL:#2f7d5b;--accTintD:#6cc39b}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="hex.html"><b id="ttl" style="font-weight:inherit">Hex</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="hx-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label class="toggle" for="cSwap"><input type="checkbox" id="cSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label class="toggle" for="aSwap"><input type="checkbox" id="aSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label class="toggle" for="fSwap"><input type="checkbox" id="fSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <label class="toggle" for="tSwap"><input type="checkbox" id="tSwap" checked> <span data-i18n="swapOpt">Swap rule</span></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 500" role="img" aria-label="Hex board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=17"></script>
+<script src="common/salle.js?v=20"></script>
+<script>
+// ===== Hex =====
+// The rules engine was written in chat after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/hex-moteur.js,
+// 14.12.2026); its section below is taken as it is, line for line, but for the sizes offered (9, 11, 13, 14: Thibault,
+// 14.12.2026, 14 in place of 19). The board, the input, the texts and the computer are written around it.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par HX / hx.
+const HX=(()=>{
+ const SIZES=[9,11,13,14];
+ const RED=0,BLUE=1;   // couleurs des pierres dans st.b ; st.col[siège] = couleur de ce siège
+
+ // ---- rules(src) : options normalisées ; rules({}) donne les valeurs par défaut.
+ function rules(src){
+  const n=+(src&&src.size);
+  return{size:SIZES.includes(n)?n:11,swap:!(src&&src.swap===false)};
+ }
+
+ // ---- Géométrie : cases, noms, voisins (six au plus), bords.
+ const geoCache={};
+ function geo(n){
+  if(geoCache[n])return geoCache[n];
+  const cells=[],byName={},nb=[];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+  const D=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+  for(const c of cells){const l=[];for(const[dx,dy]of D){const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<n&&y<n)l.push(y*n+x);}nb.push(l);}
+  return geoCache[n]={n,cells,byName,nb};
+ }
+ // la couleur col touche-t-elle, pour la case i, son premier (0) ou son second (1) bord ?
+ function edge(g,col,i,k){const c=g.cells[i],t=col===RED?c.y:c.x;return k?t===g.n-1:t===0;}
+
+ // ---- init(r)
+ function init(r){
+  return{size:r.size,swap:r.swap,b:new Int8Array(r.size*r.size).fill(-1),col:[RED,BLUE],turn:0,ply:0};
+ }
+
+ // ---- legalMoves(st)
+ function legalMoves(st){
+  const g=geo(st.size),out=[];
+  if(st.swap&&st.ply===1)out.push({code:'swap'});
+  for(let i=0;i<g.cells.length;i++)if(st.b[i]===-1)out.push({code:g.cells[i].name,i});
+  return out;
+ }
+
+ // ---- legal(st, code)
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  code=code.trim().toLowerCase();
+  if(code==='swap')return st.swap&&st.ply===1?'swap':null;
+  const i=geo(st.size).byName[code];
+  return i!==undefined&&st.b[i]===-1?code:null;
+ }
+
+ // ---- chain(st, i) : le groupe de la pierre en i (cases voisines de même couleur) ; null si la case est vide.
+ function chain(st,i){
+  const g=geo(st.size),c=st.b[i];if(c<0)return null;
+  const seen=new Uint8Array(st.b.length),stack=[i],out=[];seen[i]=1;
+  while(stack.length){const k=stack.pop();out.push(k);for(const j of g.nb[k])if(!seen[j]&&st.b[j]===c){seen[j]=1;stack.push(j);}}
+  return out;
+ }
+
+ // ---- play(st, code)
+ function play(st,code){
+  const p=st.turn,n={size:st.size,swap:st.swap,b:st.b.slice(),col:st.col.slice(),turn:1-p,ply:st.ply+1};
+  if(code==='swap'){
+   n.col=[st.col[1],st.col[0]];n.turn=0;          // le siège 0, désormais Bleu, joue
+   const first=st.b.findIndex(x=>x!==-1);
+   return{st:n,e:{p,code},last:{cells:[first]},over:null};
+  }
+  const g=geo(st.size),i=g.byName[code],c=st.col[p];
+  n.b[i]=c;
+  const grp=chain(n,i);
+  const won=grp.some(k=>edge(g,c,k,0))&&grp.some(k=>edge(g,c,k,1));
+  return{st:n,e:{p,code},last:{cells:[i]},over:won?{w:p,why:'w_connect'}:null};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,chain};
+})();
+function hxReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>HX.init(HX.rules(r)),play:(st,code)=>{const c=HX.legal(st,code);return c===null?null:HX.play(st,c);}});
+}
+const REGLES={id:'hex',v:1,rules:HX.rules,replay:hxReplay,legal:(st,code)=>HX.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (hex-moteur.js), kept as they are: the rules in brief, the end, the moves in words
+const HX_TEXTES={
+ fr:{nom:'Hex',phrase:'Reliez vos deux bords par une chaîne de pierres.',
+  regles:['Rouge possède les bords du haut et du bas, Bleu ceux de gauche et de droite ; les cases d’angle sont aux deux.',
+   'Chacun à son tour pose une pierre de sa couleur sur une case vide. Rouge commence ; on ne passe jamais.',
+   'Gagne le premier qui relie ses deux bords par une chaîne de pierres voisines. Il n’y a jamais d’égalité.',
+   'Règle d’échange : au lieu de jouer son premier coup, le second joueur peut prendre la première pierre et devenir Rouge ; l’autre joue alors Bleu.'],
+  fins:{w_connect:'deux bords reliés'},
+  coup:e=>e.code==='swap'?'échange':e.code},
+ en:{nom:'Hex',phrase:'Link your two edges with a chain of stones.',
+  regles:['Red owns the top and bottom edges, Blue the left and right edges; corner cells belong to both.',
+   'In turn, each player places a stone of their colour on an empty cell. Red starts; nobody ever passes.',
+   'The first player to link their two edges with a chain of adjacent stones wins. A draw is impossible.',
+   'Swap rule: instead of making their first move, the second player may take the first stone and become Red; the other player then plays Blue.'],
+  fins:{w_connect:'both edges linked'},
+  coup:e=>e.code==='swap'?'swap':e.code},
+ es:{nom:'Hex',phrase:'Une tus dos bordes con una cadena de piedras.',
+  regles:['Rojo posee los bordes de arriba y de abajo, Azul los de izquierda y derecha; las casillas de las esquinas son de ambos.',
+   'Por turnos, cada jugador coloca una piedra de su color en una casilla vacía. Empieza Rojo; nunca se pasa.',
+   'Gana el primero que une sus dos bordes con una cadena de piedras vecinas. No puede haber empate.',
+   'Regla de intercambio: en lugar de hacer su primera jugada, el segundo jugador puede quedarse con la primera piedra y pasar a ser Rojo; el otro juega entonces con Azul.'],
+  fins:{w_connect:'dos bordes unidos'},
+  coup:e=>e.code==='swap'?'intercambio':e.code},
+};
+const ruleLi=(L,lab,note)=>`<ul>${HX_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[HX_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const HX_I18N={fr:{
+ title:HX_TEXTES.fr.nom,lede:HX_TEXTES.fr.phrase,by:"Un jeu de Piet Hein et John Nash.",
+ cRed:"Rouge",cBlue:"Bleu",cRedL:"rouge",cBlueL:"bleue",edgeR:"haut et bas",edgeB:"gauche et droite",
+ sizeOpt:"Plateau",size_fmt:"{n} × {n}",swapOpt:"Règle d’échange",swapOn:"avec échange",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ st_you:"Posez une pierre {c}.",st_swap:" Ou échangez : prenez la pierre rouge, vous devenez Rouge et l’adversaire joue Bleu.",
+ swapBtn:"Échanger",swapT:"Prendre la première pierre : vous devenez Rouge, l’adversaire joue ensuite Bleu.",
+ d_swap:"échange",l_swap:"échange",lvd_mc:"recherche Monte-Carlo, {n} simulations par coup",
+ ai_swap:"Ordinateur : échange.",ai_open:"Ordinateur : premier coup.",
+ boardLbl:"Plateau de "+HX_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Plateau','Coup','Fin','Échange','Notation'],'une case se nomme par sa colonne, une lettre depuis la gauche, et sa rangée, un chiffre depuis le haut (« f6 ») ; l’échange s’écrit « swap ».')}
+ <p class="hint" style="margin-top:.6em">Hex — Piet Hein (1942), John Nash (1948) ; règles redites ici avec nos mots.</p>`
+},en:{
+ title:HX_TEXTES.en.nom,lede:HX_TEXTES.en.phrase,by:"A game by Piet Hein and John Nash.",
+ cRed:"Red",cBlue:"Blue",cRedL:"red",cBlueL:"blue",edgeR:"top and bottom",edgeB:"left and right",
+ sizeOpt:"Board",size_fmt:"{n} × {n}",swapOpt:"Swap rule",swapOn:"with swap",firstIs:"Who starts",needConfirm:"Confirm each move",
+ st_you:"Place a {c} stone.",st_swap:" Or swap: take the red stone; you become Red and your opponent plays Blue.",
+ swapBtn:"Swap",swapT:"Take the first stone: you become Red, and your opponent then plays Blue.",
+ d_swap:"swap",l_swap:"swap",lvd_mc:"Monte Carlo search, {n} simulations a move",
+ ai_swap:"Computer: swaps.",ai_open:"Computer: first move.",
+ boardLbl:"Board of "+HX_TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Board','Move','End','Swap','Notation'],'a cell is named by its column, a letter from the left, and its row, a number from the top (“f6”); the swap is written “swap”.')}
+ <p class="hint" style="margin-top:.6em">Hex — Piet Hein (1942), John Nash (1948); rules retold here in our own words.</p>`
+},es:{
+ title:HX_TEXTES.es.nom,lede:HX_TEXTES.es.phrase,by:"Un juego de Piet Hein y John Nash.",
+ cRed:"Rojo",cBlue:"Azul",cRedL:"roja",cBlueL:"azul",edgeR:"arriba y abajo",edgeB:"izquierda y derecha",
+ sizeOpt:"Tablero",size_fmt:"{n} × {n}",swapOpt:"Regla de intercambio",swapOn:"con intercambio",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ st_you:"Coloca una piedra {c}.",st_swap:" O intercambia: quédate con la piedra roja; pasas a ser Rojo y el adversario juega con Azul.",
+ swapBtn:"Intercambiar",swapT:"Quedarse con la primera piedra: pasas a ser Rojo y el adversario juega después con Azul.",
+ d_swap:"intercambio",l_swap:"intercambio",lvd_mc:"búsqueda Monte Carlo, {n} simulaciones por jugada",
+ ai_swap:"Ordenador: intercambia.",ai_open:"Ordenador: primera jugada.",
+ boardLbl:"Tablero de "+HX_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Tablero','Jugada','Final','Intercambio','Notación'],'una casilla se nombra por su columna, una letra desde la izquierda, y su fila, un número desde arriba («f6»); el intercambio se escribe «swap».')}
+ <p class="hint" style="margin-top:.6em">Hex — Piet Hein (1942), John Nash (1948); reglas contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(HX_I18N[L],HX_TEXTES[L].fins);
+const CN=c=>t(c?'cBlue':'cRed'),CNL=c=>t(c?'cBlueL':'cRedL');
+// the replay, each log entry with the colour of its stone (c: 0 Red, 1 Blue; the swap: the one who swaps becomes Red)
+function hxGameReplay(rules,moves){const r=REGLES.replay(rules,moves);let sw=false;
+  for(const e of r.log){if(e.code==='swap'){sw=true;e.c=0;}else e.c=sw?1-e.p:e.p;}return r;}
+// the move list: a small stone, then the cell
+function logNode(e){const s=document.createElement('span');s.className='hxm';
+  s.innerHTML=`<span class="mini c${e.c}"></span>`+(e.code==='swap'?'<span class="tag">'+t('l_swap')+'</span>':'<span>'+e.code+'</span>');return s;}
+const logText=e=>(HX_TEXTES[lang]||HX_TEXTES.en).coup(e);
+const describe=mv=>String(mv)==='swap'?t('d_swap'):String(mv);
+
+// ---------- game view ----------
+// ui: pending (a cell's code awaiting confirmation), hover (the cell under the mouse, -1)
+const newUi=()=>({pending:null,hover:-1});
+const preparing=()=>!!ui.pending;
+function cancelPrep(){ui.pending=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function hxBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.pending&&ui.pending!=='swap'&&HX.legal(ms,ui.pending)===null)ui.pending=null;
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+const swapOk=st=>!!st&&HX.legal(st,'swap')==='swap';
+function hxTurnStatus({r,prep,idle,RST}){const st=r.st,c=st.col[st.turn],sw=swapOk(st);
+  const txt=t('st_you',{c:CNL(c)})+(sw?t('st_swap'):'');
+  status(solo()?soloWho(st.turn,txt):txt,'turn',prep?[RST]:sw?[{id:'bSwap',label:t('swapBtn'),on:pick},...idle]:idle);
+  const b=$('bSwap');if(b){b.title=t('swapT');b.setAttribute('aria-label',t('swapT'));}}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+function pick(){dropHint();const st=myState();if(!swapOk(st))return;ui.pending=null;send('swap');}
+// Players' cards: the seat's colour instead of the seat dot, and the two edges it links
+function playerCard(el,p,d){const col=d.st.col[p],dot=el.querySelector&&el.querySelector('.dot');
+  if(dot){dot.className='dot c'+col;dot.title=CN(col);}
+  const x=document.createElement('div');x.className='edges';x.textContent=t(col?'edgeB':'edgeR');el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;const g=HX.geo(shown.d.st.size);
+  for(const c of anaAlts()){const i=g.byName[c];if(i!==undefined)out.set(i,c);}return out;}
+// A click on an empty cell: the stone, awaiting confirmation (a second click on it plays it), or played at once with
+// « Confirm each move » off and a mouse
+function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r);if(st.b[i]!==-1){if(ui.pending){ui.pending=null;renderGame();}return;}
+  const code=HX.geo(st.size).cells[i].name;
+  if(ui.pending===code){pendAgain();return;}
+  if(!confirmOn()&&!touch){ui.pending=null;send(code);return;}
+  ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('hex-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('hex-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.pending=null;send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)onCell(+g.dataset.i,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// A rhombus of pointy-top hexagons of radius S: cell (x, y) at S·√3·(x + y/2), 1.5·S·y. Red's edges (top, bottom) and
+// Blue's (left, right) are coloured bands along the board's outer sides; a corner cell carries both.
+const NS='http://www.w3.org/2000/svg',S=20,SQ3=Math.sqrt(3),SR=S*.72;
+const XY=(x,y)=>[S*SQ3*(x+y/2),S*1.5*y];
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const corner=(k,s)=>{const an=Math.PI/180*(60*k-90);return [s*Math.cos(an),s*Math.sin(an)];};
+const HEXPTS=[0,1,2,3,4,5].map(k=>corner(k,S-1).map(v=>v.toFixed(2)).join(',')).join(' ');
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'];
+function stone(g,x,y,c,op){const e=el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:SR,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.5,'pointer-events':'none'},g);if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,x,y,dash,w,col)=>el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.9,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);
+// the outer sides of the board: [x, y, corner a, corner b, owner] (corner k at 60·k − 90 degrees; a side faces the
+// direction between its corners): a side towards a row beyond the board is Red's, towards a column beyond it Blue's
+function outerSides(n){const L=[],D=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(const [dx,dy] of D){const nx=x+dx,ny=y+dy,ox=nx<0||nx>=n,oy=ny<0||ny>=n;if(!ox&&!oy)continue;
+    const th=Math.atan2(1.5*dy,SQ3*(dx+dy/2))*180/Math.PI,k=Math.round((th-30+90)/60),a=((k%6)+6)%6;
+    L.push([x,y,a,(a+1)%6,ox?1:0]);}
+  return L;}
+function geom(n){const pts=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++)pts.push(XY(x,y));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const add=(x,y,m)=>{x0=Math.min(x0,x-m);x1=Math.max(x1,x+m);y0=Math.min(y0,y-m);y1=Math.max(y1,y+m);};
+  for(const [x,y] of pts)add(x,y,S*1.35);
+  if(coordsOn){for(let k=0;k<n;k++){add(...XY(k+.5,-1.1),S*.5);add(...XY(-1.05,k),S*.5);}}
+  return {pts,vb:[x0,y0,x1-x0,y1-y0]};}
+const homeSize=()=>HX.rules({size:LS.get('hex-size',11)}).size;
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:HX.init(HX.rules({size:homeSize(),swap:true})),n=st.size,N=n*n,{pts,vb:V}=geom(n);
+  const vb=V.map(v=>+v.toFixed(2));svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // the edges: a band of the owner's colour along each outer side
+  const eg=el('g',{'pointer-events':'none'},svg);
+  for(const [x,y,a,b,o] of outerSides(n)){const [cx,cy]=pts[y*n+x],[ax,ay]=corner(a,S+2.5),[bx,by]=corner(b,S+2.5);
+    el('line',{x1:(cx+ax).toFixed(2),y1:(cy+ay).toFixed(2),x2:(cx+bx).toFixed(2),y2:(cy+by).toFixed(2),stroke:FILL[o],'stroke-width':6,'stroke-linecap':'round'},eg);}
+  const hexes=el('g',{},svg);
+  for(let i=0;i<N;i++){const [x,y]=pts[i],e=el('g',{'data-i':i,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},hexes);
+    el('polygon',{points:HEXPTS,fill:'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1.2},e);
+    if(mine&&ms.b[i]===-1||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<n;k++){let [x,y]=XY(k+.5,-1.1);el('text',{class:'coord',x:x.toFixed(2),y:y.toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-size':S*.62},svg).textContent=String.fromCharCode(97+k);
+      [x,y]=XY(-1.05,k);el('text',{class:'coord',x:x.toFixed(2),y:y.toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-size':S*.62},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  const g=HX.geo(n),hint=mine&&hintOn()?String(hintMv):null,prov=mine?(hint||ui.pending):null,pi=prov&&prov!=='swap'?g.byName[prov]:undefined;
+  for(let i=0;i<N;i++)if(st.b[i]>=0){const [x,y]=pts[i];stone(pcs,x,y,st.b[i]);}
+  // the end: the winning chain, ringed
+  const over=sh&&sh.over,last=sh&&sh.d.last&&sh.d.last.cells?sh.d.last.cells[0]:-1;
+  if(over&&over.w>=0&&last>=0&&st.b[last]>=0)for(const i of HX.chain(st,last)){const [x,y]=pts[i];ring(pcs,x,y,false,2.2,'var(--accent)');}
+  // the last move (until a move is prepared): a dot on its stone; the swap: a ring round the stone taken
+  else if(sh&&last>=0&&pi===undefined){const [x,y]=pts[last],e=sh.d.log&&sh.d.log[sh.d.log.length-1];
+    if(e&&e.code==='swap')ring(pcs,x,y,false);else el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.2,fill:'var(--mk-on)'},pcs);}
+  // analysis: the other variations of the move shown, a hollow mark
+  for(const [i] of alt){const [x,y]=pts[i];if(st.b[i]<0)el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.3,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);}
+  // the stone awaiting confirmation, or the suggestion: opaque, a dashed ring
+  if(pi!==undefined){const [x,y]=pts[pi];stone(pcs,x,y,ms.col[ms.turn]);ring(pcs,x,y,true);}
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// The stone to place, under the mouse, in transparency
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||hintOn()||busy==='hint'||sending)return;const ms=sh.ms;
+  if(ms.b[i]!==-1||altCells().has(i))return;const n=ms.size,[x,y]=XY(i%n,Math.floor(i/n));stone(gh,x,y,ms.col[ms.turn],.5);}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: UCT with RAVE (all moves as first), random playouts that fill the board and keep the bridges (a stone
+// played into one of the two cells joining two of the opponent's stones: the opponent answers in the other). A full
+// board always has one winner, the first to have linked (a filled cell never cuts a chain): the playout needs no check
+// until the end. A level is its number of simulations, never a time. The opening: the centre without the swap rule; with
+// it, a stone on Blue's edge, rows 3 to n − 2 (about even, so that the swap is no gift); the swap: taken when the first
+// stone is two cells or more from every edge. Self-contained (the worker gets its text): pos = {size, b, c (the colour to
+// move: 0 Red, top–bottom; 1 Blue, left–right), ply, swap}.
+function HexAI(){
+'use strict';
+const GEO={};
+function geo(n){if(GEO[n])return GEO[n];const N=n*n,D=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]],nb=new Int16Array(6*N).fill(-1),deg=new Uint8Array(N);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;for(const[dx,dy]of D){const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<n&&b<n)nb[6*i+deg[i]++]=b*n+a;}}
+  const adj=(a,b)=>{for(let k=0;k<deg[a];k++)if(nb[6*a+k]===b)return true;return false;};
+  // br[i]: the bridges cell i is a carrier of, as triples P, Q, Y (P and Q joined through i and Y)
+  const br=[];
+  for(let i=0;i<N;i++){const L=[];for(let a=0;a<deg[i];a++)for(let b=a+1;b<deg[i];b++){const P=nb[6*i+a],Q=nb[6*i+b];if(adj(P,Q))continue;
+      for(let k=0;k<deg[P];k++){const Y=nb[6*P+k];if(Y!==i&&adj(Y,Q)&&adj(Y,i))L.push(P,Q,Y);}}
+    br.push(Int16Array.from(L));}
+  const name=i=>String.fromCharCode(97+i%n)+(Math.floor(i/n)+1);
+  return GEO[n]={n,N,nb,deg,br,name};}
+// has colour c linked its two edges on board b ?
+const SEEN=new Uint8Array(400),STK=new Int16Array(400);
+function linked(g,b,c){const n=g.n,N=g.N;SEEN.fill(0,0,N);let sp=0;
+  for(let k=0;k<n;k++){const i=c===0?k:k*n;if(b[i]===c){SEEN[i]=1;STK[sp++]=i;}}
+  while(sp){const i=STK[--sp];if(c===0?i>=N-n:i%n===n-1)return true;
+    for(let k=0;k<g.deg[i];k++){const j=g.nb[6*i+k];if(!SEEN[j]&&b[j]===c){SEEN[j]=1;STK[sp++]=j;}}}
+  return false;}
+// a playout: b (a copy) is filled in place from colour c to move, last = the cell just played (-1: none); the winner
+const E=new Int16Array(400),EI=new Int16Array(400);
+function playout(g,b,c,last){const N=g.N;let L=0;for(let i=0;i<N;i++)if(b[i]<0){EI[i]=L;E[L++]=i;}
+  while(L){let m=-1;
+    if(last>=0){const T=g.br[last];for(let k=0;k<T.length;k+=3)if(b[T[k]]===c&&b[T[k+1]]===c&&b[T[k+2]]<0){m=T[k+2];break;}}
+    if(m<0)m=E[(Math.random()*L)|0];
+    const p=EI[m],z=E[--L];E[p]=z;EI[z]=p;b[m]=c;last=m;c^=1;}
+  return linked(g,b,0)?0:1;}
+function node(b,N){const mv=[];for(let i=0;i<N;i++)if(b[i]<0)mv.push(i);const k=mv.length;
+  return {mv:Int16Array.from(mv),n:new Int32Array(k),w:new Float32Array(k),rn:new Int32Array(k),rw:new Float32Array(k),kids:new Array(k).fill(null),t:0};}
+const K=300,CX=0.1;let EXP=1;
+function pick(nd){let best=0,bv=-1;const lt=Math.log(nd.t+1);
+  for(let i=0;i<nd.mv.length;i++){const n=nd.n[i],rn=nd.rn[i],q=n?nd.w[i]/n:.5,rq=rn?nd.rw[i]/rn:.5,be=rn/(rn+n+rn*n/K+1e-9);
+    const v=(1-be)*q+be*rq+CX*Math.sqrt(lt/(n+1));if(v>bv){bv=v;best=i;}}
+  return best;}
+function mcts(g,b0,c0,sims,tell){const N=g.N,root=node(b0,N),b=new Int8Array(N),path=[],cols=[],at=[];
+  for(let s=0;s<sims;s++){b.set(b0);let nd=root,c=c0,last=-1;path.length=cols.length=at.length=0;
+    for(;;){const i=pick(nd);path.push(nd);cols.push(c);at.push(i);const m=nd.mv[i];b[m]=c;last=m;c^=1;
+      if(nd.kids[i]){nd=nd.kids[i];if(!nd.mv.length)break;continue;}
+      if(nd.n[i]>=EXP&&nd.mv.length>1)nd.kids[i]=node(b,N);
+      break;}
+    const w=playout(g,b,c,last);
+    for(let k=0;k<path.length;k++){const nd=path[k],cm=cols[k],win=w===cm?1:0,i=at[k];nd.t++;nd.n[i]++;nd.w[i]+=win;
+      for(let j=0;j<nd.mv.length;j++)if(b[nd.mv[j]]===cm){nd.rn[j]++;nd.rw[j]+=win;}}
+    if(tell&&(s&255)===255)tell(root,s+1);}
+  return root;}
+const bestOf=r=>{let bi=0;for(let i=1;i<r.mv.length;i++)if(r.n[i]>r.n[bi])bi=i;return bi;};
+const logit=q=>3*Math.log(Math.max(1e-3,q)/Math.max(1e-3,1-q));
+function search(P,opt){const g=geo(P.size),n=g.n,N=g.N,b=Int8Array.from(P.b),c=P.c,stones=[];for(let i=0;i<N;i++)if(b[i]>=0)stones.push(i);
+  // the swap: taken when the first stone stands two cells or more from every edge
+  if(P.swap&&P.ply===1){const i=stones[0],x=i%n,y=(i/n)|0;if(Math.min(x,y,n-1-x,n-1-y)>=2)return {move:'swap',score:0,depth:0,kind:'swap'};}
+  if(!stones.length){const h=n>>1;
+    if(!P.swap)return {move:g.name(h*n+h),score:0,depth:0,kind:'open'};
+    const C=[];for(let y=2;y<=n-3;y++)C.push(y*n,y*n+n-1);return {move:g.name(C[(Math.random()*C.length)|0]),score:0,depth:0,kind:'open'};}
+  // a move that wins at once
+  for(let i=0;i<N;i++)if(b[i]<0){b[i]=c;const w=linked(g,b,c);b[i]=-1;if(w)return {move:g.name(i),score:1000,depth:1};}
+  const sims=opt.sims||2000;EXP=sims>=200000?16:sims>=20000?8:sims>=5000?3:1;const tell=typeof aiBest==='function'?(r,s)=>{const i=bestOf(r);self.__aiN=s;self.__aiT=sims;aiBest({move:g.name(r.mv[i]),score:logit(r.w[i]/Math.max(1,r.n[i])),depth:1});}:null;
+  const r=mcts(g,b,c,sims,tell),i=bestOf(r),q=r.w[i]/Math.max(1,r.n[i]);let d=0;for(let x=r;x;){d++;const j=bestOf(x);x=x.kids[j];}
+  return {move:g.name(r.mv[i]),score:logit(q),q,depth:d};}
+return {search,geo,linked,playout};
+}
+/*AIEND*/
+// Levels (14.12.2026, PROVISIONAL: neither timed nor matched against players): simulations a move, about three times
+// more from one level to the next (measured on the reference Mac, 11 × 11: 10 000 beat 3 000 and 30 000 beat 10 000, 7
+// games out of 10 each; 300 000 ≈ 2 s a move, 3 s on 14 × 14). A level is an amount of work, never a time.
+const LEVELS={l0:{algo:'mcts',sims:300},l1:{algo:'mcts',sims:1000},l2:{algo:'mcts',sims:3000},l3:{algo:'mcts',sims:10000},
+  l4:{algo:'mcts',sims:30000},l5:{algo:'mcts',sims:100000},l6:{algo:'mcts',sims:300000}};
+const HINT={...LEVELS.l6};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche Monte-Carlo (UCT et RAVE)",en:"Monte Carlo search (UCT and RAVE)",es:"búsqueda Monte Carlo (UCT y RAVE)"};
+const levelDesc=o=>['lvd_mc',o.sims.toLocaleString(lang)];
+const aiPos=st=>({size:st.size,b:Array.from(st.b),c:st.col[st.turn],ply:st.ply,swap:st.swap});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>HexAI.toString()+'\nconst HA=HexAI();function aiSearch(pos,opt){return HA.search(pos,opt);}';
+// The computer's opinion: its score is a logit of its winning chances (×3)
+function evalInfo(r,st){if(r.move==='swap')return {k:'ai_swap'};if(st&&st.ply===0)return {k:'ai_open'};
+  const s=r.score;if(s>=1000)return {k:'ai_win'};
+  return {k:Math.abs(s)<=.6?'ai_eq':s>0?(s>2.1?'ai_much':'ai_better'):(s<-2.1?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const sizeOpts=()=>[9,11,13,14].map(n=>`<option value="${n}">${t('size_fmt',{n})}</option>`).join('');
+const GAME={id:'hex',seatCol:s=>{if(!view)return null;return replay(view,view.moves,view.result).st.col[s]?'cBlue':'cRed';},
+  size:'hex',i18n:HX_I18N,
+  rules:REGLES.rules,
+  form:p=>{const r=REGLES.rules({size:+$(p+'Size').value,swap:$(p+'Swap').checked});LS.set('hex-size',r.size);LS.set('hex-swap',r.swap);return r;},
+  replay:hxGameReplay,legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&mv!=='swap',   // a stone awaiting confirmation: a second click on it plays it
+  board:hxBoard,turnStatus:hxTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>t('size_fmt',{n:r.size})+(r.swap?', '+t('swapOn'):''),
+  applyStatic:()=>{const sw=LS.get('hex-swap',true)!==false;for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeSize();s.innerHTML=sizeOpts();s.value=v;
+      const w=$(p+'Swap');if(w&&!w.dataset.set){w.checked=sw;w.dataset.set=1;}}},
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||HexAI()).search(aiPos(st),opt),
+  evalInfo};
+for(const p of ['c','a','f','t'])if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('hex-size',+e.target.value);if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
