@@ -294,6 +294,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
   gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
   hex:{k:'hex',fr:"Reliez vos deux bords par une chaîne de pierres.",en:"Link your two edges with a chain of stones.",es:"Une tus dos bordes con una cadena de piedras."},
+  fendo:{k:'fendo',fr:"Clôturez le plus grand territoire, un pion par enclos.",en:"Fence in the largest territory, one piece per enclosure.",es:"Cerca el mayor territorio, una pieza por recinto."},
   pente:{k:'pente',fr:"Cinq alignés, ou dix pierres capturées.",en:"Five in a row, or capture ten.",es:"Cinco en línea, o diez piedras capturadas."},
   pdd:{k:'ponte',fr:"Bâtissez des îles et reliez-les par des ponts.",en:"Build islands and link them with bridges.",es:"Construye islas y únelas con puentes."},
   pylos:{k:'pylos',fr:"Bâtissez la pyramide : qui atteint le sommet gagne.",en:"Build the pyramid: whoever reaches the top wins.",es:"Construye la pirámide: quien llega a la cima gana."},

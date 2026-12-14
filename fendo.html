@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fendo</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=7">
+<style>
+/* Fendo palette (light, dark), board, fences and pieces; the shared layout is in common/games.css */
+:root{
+  --bg:#ece4d6;--panel:#f6f1e8;--ink:#2a231b;--muted:#6b6052;--line:#d8cdb9;
+  --accent:#b5541c;--accent-ink:#ffffff;--danger:#b3261e;
+  --fboard:#e2c99c;--fgrid:rgba(90,60,25,.28);--ffence:#4a2f17;--fframe:#4a2f17;
+  --fw:#fbf8f1;--fwe:#3c3226;--fo:#e8731f;--foe:#7a3608;--fzw:rgba(255,255,255,.42);--fzo:rgba(232,115,31,.28);--mk:#1f6f8b;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1814;--panel:#24201b;--ink:#ece5d8;--muted:#a99d8b;--line:#3a332a;
+  --accent:#f0955a;--accent-ink:#2a1405;--danger:#ef8579;
+  --fboard:#6b5536;--fgrid:rgba(0,0,0,.3);--ffence:#1a1008;--fframe:#1a1008;
+  --fw:#f3eee4;--fwe:#1a140d;--fo:#f08a3c;--foe:#3d1a03;--fzw:rgba(255,255,255,.2);--fzo:rgba(240,138,60,.3);--mk:#7fd3ee;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1b1814;--panel:#24201b;--ink:#ece5d8;--muted:#a99d8b;--line:#3a332a;
+  --accent:#f0955a;--accent-ink:#2a1405;--danger:#ef8579;
+  --fboard:#6b5536;--fgrid:rgba(0,0,0,.3);--ffence:#1a1008;--fframe:#1a1008;
+  --fw:#f3eee4;--fwe:#1a140d;--fo:#f08a3c;--foe:#3d1a03;--fzw:rgba(255,255,255,.2);--fzo:rgba(240,138,60,.3);--mk:#7fd3ee;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{--bp:0px;padding:0;background:var(--fboard);border:0;border-radius:8px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 34px -18px rgba(40,25,10,.5)}
+.board [data-i],.board [data-k]{cursor:default}
+.board [data-i].pt,.board [data-k].pt{cursor:pointer}
+/* players' cards: the seat's colour, the squares of its closed areas, its reserve */
+.dot.fdd{width:16px;height:16px;border-radius:50%;box-sizing:border-box}
+.player .who{padding:2px 0 2px 2px}
+.fdd.w,.mini.w{background:var(--fw);border:1.5px solid var(--fwe)}
+.fdd.o,.mini.o{background:var(--fo);border:1.5px solid var(--foe)}
+.player .pts{display:flex;align-items:baseline;gap:5px;font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.player .pts.lead b{color:var(--accent)}
+.player .pts .rsv{color:var(--muted);font-size:.8rem}
+/* move list: a small piece */
+.mini{display:inline-block;width:11px;height:11px;border-radius:50%;box-sizing:border-box;flex:none;vertical-align:-1px}
+ol.log li{align-items:center}
+ol.log .fdm{display:inline;min-width:0}
+ol.log .fdm .mini{margin-right:5px}
+</style>
+<style>
+/* accueil : ce qui est propre à Fendo ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (première version, à valider) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/fendo.svg);--accImgD:url(../img/accueil/fendo-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#b5541c;--accTintD:#f0955a}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="fendo.html"><b id="ttl" style="font-weight:inherit">Fendo</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="fd-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 700" role="img" aria-label="Fendo board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=16"></script>
+<script src="common/salle.js?v=19"></script>
+<script src="common/ai.js?v=6"></script><script>
+// ===== Fendo (Dieter Stein) : le moteur écrit le 14.12.2026 (Dropbox Projets/Jeux/moteurs/fendo-moteur.js), repris tel quel.
+// Règles en propres mots et choix faits : en tête de ce fichier-là.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par FD / fd.
+const FD=(()=>{
+ const SIZES=[7,9,11],PIECES=7;
+ const SIDES=['n','e','s','w'],SD=[[0,1],[1,0],[0,-1],[-1,0]];   // bit k de W[i] : clôture au côté k de la case i
+
+ // ---- rules(src)
+ function rules(src){const n=+(src&&src.size);return{size:SIZES.includes(n)?n:7};}
+
+ // ---- Géométrie : x de 0 (a) à n−1, y de 0 (ligne 1) à n−1 ; i = y*n + x ; nb[i][k] = voisin au côté k ou −1.
+ const geoCache={};
+ function geo(n){
+  if(geoCache[n])return geoCache[n];
+  const cells=[],byName={};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+  const nb=cells.map(c=>SD.map(([dx,dy])=>{const x=c.x+dx,y=c.y+dy;return x>=0&&y>=0&&x<n&&y<n?y*n+x:-1;}));
+  return geoCache[n]={n,cells,byName,nb,major:Math.floor(n*n/2)+1};
+ }
+
+ // ---- init(r)
+ function init(r){
+  const n=r.size,g=geo(n),b=new Int8Array(n*n).fill(-1),m=(n-1)/2;
+  b[m]=0;b[(n-1)*n+m]=1;
+  return{size:n,b,W:new Uint8Array(n*n),stock:[PIECES-1,PIECES-1],turn:0,passes:0};
+ }
+
+ // ---- zones : z[i] = numéro de la zone de la case i ; zs[k] = {cells, pieces: [cases des pions]}
+ function zones(st){
+  const g=geo(st.size),N=st.b.length,z=new Int16Array(N).fill(-1),zs=[];
+  for(let s=0;s<N;s++)if(z[s]<0){const Z={cells:0,pieces:[]},stack=[s];z[s]=zs.length;
+   while(stack.length){const a=stack.pop();Z.cells++;if(st.b[a]>=0)Z.pieces.push(a);
+    for(let k=0;k<4;k++){const j=g.nb[a][k];if(j>=0&&!((st.W[a]>>k)&1)&&z[j]<0){z[j]=zs.length;stack.push(j);}}}
+   zs.push(Z);}
+  return{z,zs};
+ }
+ // les zones sont-elles en règle ? (aucune vide, au plus une de plusieurs pions)
+ function sound(st){const{zs}=zones(st);let open=0;for(const Z of zs){if(!Z.pieces.length)return false;if(Z.pieces.length>1)open++;}return open<=1;}
+ // les pions de p qui sont dans la zone ouverte
+ function openPieces(st,p){const{zs}=zones(st),out=[];for(const Z of zs)if(Z.pieces.length>1)for(const i of Z.pieces)if(st.b[i]===p)out.push(i);return out;}
+ // les cases atteintes depuis s en un déplacement (ligne droite, un tournant au plus), s exclue
+ function reach(st,s){
+  const g=geo(st.size),seen=new Set();
+  const step=(a,k)=>{const j=g.nb[a][k];return j>=0&&!((st.W[a]>>k)&1)&&st.b[j]===-1?j:-1;};
+  for(let k=0;k<4;k++){let a=s;
+   while((a=step(a,k))>=0){seen.add(a);
+    for(const k2 of [(k+1)&3,(k+3)&3]){let c=a;while((c=step(c,k2))>=0)seen.add(c);}}}
+  return seen;
+ }
+ // une clôture au côté k de la case t, pour un pion venu de f, est-elle permise ?
+ function fenceOk(st,f,t,k){
+  const g=geo(st.size),j=g.nb[t][k];
+  if(j<0||(st.W[t]>>k)&1)return false;
+  const b=st.b.slice(),W=st.W.slice();b[t]=b[f];if(t!==f)b[f]=-1;W[t]|=1<<k;W[j]|=1<<((k+2)&3);
+  return sound({size:st.size,b,W});
+ }
+
+ // ---- legalMoves(st)
+ function legalMoves(st){
+  const g=geo(st.size),p=st.turn,out=[],adds=new Set();
+  for(const f of openPieces(st,p)){
+   const R=reach(st,f);
+   for(const t of [f,...R])for(let k=0;k<4;k++)if(fenceOk(st,f,t,k))
+    out.push({code:(t===f?g.cells[f].name:g.cells[f].name+'-'+g.cells[t].name)+'/'+SIDES[k],f,t,k});
+   if(st.stock[p]>0)for(const t of R)adds.add(t);
+  }
+  for(const t of [...adds].sort((a,b)=>a-b))out.push({code:g.cells[t].name,t,add:true});
+  if(!out.length)out.push({code:'pass'});
+  return out;
+ }
+
+ // ---- legal(st, code) : vérifie le coup sans tout énumérer.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  code=code.trim().toLowerCase().replace(/\s+/g,'');
+  const g=geo(st.size),p=st.turn;
+  if(code==='pass')return legalMoves(st)[0].code==='pass'?'pass':null;
+  let m=code.match(/^([a-z]\d+)$/);
+  if(m){const t=g.byName[m[1]];if(t===undefined||st.b[t]!==-1||st.stock[p]<=0)return null;
+   return openPieces(st,p).some(f=>reach(st,f).has(t))?m[1]:null;}
+  m=code.match(/^([a-z]\d+)(?:-([a-z]\d+))?\/([nesw])$/);
+  if(!m)return null;
+  const f=g.byName[m[1]],t=m[2]===undefined?f:g.byName[m[2]],k=SIDES.indexOf(m[3]);
+  if(f===undefined||t===undefined||st.b[f]!==p||!openPieces(st,p).includes(f))return null;
+  if(t!==f&&!reach(st,f).has(t))return null;
+  if(!fenceOk(st,f,t,k))return null;
+  return(t===f?m[1]:m[1]+'-'+m[2])+'/'+m[3];
+ }
+
+ // les cases des zones fermées de chaque joueur ; y a-t-il encore une zone ouverte ?
+ function score(st){const{zs}=zones(st),s=[0,0];let open=false;
+  for(const Z of zs){if(Z.pieces.length===1)s[st.b[Z.pieces[0]]]+=Z.cells;else open=true;}return{s,open};}
+
+ // ---- play(st, code)
+ function play(st,code){
+  const g=geo(st.size),p=st.turn;
+  const n={size:st.size,b:st.b.slice(),W:st.W.slice(),stock:st.stock.slice(),turn:1-p,passes:0};
+  let e,last;
+  if(code==='pass'){n.passes=st.passes+1;e={p,code};last={cells:[]};}
+  else if(!code.includes('/')){const t=g.byName[code];n.b[t]=p;n.stock[p]--;e={p,code,add:code};last={cells:[t]};}
+  else{const[ft,sd]=code.split('/'),[fs,ts]=ft.split('-'),f=g.byName[fs],t=ts?g.byName[ts]:f,k=SIDES.indexOf(sd),j=g.nb[t][k];
+   if(t!==f){n.b[t]=p;n.b[f]=-1;}
+   n.W[t]|=1<<k;n.W[j]|=1<<((k+2)&3);
+   e={p,code,f:fs,t:ts||fs,side:sd};last={cells:t===f?[t]:[f,t],fence:[t,k]};}
+  const{s,open}=score(n),v={a:s[0],b:s[1]};
+  let over=null;
+  if(s[0]>=g.major||s[1]>=g.major)over={w:s[0]>s[1]?0:1,why:'w_major',v};
+  else if(!open||n.passes>=2)over=s[0]===s[1]?{w:-1,why:'w_tie',v}:{w:s[0]>s[1]?0:1,why:'w_score',v};
+  return{st:n,e,last,over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,zones,score};
+})();
+function fdReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>FD.init(FD.rules(r)),play:(st,code)=>{const c=FD.legal(st,code);return c===null?null:FD.play(st,c);}});
+}
+const REGLES={id:'fendo',v:1,rules:FD.rules,replay:fdReplay,legal:(st,code)=>FD.legal(st,code)};
+/*REGLES-FIN*/
+// the engine's source, for the computer's worker (it cannot load the page): the section above, as it is
+const FD_SRC=(()=>{const s=document.currentScript.textContent;return s.slice(s.indexOf('const FD=('),s.indexOf('function fdReplay'));})();
+
+// ===== Fendo: the page's side of common/core.js =====
+// The moves in words: the engine file's TEXTES (fdCote, coup), taken as they are
+const fdCote={fr:{n:'nord',e:'est',s:'sud',w:'ouest'},en:{n:'north',e:'east',s:'south',w:'west'},es:{n:'norte',e:'este',s:'sur',w:'oeste'}};
+const FD_COUP={
+ fr:e=>e.code==='pass'?'passe':e.add?'nouveau pion en '+e.add:(e.f===e.t?e.f:e.f+' → '+e.t)+', clôture '+fdCote.fr[e.side],
+ en:e=>e.code==='pass'?'pass':e.add?'new piece on '+e.add:(e.f===e.t?e.f:e.f+' → '+e.t)+', '+fdCote.en[e.side]+' fence',
+ es:e=>e.code==='pass'?'pasa':e.add?'nueva pieza en '+e.add:(e.f===e.t?e.f:e.f+' → '+e.t)+', valla al '+fdCote.es[e.side]};
+const coupTxt=e=>(FD_COUP[lang]||FD_COUP.en)(e);
+// a move code in words, as the log would say it
+function codeEntry(code){if(code==='pass')return {code};if(!code.includes('/'))return {code,add:code};
+  const[ft,sd]=code.split('/'),[f,t2]=ft.split('-');return {code,f,t:t2||f,side:sd};}
+const RULES_SRC='<p class="hint" style="margin-top:.6em">Fendo — Dieter Stein. {src} : <a href="https://rulespal.com/fendo/rulebook">RulesPal</a>.</p>';
+const FD_I18N={fr:{
+ title:"Fendo",lede:"Clôturez le plus grand territoire, un pion par enclos.",by:"Un jeu de Dieter Stein.",
+ sizeOpt:"Plateau",size_fmt:"{n} × {n}",needConfirm:"Confirmer chaque coup",
+ sWhite:"Blanc",sOrange:"Orange",cells:"cases",cellsT:"{n} cases dans ses zones fermées",reserve:"réserve {n}",reserveT:"{n} pions en réserve",
+ st_pick:"Choisissez un de vos pions de la zone ouverte, ou posez un pion de votre réserve sur une case qu'il peut atteindre.",
+ st_pick0:"Choisissez un de vos pions de la zone ouverte.",
+ st_dest:"Déplacez ce pion ou laissez-le, puis choisissez le côté de sa case où poser la clôture.",
+ st_none:"Aucun coup possible : vous passez.",st_noneN:"{name} n'a aucun coup possible et passe.",
+ st_turnC:"Au tour de {name}.",confirm1:"Confirmer",
+ w_score:"plus grand territoire",w_major:"majorité des cases",w_tie:"territoires égaux",
+ w_score_v:"{a} cases contre {b}",w_major_v:"majorité des cases, {a} contre {b}",w_tie_v:"égalité, {a} cases chacun",
+ lvd_g:"un coup d'avance, avec une part de hasard",lvd_g0:"un coup d'avance",lvd_beam:"{n} coups d'avance, sur les meilleurs candidats",
+ boardLbl:"Plateau de Fendo",
+ rules:`<summary>Règles en bref</summary><ul>
+ <li><b>Plateau</b> : 7 × 7 cases (ou 9 × 9, 11 × 11). Chacun commence avec un pion au milieu de son côté et six en réserve. Blanc commence.</li>
+ <li><b>Zones</b> : les clôtures découpent le plateau en zones ; le bord compte comme une clôture. Une zone fermée contient exactement un pion et appartient à son propriétaire ; la zone ouverte est celle qui contient plusieurs pions.</li>
+ <li><b>Coup</b> : choisir un de ses pions de la zone ouverte, le déplacer ou non (en ligne droite, un tournant au plus, sans franchir pion ni clôture), puis poser une clôture sur un côté de sa case.</li>
+ <li><b>Ou</b> : poser un pion de sa réserve sur une case qu'un de ses pions de la zone ouverte pourrait atteindre. Pas de clôture alors.</li>
+ <li><b>Clôtures</b> : aucune ne peut laisser une zone vide ni couper la zone ouverte en deux zones de plusieurs pions.</li>
+ <li><b>Fin</b> : quand plus aucune zone n'est ouverte (ou que personne ne peut plus jouer), chacun compte les cases de ses zones fermées ; le plus grand total gagne. La majorité des cases gagne aussitôt.</li></ul>`+RULES_SRC.replace('{src}','Règles')
+},en:{
+ title:"Fendo",lede:"Fence in the largest territory, one piece per enclosure.",by:"A game by Dieter Stein.",
+ sizeOpt:"Board",size_fmt:"{n} × {n}",needConfirm:"Confirm each move",
+ sWhite:"White",sOrange:"Orange",cells:"squares",cellsT:"{n} squares in their closed areas",reserve:"reserve {n}",reserveT:"{n} pieces in reserve",
+ st_pick:"Choose one of your pieces in the open area, or place a piece from your reserve on a square it could reach.",
+ st_pick0:"Choose one of your pieces in the open area.",
+ st_dest:"Move this piece or leave it, then choose the side of its square to fence.",
+ st_none:"No move possible: you pass.",st_noneN:"{name} has no move possible and passes.",
+ st_turnC:"{name} to move.",confirm1:"Confirm",
+ w_score:"largest territory",w_major:"majority of the squares",w_tie:"equal territories",
+ w_score_v:"{a} squares to {b}",w_major_v:"majority of the squares, {a} to {b}",w_tie_v:"tie, {a} squares each",
+ lvd_g:"one move ahead, with some randomness",lvd_g0:"one move ahead",lvd_beam:"{n} moves ahead, on the best candidates",
+ boardLbl:"Fendo board",
+ rules:`<summary>Rules in brief</summary><ul>
+ <li><b>Board</b>: 7 × 7 squares (or 9 × 9, 11 × 11). Each player starts with one piece in the middle of their side and six in reserve. White starts.</li>
+ <li><b>Areas</b>: fences divide the board into areas; the edge counts as a fence. A closed area holds exactly one piece and belongs to its owner; the open area is the one holding several pieces.</li>
+ <li><b>Move</b>: choose one of your pieces in the open area, move it or not (in a straight line with at most one turn, never over a piece or a fence), then build a fence on one side of its square.</li>
+ <li><b>Or</b>: place a piece from your reserve on a square that one of your pieces in the open area could reach. No fence then.</li>
+ <li><b>Fences</b>: none may leave an empty area or split the open area into two areas of several pieces.</li>
+ <li><b>End</b>: when no open area remains (or nobody can move any more), each player counts the squares of their closed areas; the larger total wins. A majority of the squares wins at once.</li></ul>`+RULES_SRC.replace('{src}','Rules')
+},es:{
+ title:"Fendo",lede:"Cerca el mayor territorio, una pieza por recinto.",by:"Un juego de Dieter Stein.",
+ sizeOpt:"Tablero",size_fmt:"{n} × {n}",needConfirm:"Confirmar cada jugada",
+ sWhite:"Blanco",sOrange:"Naranja",cells:"casillas",cellsT:"{n} casillas en sus zonas cerradas",reserve:"reserva {n}",reserveT:"{n} piezas en reserva",
+ st_pick:"Elige una de tus piezas de la zona abierta, o coloca una pieza de tu reserva en una casilla que pueda alcanzar.",
+ st_pick0:"Elige una de tus piezas de la zona abierta.",
+ st_dest:"Mueve esta pieza o déjala, y luego elige el lado de su casilla donde poner la valla.",
+ st_none:"Ninguna jugada posible: pasas.",st_noneN:"{name} no tiene ninguna jugada posible y pasa.",
+ st_turnC:"Turno de {name}.",confirm1:"Confirmar",
+ w_score:"mayor territorio",w_major:"mayoría de las casillas",w_tie:"territorios iguales",
+ w_score_v:"{a} casillas contra {b}",w_major_v:"mayoría de las casillas, {a} contra {b}",w_tie_v:"empate, {a} casillas cada uno",
+ lvd_g:"una jugada de antelación, con algo de azar",lvd_g0:"una jugada de antelación",lvd_beam:"{n} jugadas de antelación, sobre las mejores candidatas",
+ boardLbl:"Tablero de Fendo",
+ rules:`<summary>Reglas en breve</summary><ul>
+ <li><b>Tablero</b>: 7 × 7 casillas (o 9 × 9, 11 × 11). Cada jugador empieza con una pieza en el centro de su lado y seis en reserva. Empiezan las blancas.</li>
+ <li><b>Zonas</b>: las vallas dividen el tablero en zonas; el borde cuenta como valla. Una zona cerrada contiene exactamente una pieza y pertenece a su dueño; la zona abierta es la que contiene varias piezas.</li>
+ <li><b>Jugada</b>: elige una de tus piezas de la zona abierta, muévela o no (en línea recta con un giro como mucho, sin cruzar piezas ni vallas), y luego pon una valla en un lado de su casilla.</li>
+ <li><b>O bien</b>: coloca una pieza de tu reserva en una casilla que una de tus piezas de la zona abierta podría alcanzar. Sin valla entonces.</li>
+ <li><b>Vallas</b>: ninguna puede dejar una zona vacía ni partir la zona abierta en dos zonas de varias piezas.</li>
+ <li><b>Final</b>: cuando ya no queda zona abierta (o nadie puede jugar), cada uno cuenta las casillas de sus zonas cerradas; gana el total mayor. La mayoría de las casillas gana enseguida.</li></ul>`+RULES_SRC.replace('{src}','Reglas')
+}};
+const SK=p=>p?'o':'w';
+const nameOf=(st,i)=>FD.geo(st.size).cells[i].name;
+function describe(mv){return coupTxt(codeEntry(String(mv)));}
+function logNode(e){const s=document.createElement('span');s.className='fdm';s.innerHTML=`<span class="mini ${SK(e.p)}"></span>`;s.append(coupTxt(e));return s;}
+function logText(e){return coupTxt(e);}
+function whyText(why,v){return v&&FD_I18N.fr[why+'_v']?t(why+'_v',v):t(why);}
+
+// ---------- the legal moves of a position, kept for the position shown ----------
+let lmKey=null,lmVal=null;
+function LM(st){if(lmKey!==st){lmKey=st;lmVal=FD.legalMoves(st);}return lmVal;}
+const movesFrom=(st,f)=>LM(st).filter(m=>m.f===f);
+const pieceOk=(st,i)=>LM(st).some(m=>m.f===i);
+const addOk=(st,i)=>LM(st).some(m=>m.add&&m.t===i);
+
+// ---------- the move being prepared ----------
+// ui.f: the piece chosen (-1 none), ui.t: where it goes (its own square to stay; for a piece from the reserve, the square),
+// ui.pending: the move's code (core's Confirm), ui.hover: what is under the mouse ('i<n>' a square, 'k<n>' a side)
+const newUi=()=>({f:-1,t:-1,pending:null,hover:''});
+const prepared=()=>ui.f>=0||!!ui.pending;
+function clearPrep(){ui.f=-1;ui.t=-1;ui.pending=null;}
+function cancelPrep(){clearPrep();ui.hover='';renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function fdBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.f>=0&&!pieceOk(ms,ui.f))clearPrep();
+  if(mine&&live&&ui.pending&&!FD.legal(ms,ui.pending))clearPrep();
+  shown={d,ms,mine:mine&&live,over:r.over};drawBoard();return {};}
+const onlyPass=st=>{const lm=LM(st);return lm.length===1&&lm[0].code==='pass';};
+function fdTurnStatus({r,prep,idle,RST}){const st=r.st,S=solo();
+  if(onlyPass(st)){status(S?t('st_noneN',{name:seatName(st.turn)}):t('st_none'),'turn',[{label:t('pass'),primary:true,on:()=>{clearPrep();send('pass');}},...idle]);return;}
+  const k=ui.f>=0?'st_dest':st.stock[st.turn]>0&&LM(st).some(m=>m.add)?'st_pick':'st_pick0';
+  status(S?soloWho(st.turn,t(k)):t(k),'turn',prep?[RST]:idle);}
+function fdWaitStatus({r}){status(t('st_turnC',{name:seatName(r.st.turn)}));return true;}
+function pendText(mv){return [describe(mv),t('confirm1')];}
+function playerCard(el,p,d){const st=d.st,dot=el.querySelector&&el.querySelector('.dot');
+  if(dot){dot.className='dot fdd '+SK(p);dot.title=t(p?'sOrange':'sWhite');}
+  const S=FD.score(st).s,x=document.createElement('div');x.className='pts'+(S[p]>S[1-p]?' lead':'');x.title=t('cellsT',{n:S[p]});
+  x.innerHTML=`<b>${S[p]}</b><span>${t('cells')}</span><span class="rsv" title="${t('reserveT',{n:st.stock[p]})}">· ${t('reserve',{n:st.stock[p]})}</span>`;el.appendChild(x);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown)return out;const g=FD.geo(shown.d.st.size);
+  for(const c of anaAlts()){const e=codeEntry(String(c));const i=g.byName[e.add||e.t];if(i!==undefined&&!out.has(i))out.set(i,c);}return out;}
+// play a code now, or keep it awaiting confirmation (« Confirm each move » on, or a touch)
+function choose(code,touch){if(!confirmOn()&&!touch){clearPrep();send(code);return;}ui.pending=code;renderGame();}
+// A click on a square: one of one's pieces of the open area is chosen (its squares within reach are marked, the sides of its
+// square where a fence may go are drawn); a marked square moves it there; its own square brings it back; a square a piece of
+// the reserve may go to, with no piece chosen, places it.
+function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!prepared()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();const st=meSt(r);
+  const add=()=>{ui.f=-1;ui.t=i;choose(nameOf(st,i),touch);};
+  if(ui.f<0){
+    if(ui.pending&&ui.t===i){clearPrep();renderGame();return;}
+    if(st.b[i]===st.turn&&pieceOk(st,i)){clearPrep();ui.f=i;ui.t=i;renderGame();return;}
+    if(addOk(st,i)){add();return;}
+    clearPrep();renderGame();return;}
+  if(i===ui.f){if(ui.t===ui.f){clearPrep();renderGame();return;}ui.t=ui.f;ui.pending=null;renderGame();return;}
+  if(st.b[i]===st.turn&&pieceOk(st,i)){clearPrep();ui.f=i;ui.t=i;renderGame();return;}
+  if(i!==ui.t&&movesFrom(st,ui.f).some(m=>m.t===i)){ui.t=i;ui.pending=null;renderGame();return;}
+  if(i===ui.t)return;
+  if(addOk(st,i)){add();return;}
+  clearPrep();renderGame();}
+// A click on a side of the chosen square: the fence
+function onSide(k,touch){if(!view||navAt!==null||ui.f<0)return;const st=myState();if(!st)return;dropHint();
+  const m=movesFrom(st,ui.f).find(m=>m.t===ui.t&&m.k===k);if(!m)return;
+  if(ui.pending===m.code&&confirmOn()){clearPrep();send(m.code);return;}   // a second click on the same side plays it
+  choose(m.code,touch);}
+$('needConfirm').checked=LS.get('fendo-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('fendo-confirm',e.target.checked);
+  if(!e.target.checked&&ui.pending&&view){const st=myState();if(st){const mv=ui.pending;clearPrep();send(mv);}}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i],[data-k]');
+  if(g){if(g.dataset.k!==undefined)onSide(+g.dataset.k,lastPT==='touch');else onCell(+g.dataset.i,lastPT==='touch');}lastPT='mouse';});
+function hoverAt(h){if(h===ui.hover)return;ui.hover=h;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const g=e.target.closest&&e.target.closest('[data-i],[data-k]');
+    hoverAt(!g?'':g.dataset.k!==undefined?'k'+g.dataset.k:'i'+g.dataset.i);});
+  $('svg').addEventListener('pointerleave',()=>hoverAt(''));}
+
+// ---------- drawing ----------
+// 40 units a square; row 1 at the bottom (White's side), turned for Orange over the network (flip). Closed areas are tinted
+// in their owner's colour; fences are thick bars on the sides of the squares; the last fence in the accent colour.
+const NS='http://www.w3.org/2000/svg',CELL=40,PR=CELL*.31,FW=CELL*.13;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+let G={n:7,pad:8,flip:false};
+const COL=x=>G.flip?G.n-1-x:x,ROW=y=>G.flip?y:G.n-1-y;
+const CX=i=>G.pad+(COL(i%G.n)+.5)*CELL,CY=i=>G.pad+(ROW(Math.floor(i/G.n))+.5)*CELL;
+const SDIR=[[0,1],[1,0],[0,-1],[-1,0]];
+// the side k of square i on screen: [x1,y1,x2,y2]
+function sideSeg(i,k){let[dx,dy]=SDIR[k];dy=-dy;if(G.flip){dx=-dx;dy=-dy;}const h=CELL/2,mx=CX(i)+dx*h,my=CY(i)+dy*h;
+  return [mx-dy*h,my-dx*h,mx+dy*h,my+dx*h];}
+const FILL=['var(--fw)','var(--fo)'],EDGE=['var(--fwe)','var(--foe)'],ZONE=['var(--fzw)','var(--fzo)'];
+function piece(g,i,p,op){const e=el('circle',{cx:CX(i),cy:CY(i),r:PR,fill:FILL[p],stroke:EDGE[p],'stroke-width':1.8},g);if(op!==undefined)e.setAttribute('opacity',op);return e;}
+function fence(g,i,k,col,dash,op){const[x1,y1,x2,y2]=sideSeg(i,k);
+  return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':FW,'stroke-linecap':'round',...(dash?{'stroke-dasharray':'5 5'}:{}),...(op!==undefined?{opacity:op}:{})},g);}
+const ring=(g,i,dash)=>el('circle',{cx:CX(i),cy:CY(i),r:PR+CELL*.09,fill:'none',stroke:'var(--mk)','stroke-width':2.2,...(dash?{'stroke-dasharray':'4 3'}:{})},g);
+// the position st with the move code applied, for the drawing of a move being prepared (a piece moved, a fence)
+function after(st,code){const x=FD.legal(st,code)?FD.play(st,code):null;return x&&x.st;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown,mine=!!(sh&&sh.mine),ms=sh&&sh.ms;
+  let st=sh&&view?sh.d.st:FD.init(FD.rules(view||{size:homeSize()}));
+  const n=st.size,g=FD.geo(n),N=n*n;
+  G={n,pad:coordsOn?CELL*.75:CELL*.2,flip:!!flip};const W=2*G.pad+n*CELL;
+  svg.setAttribute('viewBox',`0 0 ${W} ${W}`);document.documentElement.style.setProperty('--board-ar','1/1');
+  // what is shown: the position, or the move being prepared / the suggestion applied to it
+  let prov=null,ghost=-1,P=null;   // prov: the code shown provisionally; ghost: the square a moved piece leaves
+  if(mine){if(hintOn()&&hintMv&&FD.legal(ms,String(hintMv))&&String(hintMv)!=='pass')prov=String(hintMv);else if(!hintOn())prov=ui.pending;}
+  if(prov){const s2=after(ms,prov);if(s2){P=codeEntry(prov);st=s2;if(P.f&&P.f!==P.t)ghost=g.byName[P.f];}else prov=null;}
+  const sel=mine&&!hintOn()&&ui.f>=0;
+  if(sel&&!prov&&ui.t!==ui.f){st={...ms,b:ms.b.slice()};st.b[ui.t]=st.b[ui.f];st.b[ui.f]=-1;ghost=ui.f;}
+  el('rect',{x:0,y:0,width:W,height:W,fill:'var(--fboard)'},svg);
+  // closed areas: tinted in their owner's colour
+  const Z=FD.zones(st);for(let i=0;i<N;i++){const zz=Z.zs[Z.z[i]];if(zz.pieces.length===1)el('rect',{x:CX(i)-CELL/2,y:CY(i)-CELL/2,width:CELL,height:CELL,fill:ZONE[st.b[zz.pieces[0]]]},svg);}
+  // the grid
+  let d='';for(let k=1;k<n;k++){const a=G.pad+k*CELL;d+=`M${a} ${G.pad}V${G.pad+n*CELL}M${G.pad} ${a}H${G.pad+n*CELL}`;}
+  el('path',{d,stroke:'var(--fgrid)','stroke-width':1,fill:'none'},svg);
+  if(coordsOn){const lab=(x,y,s)=>{const e=el('text',{class:'coord',x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':CELL*.32},svg);e.textContent=s;};
+    for(let k=0;k<n;k++){lab(G.pad+(COL(k)+.5)*CELL,W-G.pad*.5,String.fromCharCode(97+k));lab(G.pad*.5,G.pad+(ROW(k)+.5)*CELL,String(k+1));}}
+  // fences: each inner side once (north and east of each square), then the frame
+  const fg=el('g',{'pointer-events':'none'},svg);
+  for(let i=0;i<N;i++)for(const k of [0,1])if(g.nb[i][k]>=0&&(st.W[i]>>k)&1)fence(fg,i,k,'var(--ffence)');
+  el('rect',{x:G.pad,y:G.pad,width:n*CELL,height:n*CELL,fill:'none',stroke:'var(--fframe)','stroke-width':FW*1.3,rx:2},fg);
+  const pc=el('g',{'pointer-events':'none'},svg);
+  // the last move: its fence in the accent colour and a ring round its piece (until a move is being prepared)
+  const last=sh?sh.d.last:null,busyPrep=!!prov||sel;
+  if(view&&last&&!busyPrep){if(last.fence)fence(pc,last.fence[0],last.fence[1],'var(--mk)');}
+  // the provisional fence (the move awaiting confirmation, or the suggestion): dashed, in the accent colour
+  if(P&&P.side){const i=g.byName[P.t],k='nesw'.indexOf(P.side);fence(pc,i,k,'var(--mk)',prov!==ui.pending);}
+  // the pieces
+  for(let i=0;i<N;i++)if(st.b[i]>=0)piece(pc,i,st.b[i]);
+  if(ghost>=0)piece(pc,ghost,ms.turn,.3);
+  if(view&&last&&!busyPrep&&last.cells.length)ring(pc,last.cells[last.cells.length-1],false);
+  if(P&&P.code!=='pass')ring(pc,g.byName[P.t],true);
+  // the piece chosen: its squares within reach (a dot), its square ringed
+  const reach=new Set();
+  if(sel){for(const m of movesFrom(ms,ui.f))if(m.t!==ui.t)reach.add(m.t);if(ui.f!==ui.t&&movesFrom(ms,ui.f).some(m=>m.t===ui.f))reach.add(ui.f);
+    for(const i of reach)if(i!==ui.f)el('circle',{cx:CX(i),cy:CY(i),r:CELL*.09,fill:'var(--mk)',opacity:.75},pc);
+    if(!prov)ring(pc,ui.t,true);}
+  // analysis: the other variations of the move shown, a hollow mark
+  if(sh)for(const [i] of altCells())el('circle',{cx:CX(i),cy:CY(i),r:PR*.6,fill:'none',stroke:'var(--mk)','stroke-width':2},pc);
+  el('g',{id:'hov','pointer-events':'none'},svg);
+  // the clickable squares, then the sides of the chosen square (over them)
+  const hit=el('g',{fill:'transparent'},svg),alt=sh?altCells():new Map();
+  for(let i=0;i<N;i++){const e=el('rect',{x:CX(i)-CELL/2,y:CY(i)-CELL/2,width:CELL,height:CELL,'data-i':i},hit);
+    if(mine&&(pieceOk(ms,i)||addOk(ms,i)||reach.has(i)||i===ui.f)||alt.has(i))e.setAttribute('class','pt');}
+  if(sel){const sides=movesFrom(ms,ui.f).filter(m=>m.t===ui.t),sg=el('g',{},svg);
+    for(const m of sides){if(!P)fence(sg,ui.t,m.k,'var(--mk)',true,.55).setAttribute('pointer-events','none');
+      const[x1,y1,x2,y2]=sideSeg(ui.t,m.k),hz=x1===x2,L=CELL*.84,T=CELL*.36;
+      el('rect',{x:hz?x1-T/2:(x1+x2)/2-L/2,y:hz?(y1+y2)/2-L/2:y1-T/2,width:hz?T:L,height:hz?L:T,fill:'transparent',class:'pt','data-k':m.k},sg);}}
+  drawHover();}
+// under the mouse: the piece a click would place (from the reserve, or the chosen one moved there), or the fence a click would build
+function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,h=ui.hover;
+  if(!sh||!sh.mine||!h||hintOn()||busy==='hint'||sending||ui.pending)return;const ms=sh.ms;
+  if(h[0]==='k'){if(ui.f>=0)fence(g,ui.t,+h.slice(1),'var(--mk)',false,.8);return;}
+  const i=+h.slice(1);if(altCells().has(i))return;
+  if(ui.f<0){if(ms.b[i]<0&&addOk(ms,i))piece(g,i,ms.turn,.45);return;}
+  if(i!==ui.t&&i!==ui.f&&movesFrom(ms,ui.f).some(m=>m.t===i))piece(g,i,ms.turn,.45);}
+const homeSize=()=>FD.rules({size:LS.get('fendo-size',7)}).size;
+
+// ---------- computer opponent ----------
+// Evaluation (provisional): the squares of one's closed areas minus the opponent's, plus half the squares of the open area
+// nearer to one's pieces than to the opponent's (steps between squares, through the fences), minus the opponent's.
+// Levels: a legal move at random; one move ahead, with some randomness among the best, then the best; two moves ahead on the
+// best candidates (beam, common/ai.js). Not measured.
+/*AI*/
+function FendoAI(FD){
+'use strict';
+function evalS(S,p){const st=S.st,g=FD.geo(st.size),N=st.b.length,{z,zs}=FD.zones(st),cl=[0,0];
+  let open=-1;for(let k=0;k<zs.length;k++){const Z=zs[k];if(Z.pieces.length===1)cl[st.b[Z.pieces[0]]]+=Z.cells;else open=k;}
+  let near=0;
+  if(open>=0){const D=[new Int16Array(N).fill(-1),new Int16Array(N).fill(-1)];
+    for(const q of [0,1]){const Q=[];for(const i of zs[open].pieces)if(st.b[i]===q){D[q][i]=0;Q.push(i);}
+      for(let h=0;h<Q.length;h++){const a=Q[h];for(let k=0;k<4;k++){const j=g.nb[a][k];if(j<0||(st.W[a]>>k)&1||D[q][j]>=0)continue;D[q][j]=D[q][a]+1;Q.push(j);}}}
+    for(let i=0;i<N;i++){if(z[i]!==open)continue;const a=D[p][i],b=D[1-p][i];
+      if(a>=0&&(b<0||a<b))near++;else if(b>=0&&(a<0||b<a))near--;}}
+  return cl[p]-cl[1-p]+.5*near;}
+const side=S=>S.st.turn;
+const done=S=>!!S.over;
+const result=(S,p)=>S.over.w<0?0:S.over.w===p?1000:-1000;
+function play(S,m){const x=FD.play(S.st,m);return {st:x.st,over:x.over};}
+function gen(S){const me=side(S),out=[];
+  for(const mv of FD.legalMoves(S.st)){const T=play(S,mv.code);out.push({m:mv.code,s:T.over?result(T,me):evalS(T,me),T});}
+  out.sort((a,b)=>b.s-a.s);return out;}
+let TELL=false;   // while the search is the move's own (core's « Play now »)
+const KS=AISearch({moves:S=>gen(S),play:(S,m)=>play(S,m),turn:side,done,result,eval:evalS,playout:()=>{},scratch:S=>S,
+  best:r=>{if(TELL)aiBest({move:r.m,score:r.s,depth:r.depth});}});
+function search(P,opt){
+  const st={size:P.size,b:Int8Array.from(P.b),W:Uint8Array.from(P.W),stock:P.stock.slice(),turn:P.turn,passes:P.passes};
+  const lm=FD.legalMoves(st);
+  if(lm.length===1)return {move:lm[0].code,score:0,depth:0,forced:true};
+  if(opt.random)return {move:lm[(Math.random()*lm.length)|0].code,score:0,depth:0};
+  KS.start(opt.nodes);const S={st,over:null},C=gen(S);
+  if(C[0].s>=1000)return {move:C[0].m,score:1000,depth:1};
+  TELL=typeof aiBest==='function';const r=C.length===1?{m:C[0].m,s:C[0].s,depth:0}:KS[opt.algo](S,C,opt);TELL=false;
+  return {move:r.m,score:r.s,depth:r.depth,nodes:KS.nodes()};}
+return {search,evalS};
+}
+/*AIEND*/
+const LEVELS={l0:{random:true},l1:{algo:'greedy',pick:8,temp:1.5},l2:{algo:'greedy',pick:3,temp:.2},l3:{algo:'beam',depth:2,widths:[12,10]}};
+const HINT={...LEVELS.l3};
+const ENGINE={v:1,fr:"territoire et recherche en faisceau",en:"territory and beam search",es:"territorio y búsqueda en haz"};
+const levelDesc=o=>o.algo==='greedy'?[o.temp>=.5?'lvd_g':'lvd_g0']:['lvd_beam',o.depth];
+const aiPos=st=>({size:st.size,b:Array.from(st.b),W:Array.from(st.W),stock:st.stock.slice(),turn:st.turn,passes:st.passes});
+let pageAI=null;
+const aiSrc=()=>AISearch.toString()+'\n'+FD_SRC+'\n'+FendoAI.toString()+'\nconst XA=FendoAI(FD);function aiSearch(pos,opt){return XA.search(pos,opt);}';
+// the computer's opinion: its score is a difference of squares
+function evalInfo(r){const s=r.score;if(r.forced)return {k:'ai_forced'};
+  if(s>900)return {k:'ai_win'};if(s<-900)return {k:'ai_lost'};
+  return {k:Math.abs(s)<1?'ai_eq':s>0?(s>4?'ai_much':'ai_better'):(s<-4?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'fendo',seatCol:s=>s===0?'sWhite':'sOrange',
+  size:'square',i18n:FD_I18N,
+  rules:REGLES.rules,
+  form:p=>{const r=FD.rules({size:$(p+'Size').value});LS.set('fendo-size',r.size);return r;},
+  replay:REGLES.replay,
+  legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing:prepared,cancel:cancelPrep,
+  board:fdBoard,turnStatus:fdTurnStatus,waitStatus:fdWaitStatus,pendText,
+  playerCard,logNode,logText,whyText,
+  applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeSize();s.innerHTML=[7,9,11].map(n=>`<option value="${n}">${t('size_fmt',{n})}</option>`).join('');s.value=v;}},
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||FendoAI(FD)).search(aiPos(st),opt),
+  evalInfo};
+for(const p of ['c','a','f','t']){if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('fendo-size',+e.target.value);if(!view)GAME.home();});}
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
