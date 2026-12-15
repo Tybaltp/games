@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bagh Chal</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Bagh Chal: palette (light, dark), board and pieces; the shared layout is in common/games.css. The goats (s0) start. */
+:root{
+  --bg:#efe9dc;--panel:#f8f5ee;--ink:#2b2418;--muted:#76694f;--line:#ddd3bf;
+  --accent:#a8461a;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#e6d7b4;--board-edge:#d2bf94;--ln:#6f5532;--lab:#76694f;
+  --tg:#e08a2a;--tge:#5a2f0a;--tgs:#2a1708;--gt:#fbf8f0;--gte:#8a7d66;--gth:#7a6343;
+  --mk:#2b2418;--dest:#a8461a;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1814;--panel:#23201b;--ink:#ece5d6;--muted:#a69a83;--line:#3a352c;
+  --accent:#ef9a5c;--accent-ink:#2a1306;--danger:#ef8579;
+  --board:#38301f;--board-edge:#2a2417;--ln:#c4ad84;--lab:#a69a83;
+  --tg:#e28c2e;--tge:#1d0f03;--tgs:#24140a;--gt:#ece6d8;--gte:#3c3528;--gth:#6e5a3c;
+  --mk:#ece5d6;--dest:#ef9a5c;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1a1814;--panel:#23201b;--ink:#ece5d6;--muted:#a69a83;--line:#3a352c;
+  --accent:#ef9a5c;--accent-ink:#2a1306;--danger:#ef8579;
+  --board:#38301f;--board-edge:#2a2417;--ln:#c4ad84;--lab:#a69a83;
+  --tg:#e28c2e;--tge:#1d0f03;--tgs:#24140a;--gt:#ece6d8;--gte:#3c3528;--gth:#6e5a3c;
+  --mk:#ece5d6;--dest:#ef9a5c;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's side, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--gt);border:1.5px solid var(--gte)}
+.mini.c1{background:var(--tg);border:1.5px solid var(--tge)}
+ol.log li{align-items:center}
+ol.log .bcm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap}
+</style>
+<style>
+/* accueil : ce qui est propre au Bagh Chal ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (img/accueil/baghchal.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/baghchal.svg);--accImgD:url(../img/accueil/baghchal-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#a8461a;--accTintD:#ef9a5c}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="baghchal.html"><b id="ttl" style="font-weight:inherit">Bagh Chal</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="bc-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cPri"><span data-i18n="priOpt">Tigers win after</span><select id="cPri"><option value="4" data-i18n="pri_4">4 captures</option><option value="5" selected data-i18n="pri_5">5 captures</option><option value="20" data-i18n="pri_20">all the goats</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aPri"><span data-i18n="priOpt">Tigers win after</span><select id="aPri"><option value="4" data-i18n="pri_4">4 captures</option><option value="5" selected data-i18n="pri_5">5 captures</option><option value="20" data-i18n="pri_20">all the goats</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fPri"><span data-i18n="priOpt">Tigers win after</span><select id="fPri"><option value="4" data-i18n="pri_4">4 captures</option><option value="5" selected data-i18n="pri_5">5 captures</option><option value="20" data-i18n="pri_20">all the goats</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tPri"><span data-i18n="priOpt">Tigers win after</span><select id="tPri"><option value="4" data-i18n="pri_4">4 captures</option><option value="5" selected data-i18n="pri_5">5 captures</option><option value="20" data-i18n="pri_20">all the goats</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Bagh Chal board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Bagh Chal =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/baghchal-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for now (decision of 15.12.2026).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par BC / bc.
+const BC=(()=>{
+ const N=5,EMPTY=-1,GOAT=0,TIGER=1,GOATS=20;   // st.b : -1 vide, 0 chèvre (siège 0), 1 tigre (siège 1)
+
+ // ---- rules(src) : prises = le nombre de chèvres prises qui fait gagner les tigres (4, 5 ou 20 = toutes).
+ function rules(src){
+  const p=+(src&&src.prises);
+  return{prises:[4,5,20].includes(p)?p:5};
+ }
+
+ // ---- Géométrie : x de 0 (a) à 4 (e), y de 0 (rangée 1) à 4 (rangée 5) ; i = y*5 + x.
+ //      ADJ[i] : les pas depuis i, [voisin, point derrière ce voisin dans la même direction ou -1].
+ //      Diagonales seulement depuis les points où x + y est pair (le dessin de l'alquerque).
+ const cells=[],byName={},ADJ=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+ const inB=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+ for(let i=0;i<N*N;i++){const{x,y}=cells[i],l=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if(!dx&&!dy)continue;if(dx&&dy&&(x+y)%2)continue;
+   if(!inB(x+dx,y+dy))continue;
+   l.push([(y+dy)*N+x+dx,inB(x+2*dx,y+2*dy)?(y+2*dy)*N+x+2*dx:-1]);}
+  ADJ.push(l);}
+ function geo(){return{n:N,cells,byName,adj:ADJ};}
+
+ // ---- init(r) : les tigres aux quatre coins, les vingt chèvres en réserve, les chèvres au trait.
+ //      main : chèvres encore à poser ; pris : chèvres prises ; seuil : prises qui font gagner les tigres ;
+ //      vus : les positions déjà vues depuis la fin de la pose (vidé à chaque prise : une prise ne se défait pas).
+ function init(r){
+  const b=new Int8Array(N*N).fill(EMPTY);
+  b[0]=b[N-1]=b[N*(N-1)]=b[N*N-1]=TIGER;
+  return{b,turn:GOAT,main:GOATS,pris:0,seuil:r.prises,vus:[]};
+ }
+
+ // ---- sig(b, turn) : la clé d'une position (pièces et trait).
+ function sig(b,turn){let s=''+turn;for(let i=0;i<N*N;i++)s+=b[i]<0?'.':b[i];return s;}
+
+ // les coups bruts du camp au trait, sans la règle des répétitions : {code, f, t, x (point pris ou -1)}
+ function raw(st){
+  const out=[],b=st.b,p=st.turn;
+  if(p===GOAT&&st.main>0){for(let i=0;i<N*N;i++)if(b[i]===EMPTY)out.push({code:cells[i].name,f:-1,t:i,x:-1});return out;}
+  for(let f=0;f<N*N;f++)if(b[f]===p)for(const[j,k]of ADJ[f]){
+   if(b[j]===EMPTY)out.push({code:cells[f].name+'-'+cells[j].name,f,t:j,x:-1});
+   else if(p===TIGER&&b[j]===GOAT&&k>=0&&b[k]===EMPTY)out.push({code:cells[f].name+'-'+cells[k].name,f,t:k,x:j});}
+  return out;
+ }
+ // la position après le coup m (sans le reste de l'état)
+ function after(st,m){const b=st.b.slice();
+  if(m.f>=0)b[m.f]=EMPTY;b[m.t]=st.turn;if(m.x>=0)b[m.x]=EMPTY;return b;}
+
+ // ---- legalMoves(st) : les coups légaux, {code, f, t, x}. Une fois la pose finie, un coup qui recrée une position
+ //      déjà vue n'en fait pas partie. Liste vide : le camp au trait est bloqué (la partie est alors déjà finie).
+ function legalMoves(st){
+  const all=raw(st);
+  if(st.main>0||!st.vus.length)return all;
+  return all.filter(m=>m.x>=0||!st.vus.includes(sig(after(st,m),1-st.turn)));
+ }
+
+ // ---- legal(st, code) : le code canonique d'un coup légal en st, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim().toLowerCase().replace(/\s+/g,'').replace(/[x:×]/g,'-');
+  if(!/^[a-e][1-5](-[a-e][1-5])?$/.test(c))return null;
+  return legalMoves(st).some(m=>m.code===c)?c:null;
+ }
+
+ // ---- play(st, code)
+ //      over : w_prises (les tigres ont pris assez de chèvres, v.n), w_tigres (les tigres n'ont aucun coup : les
+ //      chèvres gagnent), w_chevres (les chèvres n'ont aucun coup : les tigres gagnent).
+ function play(st,code){
+  const p=st.turn,m=legalMoves(st).find(x=>x.code===code);
+  const n={b:after(st,m),turn:1-p,main:st.main-(m.f<0?1:0),pris:st.pris+(m.x>=0?1:0),seuil:st.seuil,vus:st.vus};
+  if(n.main===0)n.vus=(m.x>=0?[]:st.vus.slice()).concat([sig(n.b,n.turn)]);
+  const e={p,code};if(m.x>=0)e.x=cells[m.x].name;
+  let over=null;
+  if(m.x>=0&&n.pris>=n.seuil)over={w:TIGER,why:'w_prises',v:{n:n.pris}};
+  else if(!legalMoves(n).length)over=n.turn===TIGER?{w:GOAT,why:'w_tigres'}:{w:TIGER,why:'w_chevres'};
+  return{st:n,e,last:{cells:m.f>=0?[m.f,m.t]:[m.t],x:m.x},over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,sig,GOATS};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées. Pas de sig : le moteur
+// interdit lui-même toute répétition une fois la pose finie.
+function bcReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>BC.init(BC.rules(r)),play:(st,code)=>{const c=BC.legal(st,code);return c===null?null:BC.play(st,c);}});
+}
+const REGLES={id:'baghchal',v:1,rules:BC.rules,replay:bcReplay,legal:(st,code)=>BC.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (baghchal-moteur.js), kept as they are: the name, the ends, the moves in words
+const BC_TEXTES={
+ fr:{nom:'Bagh Chal',phrase:'Quatre tigres contre vingt chèvres : prendre, ou encercler.',
+  fins:{w_prises:'les tigres ont pris assez de chèvres',w_tigres:'les tigres ne peuvent plus bouger',w_chevres:'les chèvres ne peuvent plus bouger'},
+  coup:e=>e.code.length===2?'pose en '+e.code:e.x?e.code.replace('-',' prend en '+e.x+' et va en '):e.code.replace('-',' → ')},
+ en:{nom:'Bagh Chal',phrase:'Four tigers against twenty goats: capture, or hem in.',
+  fins:{w_prises:'the tigers have captured enough goats',w_tigres:'the tigers cannot move',w_chevres:'the goats cannot move'},
+  coup:e=>e.code.length===2?'placed on '+e.code:e.x?e.code.replace('-',' takes on '+e.x+' and goes to '):e.code.replace('-',' → ')},
+ es:{nom:'Bagh Chal',phrase:'Cuatro tigres contra veinte cabras: capturar, o cercar.',
+  fins:{w_prises:'los tigres han capturado suficientes cabras',w_tigres:'los tigres no pueden moverse',w_chevres:'las cabras no pueden moverse'},
+  coup:e=>e.code.length===2?'colocada en '+e.code:e.x?e.code.replace('-',' captura en '+e.x+' y va a '):e.code.replace('-',' → ')},
+};
+const BC_I18N={fr:{
+ title:BC_TEXTES.fr.nom,lede:BC_TEXTES.fr.phrase,by:"Jeu traditionnel du Népal.",
+ cGoat:"Chèvre",cTiger:"Tigre",firstIs:"Qui joue les chèvres (elles commencent)",needConfirm:"Confirmer chaque coup",
+ priOpt:"Les tigres gagnent après",pri_4:"4 prises",pri_5:"5 prises",pri_20:"toutes les chèvres",
+ st_place:"Posez une chèvre sur un point libre.",st_pick:"Choisissez une pièce à déplacer.",st_dest:"Choisissez où elle va.",
+ cardG:"à poser : {m} · prises : {x}",cardT:"prises : {x} / {s}",
+ boardLbl:"Plateau de "+BC_TEXTES.fr.nom,
+ rules:`<summary>Règles</summary><ul><li><a href="https://fr.wikipedia.org/wiki/Bagh_Chal" target="_blank" rel="noopener">Le Bagh Chal sur Wikipédia</a></li></ul><p class="hint">Ici :</p><ul><li>les tigres gagnent à cinq chèvres prises (quatre ou toutes, au choix à la création) ; les chèvres sans coup perdent ;</li><li>une fois toutes les chèvres posées, aucun des deux camps ne peut recréer une position déjà vue : la partie ne peut pas être nulle ;</li><li>les tigres peuvent prendre pendant la pose ;</li><li>notation : points a1 à e5, colonnes a à e de gauche à droite, rangées 1 à 5 depuis le côté des chèvres ; « c3 » pose une chèvre, « a1-c3 » déplace une pièce.</li></ul>`
+},en:{
+ title:BC_TEXTES.en.nom,lede:BC_TEXTES.en.phrase,by:"A traditional game from Nepal.",
+ cGoat:"Goat",cTiger:"Tiger",firstIs:"Who plays the goats (they start)",needConfirm:"Confirm each move",
+ priOpt:"Tigers win after",pri_4:"4 captures",pri_5:"5 captures",pri_20:"all the goats",
+ st_place:"Place a goat on a free point.",st_pick:"Choose a piece to move.",st_dest:"Choose where it goes.",
+ cardG:"to place: {m} · captured: {x}",cardT:"captures: {x} / {s}",
+ boardLbl:"Board of "+BC_TEXTES.en.nom,
+ rules:`<summary>Rules</summary><ul><li><a href="https://en.wikipedia.org/wiki/Bagh-chal" target="_blank" rel="noopener">Bagh Chal on Wikipedia</a></li></ul><p class="hint">Here:</p><ul><li>the tigers win with five goats captured (four, or all of them, as chosen when the game is made); goats with no move lose;</li><li>once all the goats are placed, neither side may bring back a position already seen: the game cannot be drawn;</li><li>the tigers may capture while the goats are being placed;</li><li>notation: points a1 to e5, files a to e from the left, ranks 1 to 5 from the goats’ side; “c3” places a goat, “a1-c3” moves a piece.</li></ul>`
+},es:{
+ title:BC_TEXTES.es.nom,lede:BC_TEXTES.es.phrase,by:"Juego tradicional de Nepal.",
+ cGoat:"Cabra",cTiger:"Tigre",firstIs:"Quién juega las cabras (empiezan ellas)",needConfirm:"Confirmar cada jugada",
+ priOpt:"Los tigres ganan tras",pri_4:"4 capturas",pri_5:"5 capturas",pri_20:"todas las cabras",
+ st_place:"Coloca una cabra en un punto libre.",st_pick:"Elige una pieza para mover.",st_dest:"Elige adónde va.",
+ cardG:"por colocar: {m} · capturadas: {x}",cardT:"capturas: {x} / {s}",
+ boardLbl:"Tablero de "+BC_TEXTES.es.nom,
+ rules:`<summary>Reglas</summary><ul><li><a href="https://en.wikipedia.org/wiki/Bagh-chal" target="_blank" rel="noopener">El Bagh Chal en Wikipedia</a> (página en inglés)</li></ul><p class="hint">Aquí:</p><ul><li>los tigres ganan con cinco cabras capturadas (cuatro, o todas, a elegir al crear la partida); las cabras sin jugada pierden;</li><li>una vez colocadas todas las cabras, ningún bando puede repetir una posición ya vista: la partida no puede terminar en tablas;</li><li>los tigres pueden capturar durante la colocación;</li><li>notación: puntos a1 a e5, columnas a a e desde la izquierda, filas 1 a 5 desde el lado de las cabras; «c3» coloca una cabra, «a1-c3» mueve una pieza.</li></ul>`
+}};
+for(const L of ['fr','en','es'])Object.assign(BC_I18N[L],BC_TEXTES[L].fins);
+const G=BC.geo(),NAME=i=>G.cells[i].name,NP=25;
+// a move's code, cut in its points (indices): {f (-1 for a placement), t}; null for an unreadable code
+function parseMv(mv){const s=String(mv||'');let m=/^([a-e][1-5])$/.exec(s);if(m)return {f:-1,t:G.byName[m[1]]};
+  m=/^([a-e][1-5])-([a-e][1-5])$/.exec(s);return m?{f:G.byName[m[1]],t:G.byName[m[2]]}:null;}
+const BCTX=()=>BC_TEXTES[lang]||BC_TEXTES.en;
+// the legal move of st with code mv (it says which goat a jump takes)
+const findMv=(st,mv)=>st&&st.b?BC.legalMoves(st).find(m=>m.code===mv):null;
+const describe=(mv,st)=>{const m=findMv(st,mv);return BCTX().coup({code:String(mv),x:m&&m.x>=0?NAME(m.x):undefined});};
+// the move list: a small piece of the mover's side, then the move (× for a capture)
+function logNode(e){const s=document.createElement('span');s.className='bcm';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code.length===2?e.code:e.code.replace('-',e.x?' × ':'–')}</span>`;s.title=BCTX().coup(e);return s;}
+const logText=e=>BCTX().coup(e);
+const finText=(why,v)=>v?t(why,v):t(why);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function bcBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{if(ui.pending&&BC.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&ms.b[ui.sel]!==ms.turn)resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+const placing=st=>st.turn===0&&st.main>0;
+function bcTurnStatus({ms,idle,RST}){
+  const txt=t(placing(ms)?'st_place':ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0||ui.pending?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the goats still to place and the goats captured
+function playerCard(el,p,d){const s=d.st,x=document.createElement('div');x.className='cnt';
+  x.textContent=p===0?t('cardG',{m:s.main,x:s.pris}):t('cardT',{x:s.pris,s:s.seuil});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their arrival point; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!out.has(m.t))out.set(m.t,c);}return out;}
+// The goats' placement: one click on a free point. A move: one of my pieces (its arrivals then show), then its arrival.
+// The move then awaits confirmation (a second click on its point plays it), or is played at once with « Confirm each
+// move » off and a mouse. What the input lets one play is exactly BC.legalMoves, the engine's own list.
+function go(code,touch){if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.sel=-1;ui.pending=code;renderGame();}
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),lm=BC.legalMoves(st),minePc=st.b[i]===st.turn&&lm.some(m=>m.f===i);
+  if(ui.pending){const m=parseMv(ui.pending);if(m&&i===m.t){pendAgain();return;}resetUi();}
+  if(placing(st)){const m=lm.find(x=>x.t===i);if(m)go(m.code,touch);else renderGame();return;}
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    const m=lm.find(x=>x.f===ui.sel&&x.t===i);if(m){go(m.code,touch);return;}
+    resetUi();if(minePc)ui.sel=i;renderGame();return;}
+  if(minePc)ui.sel=i;renderGame();}
+$('needConfirm').checked=LS.get('baghchal-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('baghchal-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// 25 points S apart, rank 1 at the bottom (the goats' side); the lines of the board drawn between them.
+const NS='http://www.w3.org/2000/svg',S=80;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(i){const c=G.cells[i],x=flipped()?4-c.x:c.x,y=flipped()?c.y:4-c.y;return [x*S,y*S];}
+// the pieces, drawn in a unit circle: a tiger (orange, striped), a goat (pale, two horns)
+const TSTR='M-.93 -.32Q-.66 -.3-.5 -.18M-1 .05Q-.7 .02-.52 .12M-.9 .42Q-.64 .36-.5 .45M.93 -.32Q.66 -.3.5 -.18M1 .05Q.7 .02.52 .12M.9 .42Q.64 .36.5 .45M-.14 -.95Q0 -.72.14 -.95M0 -.98V-.62';
+const GHORN='M-.18 -.22Q-.3 -.62-.62 -.7M.18 -.22Q.3 -.62.62 -.7';
+function piece(g,i,v,op){const [x,y]=XY(i),R=S*.34,e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  const u=el('g',{transform:`scale(${R})`},e);
+  if(v===1){el('circle',{r:1,fill:'var(--tg)',stroke:'var(--tge)','stroke-width':.09},u);
+    el('path',{d:TSTR,fill:'none',stroke:'var(--tgs)','stroke-width':.13,'stroke-linecap':'round'},u);
+    el('circle',{cx:-.3,cy:.05,r:.1,fill:'var(--tgs)'},u);el('circle',{cx:.3,cy:.05,r:.1,fill:'var(--tgs)'},u);
+    el('path',{d:'M-.16 .36Q0 .5.16 .36',fill:'none',stroke:'var(--tgs)','stroke-width':.1,'stroke-linecap':'round'},u);}
+  else{el('circle',{r:1,fill:'var(--gt)',stroke:'var(--gte)','stroke-width':.09},u);
+    el('path',{d:GHORN,fill:'none',stroke:'var(--gth)','stroke-width':.16,'stroke-linecap':'round'},u);
+    el('circle',{cx:-.28,cy:.08,r:.09,fill:'var(--gth)'},u);el('circle',{cx:.28,cy:.08,r:.09,fill:'var(--gth)'},u);}
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.42,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'5 4'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.12,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const cross=(g,i)=>{const [x,y]=XY(i),k=S*.13;return el('path',{d:`M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}`,stroke:'var(--danger)','stroke-width':3.5,'stroke-linecap':'round','pointer-events':'none'},g);};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:BC.init(BC.rules({}));
+  const pad=S*.5,cp=coordsOn?S*.35:0,vb=[-pad-cp,-pad,4*S+2*pad+cp,4*S+2*pad+cp];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const lm=mine?BC.legalMoves(ms):[];
+  const pm=mine?parseMv(ui.pending):null,pmv=pm?findMv(ms,ui.pending):null;
+  const from=pm?pm.f:mine?ui.sel:-1,to=pm?pm.t:-1;
+  const targets=mine&&!pm&&ui.sel>=0?lm.filter(m=>m.f===ui.sel):[];
+  const click=new Set();
+  if(mine){if(placing(ms))for(const m of lm)click.add(m.t);else{for(const m of lm)click.add(m.f);for(const m of targets)click.add(m.t);}if(pm)click.add(pm.t);}
+  // the lines, then the points
+  const ln=el('g',{stroke:'var(--ln)','stroke-width':3,'stroke-linecap':'round'},svg);
+  for(let i=0;i<NP;i++)for(const [j] of G.adj[i])if(j>i){const [x1,y1]=XY(i),[x2,y2]=XY(j);el('line',{x1,y1,x2,y2},ln);}
+  const pts=el('g',{},svg);
+  for(let i=0;i<NP;i++){const [x,y]=XY(i),e=el('g',{'data-i':i},pts);
+    el('circle',{cx:x,cy:y,r:S*.46,fill:'transparent'},e);el('circle',{cx:x,cy:y,r:S*.07,fill:'var(--ln)'},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<5;k++){const x=(flipped()?4-k:k)*S,y=(flipped()?k:4-k)*S;
+      el('text',{class:'coord',x,y:4*S+pad*.8+cp*.4,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.24},svg).textContent=String.fromCharCode(97+k);
+      el('text',{class:'coord',x:-pad*.8-cp*.4,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.24},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): where the piece came from, where it went, the goat taken
+  const L=sh&&sh.d.last;
+  if(L&&L.cells&&from<0&&!pm){if(L.cells.length===2)ring(pcs,L.cells[0],true,2,'var(--muted)',S*.3);}
+  for(let i=0;i<NP;i++){const v=st.b[i];if(v>=0){if(i===from&&to>=0)piece(pcs,i,v,.3);else if(!(pmv&&pmv.x===i))piece(pcs,i,v);else piece(pcs,i,v,.35);}}
+  if(L&&L.cells&&from<0&&!pm){ring(pcs,L.cells[L.cells.length-1],false,2.6,'var(--accent)');if(L.x>=0)cross(pcs,L.x);}
+  // the move under way: the piece chosen ringed; once its arrival is chosen, drawn there, dashed; the goat it takes crossed
+  if(pm){piece(pcs,pm.t,ms.turn);ring(pcs,pm.t,true,2.6,'var(--accent)');if(pmv&&pmv.x>=0)cross(pcs,pmv.x);}
+  else if(from>=0)ring(pcs,from,false,2.8,'var(--accent)');
+  // the arrivals of the piece chosen: a dot; on a jump, the goat it would take ringed
+  for(const m of targets){dot(pcs,m.t);if(m.x>=0)ring(pcs,m.x,true,2.4,'var(--danger)',S*.4);}
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.18,fill:'none',stroke:'var(--mk)','stroke-width':2.4},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the goat to place, or the piece chosen on one of its arrivals
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending)return;const ms=sh.ms,lm=BC.legalMoves(ms);
+  if(placing(ms)?lm.some(m=>m.t===i):ui.sel>=0&&lm.some(m=>m.f===ui.sel&&m.t===i))piece(gh,i,ms.turn,.45);}
+
+// ---------- the interface with common/core.js ----------
+// No computer for this game (decision of 15.12.2026): no levels, no hint; face to face and analysis only.
+const GAME={id:'baghchal',seatCol:s=>s?'cTiger':'cGoat',
+  size:'baghchal',i18n:BC_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({prises:$(p+'Pri')?+$(p+'Pri').value:5}),
+  replay:REGLES.replay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second click on its point plays it
+  board:bcBoard,turnStatus:bcTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>r.prises!==5?t('priOpt')+' '+t('pri_'+r.prises):'',
+  sgf:{sz:5},   // no SGF number for Bagh Chal: the moves' codes are the notation (« c3 », « a1-c3 »)
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Pri','prises',5);   // the number of captures, as last chosen
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
