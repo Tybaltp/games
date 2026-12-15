@@ -5,16 +5,19 @@
 // letter, 6 or 8 characters, until 11.2026) are still read: 6/8 and 7/9 characters never overlap. Mochalunt matches
 // begun peer to peer go by their links only (mochalunt.html#join-<code>-…); a match of the game server (step 8) has a
 // code like a game's, mo + 5 (the players') or mo + 7 (the spectators'), opened on mochalunt.html.
-// n: the game's name (messages)
+// n: the game's name (messages), in French; nl: {en, es}, its name in the other languages when it differs (Échecs:
+// Chess, Ajedrez), read by codeN
 // beta: a game shown with a « beta » label wherever its name is (codeNom in a list, .gbeta on a card or a header)
 // off: the opponents not offered yet for it ('ai' the computer, 'link' a player online): shown as unavailable (common/accueil.js)
 // essai: the opponents offered with a « beta » label of their own (the game itself is not in beta)
 const CODE_GAMES={pe:{id:'pente',n:'Pente',page:'pente',old:'p'},pd:{id:'pdd',n:'Ponte del Diavolo',page:'pontedeldiavolo',old:'d'},ze:{id:'zertz',n:'Zèrtz',page:'zertz',old:'z'},gy:{id:'gyges',n:'Gygès',page:'gyges',old:'g'},
   ar:{id:'arimaa',n:'Arimaa',page:'arimaa',old:'a'},vo:{id:'volo',n:'Volo',page:'volo',old:'v'},ti:{id:'tintas',n:'Tintas',page:'tintas',old:'t'},db:{id:'dblk',n:'Diagonal Blocks',page:'diagonalblocks',old:'b'},qu:{id:'quarto',n:'Quarto',page:'quarto',old:'q'},py:{id:'pylos',n:'Pylos',page:'pylos',old:'l'},
-  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},en:{id:'entropy',n:'Entropy',page:'entropy',beta:1},tw:{id:'tumbleweed',n:'Tumbleweed',page:'tumbleweed',old:'w',beta:1,off:['ai']},sp:{id:'splits',n:'Splits',page:'splits',essai:['ai']},hx:{id:'hex',n:'Hex',page:'hex',beta:1,off:['link']},am:{id:'amazons',n:'Amazons',page:'amazons',beta:1,off:['link']},tx:{id:'twixt',n:'TwixT',page:'twixt',beta:1,off:['link']},fd:{id:'fendo',n:'Fendo',page:'fendo',beta:1,off:['link']},re:{id:'reversi',n:'Reversi',page:'reversi',beta:1,off:['link']},lo:{id:'loa',n:'Lines of Action',page:'loa',beta:1,off:['link']},qr:{id:'quoridor',n:'Quoridor',page:'quoridor',beta:1,off:['link']},
+  ay:{id:'ayu',n:'Ayu',page:'ayu',old:'y'},sl:{id:'slither',n:'Slither',page:'slither',old:'s'},si:{id:'siam',n:'Siam',page:'siam',old:'m'},en:{id:'entropy',n:'Entropy',page:'entropy',beta:1},tw:{id:'tumbleweed',n:'Tumbleweed',page:'tumbleweed',old:'w',beta:1,off:['ai']},sp:{id:'splits',n:'Splits',page:'splits',essai:['ai']},hx:{id:'hex',n:'Hex',page:'hex',beta:1,off:['link']},am:{id:'amazons',n:'Amazons',page:'amazons',beta:1,off:['link']},tx:{id:'twixt',n:'TwixT',page:'twixt',beta:1,off:['link']},fd:{id:'fendo',n:'Fendo',page:'fendo',beta:1,off:['link']},re:{id:'reversi',n:'Reversi',page:'reversi',beta:1,off:['link']},lo:{id:'loa',n:'Lines of Action',page:'loa',beta:1,off:['link']},qr:{id:'quoridor',n:'Quoridor',page:'quoridor',beta:1,off:['link']},ec:{id:'echecs',n:'Échecs',nl:{en:'Chess',es:'Ajedrez'},page:'echecs',beta:1,off:['ai','link']},
   mo:{id:'mochalunt',n:'Mochalunt',page:'mochalunt'}};
-// a game's name in a list of games (a select): with « (beta) » for a game in beta
-const codeNom=g=>g.n+(g.beta?' (beta)':'');
+// a game's name in language l (default: the page's language: lang on a game's page and the home page, else SLANG of
+// common/salle.js, else the <html> lang), then in a list of games (a select): with « (beta) » for a game in beta
+const codeN=(g,l)=>{l=l||(typeof lang!=='undefined'&&lang)||(typeof SLANG!=='undefined'&&SLANG)||(typeof document!=='undefined'&&document.documentElement.lang)||'fr';return g.nl&&g.nl[String(l).slice(0,2)]||g.n;};
+const codeNom=(g,l)=>codeN(g,l)+(g.beta?' (beta)':'');
 const codeById=id=>Object.values(CODE_GAMES).find(g=>g.id===id)||null;
 // the game of a code without its dash (new: 7 or 9 characters, former: 6 or 8), null if none; a spectators' code
 const codeGame=c=>{c=String(c||'');if(c.length===7||c.length===9)return CODE_GAMES[c.slice(0,2)]||null;

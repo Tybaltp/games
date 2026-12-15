@@ -274,7 +274,7 @@ const WH = (function () {
   }
   function avis(d) {
     if (!d || (d.quoi !== 'assis' && d.quoi !== 'trait')) return;
-    const g = jeuDe(d.jeu), texte = t(d.quoi === 'assis' ? 'aSit' : 'aTurn', { n: d.nom || '…', g: g.n });
+    const g = jeuDe(d.jeu), texte = t(d.quoi === 'assis' ? 'aSit' : 'aTurn', { n: d.nom || '…', g: typeof codeN === 'function' ? codeN(g) : g.n });
     const href = g.page + '.html#join-' + (typeof codeShow === 'function' ? codeShow(d.code) : d.code);
     if (d.ici) { if (document.hidden) { bip(); notifier(texte, href); } return; }
     bip(); notifier(texte, href);

@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Échecs</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Échecs: palette (light, dark), board and pieces (img/echecs, Chessnut); the shared layout is in common/games.css. White (s0) starts. */
+:root{
+  --bg:#ece8e0;--panel:#f8f6f1;--ink:#24211c;--muted:#6d665b;--line:#d8d1c4;
+  --accent:#7a5a2e;--accent-ink:#ffffff;--danger:#b3261e;
+  --sqL:#efdcbc;--sqD:#b98b5c;--lab:#6d665b;--last:#e7c23e;--selc:#7ab0c8;--chk:#e0362c;--mk:#24211c;--dest:#3d6b3a;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1816;--panel:#24211e;--ink:#ebe6dd;--muted:#a39b8e;--line:#3a352f;
+  --accent:#d8ae6c;--accent-ink:#2a1e0c;--danger:#ef8579;
+  --sqL:#a99474;--sqD:#6e5640;--lab:#a39b8e;--last:#d9b43a;--selc:#6aa2bb;--chk:#ff4a3d;--mk:#ebe6dd;--dest:#1d3a1b;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1a1816;--panel:#24211e;--ink:#ebe6dd;--muted:#a39b8e;--line:#3a352f;
+  --accent:#d8ae6c;--accent-ink:#2a1e0c;--danger:#ef8579;
+  --sqL:#a99474;--sqD:#6e5640;--lab:#a39b8e;--last:#d9b43a;--selc:#6aa2bb;--chk:#ff4a3d;--mk:#ebe6dd;--dest:#1d3a1b;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:var(--sqD);border-color:transparent;border-radius:6px;overflow:hidden}
+.board [data-i]{cursor:default}
+.board [data-i].pt,.board [data-promo]{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+ol.log .ecm{font-variant-numeric:tabular-nums;white-space:nowrap}
+#varLine{margin:0 0 6px}
+/* Crazyhouse: the pieces in hand, on each player's card */
+.player .hand{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px;font-size:.72rem;color:var(--muted);min-height:26px;align-items:center}
+.player .hand.none{min-height:0}
+.player .hand>*{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px;border:1px solid var(--line);background:var(--sqL)}
+.player .hand>button{cursor:pointer;border-color:var(--accent)}
+.player .hand>button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.player .hand img{width:24px;height:24px}
+.player .hand small{position:absolute;right:-2px;bottom:-3px;font-size:.62rem;font-weight:600;color:var(--ink);background:var(--panel);border-radius:6px;padding:0 3px;line-height:1.25}
+</style>
+<style>
+/* accueil : ce qui est propre aux Échecs ; le reste dans common/accueil.css. Le fond : l'échiquier en cours de partie
+   (img/accueil/echecs.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/echecs.svg);--accImgD:url(../img/accueil/echecs-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#7a5a2e;--accTintD:#d8ae6c}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="echecs.html"><b id="ttl" style="font-weight:inherit">Échecs</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="ec-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cVar"><span data-i18n="varOpt">Variant</span><select id="cVar"><option value="std" data-i18n="var_std">Chess</option><option value="960" data-i18n="var_960">Chess960</option><option value="noc" data-i18n="var_noc">No castling</option><option value="zh" data-i18n="var_zh">Crazyhouse</option></select></label>
+        <label for="cN960" id="cN960L" hidden><span data-i18n="n960">Position (0 to 959)</span><input id="cN960" class="txt" type="number" min="0" max="959" step="1" inputmode="numeric"></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aVar"><span data-i18n="varOpt">Variant</span><select id="aVar"><option value="std" data-i18n="var_std">Chess</option><option value="960" data-i18n="var_960">Chess960</option><option value="noc" data-i18n="var_noc">No castling</option><option value="zh" data-i18n="var_zh">Crazyhouse</option></select></label>
+        <label for="aN960" id="aN960L" hidden><span data-i18n="n960">Position (0 to 959)</span><input id="aN960" class="txt" type="number" min="0" max="959" step="1" inputmode="numeric"></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fVar"><span data-i18n="varOpt">Variant</span><select id="fVar"><option value="std" data-i18n="var_std">Chess</option><option value="960" data-i18n="var_960">Chess960</option><option value="noc" data-i18n="var_noc">No castling</option><option value="zh" data-i18n="var_zh">Crazyhouse</option></select></label>
+        <label for="fN960" id="fN960L" hidden><span data-i18n="n960">Position (0 to 959)</span><input id="fN960" class="txt" type="number" min="0" max="959" step="1" inputmode="numeric"></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tVar"><span data-i18n="varOpt">Variant</span><select id="tVar"><option value="std" data-i18n="var_std">Chess</option><option value="960" data-i18n="var_960">Chess960</option><option value="noc" data-i18n="var_noc">No castling</option><option value="zh" data-i18n="var_zh">Crazyhouse</option></select></label>
+        <label for="tN960" id="tN960L" hidden><span data-i18n="n960">Position (0 to 959)</span><input id="tN960" class="txt" type="number" min="0" max="959" step="1" inputmode="numeric"></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Chessboard"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><p class="hint" id="varLine" hidden></p><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=15"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Échecs =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/echecs-moteur.js,
+// 15.12.2026; checked by perft against published counts); its section below is taken as it is, line for line. The
+// board, the input and the texts are written around it. No computer for now (decision of Thibault, 15.12.2026).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par EC / ec.
+const EC=(()=>{
+ // Pièces : type 1 pion, 2 cavalier, 3 fou, 4 tour, 5 dame, 6 roi ; + 8 pour Noir ; 0 case vide.
+ const P=1,N=2,B=3,R=4,Q=5,K=6,LET=' PNBRQK',VARS=['std','960','noc','zh'];
+ // Cases : i = rangée*8 + colonne, a1 = 0, h1 = 7, a8 = 56.
+ const name=i=>String.fromCharCode(97+(i&7))+((i>>3)+1);
+ const SQ={};for(let i=0;i<64;i++)SQ[name(i)]=i;
+ const DIRS=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];   // 0-3 : en ligne ; 4-7 : en diagonale
+ const RAY=[],KNI=[],KIN=[];
+ for(let i=0;i<64;i++){const f=i&7,r=i>>3,rays=[],kn=[],ki=[];
+  for(const[df,dr]of DIRS){const L=[];let x=f+df,y=r+dr;while(x>=0&&x<8&&y>=0&&y<8){L.push(y*8+x);x+=df;y+=dr;}rays.push(L);
+   if(f+df>=0&&f+df<8&&r+dr>=0&&r+dr<8)ki.push((r+dr)*8+f+df);}
+  for(const[df,dr]of[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]])if(f+df>=0&&f+df<8&&r+dr>=0&&r+dr<8)kn.push((r+dr)*8+f+df);
+  RAY.push(rays);KNI.push(kn);KIN.push(ki);}
+ const col=pc=>pc>>3,typ=pc=>pc&7;
+
+ // ---- rules(src) : la variante ('std', '960', 'noc' sans roque, 'zh' Crazyhouse) ; au 960, le numéro de la position
+ //      de départ (0 à 959) est gardé s'il est valide, sinon 518 (la position classique) ; rules() ne le tire jamais.
+ function rules(src){
+  const v=src&&VARS.includes(src.variante)?src.variante:'std',r={variante:v};
+  if(v==='960'){const n=+src.n960;r.n960=Number.isInteger(n)&&n>=0&&n<960?n:518;}
+  return r;
+ }
+ // la rangée du fond (types de pièces, colonnes a à h) de la position n du 960, numérotation de Scharnagl
+ function back960(n){const row=new Array(8).fill(0),free=()=>row.map((x,i)=>x?-1:i).filter(i=>i>=0);
+  row[2*(n%4)+1]=B;n=Math.floor(n/4);row[2*(n%4)]=B;n=Math.floor(n/4);
+  row[free()[n%6]]=Q;n=Math.floor(n/6);
+  const KNP=[[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]][n],f5=free();row[f5[KNP[0]]]=N;row[f5[KNP[1]]]=N;
+  const f3=free();row[f3[0]]=R;row[f3[1]]=K;row[f3[2]]=R;return row;}
+ function geo(){return{n:8,name,SQ};}
+
+ // ---- init(r) : la position de départ. st : b (64 cases), turn (siège au trait : 0 Blanc, 1 Noir), cr (les cases des
+ //      tours qui peuvent encore roquer : [Blanc côté h, Blanc côté a, Noir côté h, Noir côté a], -1 : plus de roque de
+ //      ce côté), ep (la case que le pion vient de franchir de deux pas, -1 sinon), hm (demi-coups depuis la dernière
+ //      prise ou le dernier coup de pion), fm (numéro du coup), ks (cases des deux rois), hand (Crazyhouse : la réserve
+ //      de chaque camp, par type), pm (Crazyhouse : 1 sur une pièce issue d'une promotion), hist (les clés des positions
+ //      depuis le dernier coup irréversible, la dernière étant la position présente).
+ function init(r){
+  r=rules(r);const v=r.variante,row=v==='960'?back960(r.n960):[R,N,B,Q,K,B,N,R],b=new Int8Array(64);
+  for(let f=0;f<8;f++){b[f]=row[f];b[8+f]=P;b[48+f]=P|8;b[56+f]=row[f]|8;}
+  const kf=row.indexOf(K),ra=row.indexOf(R),rh=row.lastIndexOf(R);
+  const st={v,b,turn:0,cr:v==='noc'?[-1,-1,-1,-1]:[rh,ra,56+rh,56+ra],ep:-1,hm:0,fm:1,ks:[kf,56+kf],
+   hand:v==='zh'?[[0,0,0,0,0,0],[0,0,0,0,0,0]]:null,pm:v==='zh'?new Int8Array(64):null,hist:[]};
+  st.hist=[key(st,gen(st))];
+  return st;
+ }
+
+ // la case s est-elle attaquée par le camp c ?
+ function attacked(b,s,c){
+  const f=s&7,r=s>>3,pw=P|c<<3;
+  if(c===0){if(r>0&&((f>0&&b[s-9]===pw)||(f<7&&b[s-7]===pw)))return true;}
+  else if(r<7&&((f>0&&b[s+7]===pw)||(f<7&&b[s+9]===pw)))return true;
+  const kn=N|c<<3,kg=K|c<<3,rk=R|c<<3,bs=B|c<<3,qn=Q|c<<3;
+  for(const j of KNI[s])if(b[j]===kn)return true;
+  for(const j of KIN[s])if(b[j]===kg)return true;
+  const rays=RAY[s];
+  for(let d=0;d<8;d++){const L=rays[d],a=d<4?rk:bs;
+   for(let k=0;k<L.length;k++){const x=b[L[k]];if(x){if(x===a||x===qn)return true;break;}}}
+  return false;
+ }
+ const inCheck=(st,c)=>attacked(st.b,st.ks[c],1-c);
+
+ // la position après le coup m (objet de gen), sans contrôle de légalité ni historique
+ function apply(st,m){
+  const c=st.turn,o=1-c,b=st.b.slice(),cr=st.cr.slice(),ks=st.ks.slice(),pm=st.pm?st.pm.slice():null;
+  const hand=st.hand?[st.hand[0].slice(),st.hand[1].slice()]:null;
+  let ep=-1,hm=st.hm+1;
+  if(m.drop){b[m.t]=m.drop|c<<3;hand[c][m.drop]--;if(pm)pm[m.t]=0;if(m.drop===P)hm=0;}
+  else if(m.cs!==undefined){const back=c*56,kt=back+(m.cs?2:6),rt=back+(m.cs?3:5);
+   b[m.f]=0;b[m.rs]=0;b[kt]=K|c<<3;b[rt]=R|c<<3;if(pm){pm[m.f]=0;pm[m.rs]=0;}ks[c]=kt;cr[c*2]=cr[c*2+1]=-1;}
+  else{const pc=b[m.f],cs=m.ep?m.t+(c?8:-8):m.t,cap=b[cs];
+   if(cap){hm=0;if(hand)hand[c][pm[cs]?P:typ(cap)]++;b[cs]=0;
+    for(let k=0;k<4;k++)if(cr[k]===cs)cr[k]=-1;}
+   if(typ(pc)===P){hm=0;if(Math.abs(m.t-m.f)===16)ep=(m.t+m.f)>>1;}
+   b[m.t]=m.pro?m.pro|c<<3:pc;b[m.f]=0;
+   if(pm){const w=m.pro?1:pm[m.f];pm[cs]=0;pm[m.f]=0;pm[m.t]=w;}
+   if(typ(pc)===K){ks[c]=m.t;cr[c*2]=cr[c*2+1]=-1;}
+   for(let k=0;k<4;k++)if(cr[k]===m.f)cr[k]=-1;}
+  return{v:st.v,b,turn:o,cr,ep,hm,fm:st.fm+(c?1:0),ks,hand,pm,hist:st.hist};
+ }
+
+ // ---- gen(st) : les coups légaux, objets {code, f (départ, -1 pour un parachutage), t (arrivée), pro? (promotion),
+ //      ep? (prise en passant), cs? (roque : 0 côté h, 1 côté a), rs? (case de la tour du roque), drop? (type parachuté)}
+ function gen(st){
+  const b=st.b,c=st.turn,o=1-c,out=[],ps=[];
+  const add=(f,t,x)=>ps.push(Object.assign({f,t},x||{}));
+  for(let i=0;i<64;i++){const pc=b[i];if(!pc||col(pc)!==c)continue;const tp=typ(pc);
+   if(tp===P){const d=c?-8:8,r=i>>3,last=c?0:7,start=c?6:1,f=i&7,j=i+d;
+    const push=(t,x)=>{if((t>>3)===last)for(const p of[Q,R,B,N])add(i,t,Object.assign({pro:p},x));else add(i,t,x);};
+    if(!b[j]){push(j);if(r===start&&!b[j+d])add(i,j+d);}
+    for(const df of[-1,1]){if(f+df<0||f+df>7)continue;const t=j+df;
+     if(b[t]&&col(b[t])===o)push(t);else if(t===st.ep&&!b[t])add(i,t,{ep:1});}}
+   else if(tp===N||tp===K){for(const t of(tp===N?KNI:KIN)[i])if(!b[t]||col(b[t])===o)add(i,t);}
+   else{const d0=tp===B?4:0,d1=tp===R?4:8;
+    for(let d=d0;d<d1;d++){for(const t of RAY[i][d]){if(!b[t])add(i,t);else{if(col(b[t])===o)add(i,t);break;}}}}}
+  // le roque (960 compris) : la vérification du chemin ici, l'échec final avec les autres coups
+  const kf=st.ks[c];
+  for(let s=0;s<2;s++){const rs=st.cr[c*2+s];if(rs<0||b[rs]!==(R|c<<3)||b[kf]!==(K|c<<3))continue;
+   const back=c*56,kt=back+(s?2:6),rt=back+(s?3:5),lo=Math.min(kf,kt,rs,rt),hi=Math.max(kf,kt,rs,rt);
+   let ok=true;for(let x=lo;x<=hi&&ok;x++)if(x!==kf&&x!==rs&&b[x])ok=false;
+   if(!ok||attacked(b,kf,o))continue;
+   const bb=b.slice();bb[kf]=0;const step=kt>kf?1:-1;
+   for(let x=kf;x!==kt+step&&ok;x+=step)if(x!==kf&&attacked(bb,x,o))ok=false;
+   if(kt===kf&&ok)ok=true;
+   if(ok)ps.push({f:kf,t:kt,cs:s,rs});}
+  // le parachutage (Crazyhouse)
+  if(st.hand)for(let tp=1;tp<=5;tp++)if(st.hand[c][tp])for(let t=0;t<64;t++){if(b[t])continue;if(tp===P&&((t>>3)===0||(t>>3)===7))continue;ps.push({f:-1,t,drop:tp});}
+  for(const m of ps){const n=apply(st,m);if(!attacked(n.b,n.ks[c],o)){m.code=codeOf(m);out.push(m);}}
+  return out;
+ }
+ const codeOf=m=>m.drop?LET[m.drop]+'@'+name(m.t):m.cs!==undefined?(m.cs?'O-O-O':'O-O'):name(m.f)+name(m.t)+(m.pro?LET[m.pro].toLowerCase():'');
+
+ // la clé d'une position (pour les répétitions) : pièces, trait, roques, prise en passant possible, réserve, promues
+ function key(st,moves){
+  let s=String.fromCharCode(...Array.from(st.b,x=>x+64))+st.turn+st.cr.join(',');
+  if(st.ep>=0&&moves.some(m=>m.ep))s+='e'+st.ep;
+  if(st.hand)s+='h'+st.hand[0].join('')+st.hand[1].join('')+'p'+Array.from(st.pm).join('');
+  return s;
+ }
+ // matériel insuffisant pour mater, des deux côtés (hors Crazyhouse)
+ function dead(st){if(st.hand)return false;let minors=0,knights=0;const bc=new Set();
+  for(let i=0;i<64;i++){const tp=typ(st.b[i]);if(!st.b[i]||tp===K)continue;
+   if(tp===P||tp===R||tp===Q)return false;minors++;if(tp===N)knights++;else bc.add(((i>>3)+(i&7))&1);}
+  return minors<=1||(knights===0&&bc.size===1);}
+ const repCount=st=>{const k=st.hist[st.hist.length-1];let n=0;for(const x of st.hist)if(x===k)n++;return n;};
+ const claimable=st=>repCount(st)>=3||st.hm>=100;
+
+ // ---- legalMoves(st) : les coups légaux, et « claim » quand la nulle peut être réclamée.
+ function legalMoves(st){const L=gen(st);if(claimable(st))L.push({code:'claim'});return L;}
+
+ // ---- legal(st, code) : le code canonique d'un coup légal, ou null (casse et espaces indifférents ; le roque écrit
+ //      O-O, 0-0, roi vers sa case d'arrivée ou roi « prenant » sa tour).
+ function legal(st,code){
+  if(typeof code!=='string')return null;let c=code.trim();
+  if(/^claim$/i.test(c))return claimable(st)?'claim':null;
+  if(/^[o0]-[o0]$/i.test(c))c='O-O';else if(/^[o0]-[o0]-[o0]$/i.test(c))c='O-O-O';
+  else if(/^[pnbrq]@[a-h][1-8]$/i.test(c))c=c[0].toUpperCase()+'@'+c.slice(2).toLowerCase();
+  else c=c.toLowerCase();
+  const L=gen(st);if(L.some(m=>m.code===c))return c;
+  const m=/^([a-h][1-8])([a-h][1-8])$/.exec(c);
+  if(m&&SQ[m[1]]===st.ks[st.turn]){const t=SQ[m[2]],cs=L.find(x=>x.cs!==undefined&&(x.rs===t||x.t===t));if(cs)return cs.code;}
+  return null;
+ }
+
+ // la notation algébrique (SAN, lettres anglaises : la page les traduit) du coup m joué en st, n la position atteinte,
+ // L les coups légaux en st, L2 ceux de l'adversaire en n
+ function san(st,m,L,n,L2){let s;
+  if(m.cs!==undefined)s=m.cs?'O-O-O':'O-O';
+  else if(m.drop)s=LET[m.drop]+'@'+name(m.t);
+  else{const tp=typ(st.b[m.f]),cap=m.ep||!!st.b[m.t];
+   if(tp===P)s=(cap?name(m.f)[0]+'x':'')+name(m.t)+(m.pro?'='+LET[m.pro]:'');
+   else{const oth=L.filter(x=>x.f>=0&&x.f!==m.f&&x.t===m.t&&x.cs===undefined&&st.b[x.f]===st.b[m.f]);let dis='';
+    if(oth.length){if(!oth.some(x=>(x.f&7)===(m.f&7)))dis=name(m.f)[0];else if(!oth.some(x=>(x.f>>3)===(m.f>>3)))dis=name(m.f)[1];else dis=name(m.f);}
+    s=LET[tp]+dis+(cap?'x':'')+name(m.t);}}
+  if(inCheck(n,n.turn))s+=L2.length?'+':'#';
+  return s;}
+
+ // ---- play(st, code) : le coup joué ; la fin de partie : mat, pat, matériel insuffisant, cinq répétitions, 75 coups,
+ //      ou la nulle réclamée (« claim »).
+ function play(st,code){
+  const p=st.turn;
+  if(code==='claim'){const n=Object.assign({},st,{hist:st.hist.slice()}),rep=repCount(st)>=3;
+   return{st:n,e:{p,code,san:'claim'},last:{cells:[]},over:{w:-1,why:rep?'w_rep3':'w_50'}};}
+  const L=gen(st),m=L.find(x=>x.code===code),n=apply(st,m),L2=gen(n);
+  const irr=n.hm===0||!!m.drop;
+  n.hist=(irr?[]:st.hist.slice());n.hist.push(key(n,L2));
+  const chk=inCheck(n,n.turn),e={p,code,san:san(st,m,L,n,L2)};
+  if(m.drop)e.drop=LET[m.drop];
+  const cells=m.cs!==undefined?[m.f,n.ks[p],m.rs]:m.drop?[m.t]:[m.f,m.t];
+  let over=null;
+  if(!L2.length)over=chk?{w:p,why:'w_mate'}:{w:-1,why:'w_stale'};
+  else if(dead(n))over={w:-1,why:'w_dead'};
+  else if(repCount(n)>=5)over={w:-1,why:'w_rep5'};
+  else if(n.hm>=150)over={w:-1,why:'w_75'};
+  return{st:n,e,last:{cells,chk:chk?n.ks[n.turn]:-1},over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,gen,apply,attacked,inCheck,back960,name,SQ,claimable,repCount,LET};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées ; les répétitions sont
+// comptées par le moteur lui-même (st.hist : cinq fois, nulle automatique ; trois fois, nulle réclamable)
+function ecReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>EC.init(EC.rules(r)),play:(st,code)=>{const c=EC.legal(st,code);return c===null?null:EC.play(st,c);}});
+}
+const REGLES={id:'echecs',v:1,rules:EC.rules,replay:ecReplay,legal:(st,code)=>EC.legal(st,code),drawOffer:true};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (echecs-moteur.js), kept as they are: the name, the rules in brief, the ends, the moves in words
+const EC_TEXTES={
+ fr:{nom:'Échecs',phrase:'Mettez le roi adverse en échec et mat.',
+  regles:['Échiquier de 8 × 8 ; chaque camp a huit pions, deux cavaliers, deux fous, deux tours, une dame et un roi. Les Blancs commencent.',
+   'Chaque pièce a sa marche ; on prend en allant sur la case d’une pièce adverse. Un coup ne peut jamais laisser son propre roi en échec.',
+   'Coups spéciaux : le roque, la prise en passant, la promotion du pion qui atteint la dernière rangée (dame, tour, fou ou cavalier, au choix).',
+   'Le mat gagne. Le pat, le matériel insuffisant, cinq répétitions et 75 coups sans prise ni coup de pion font nulle d’eux-mêmes ; trois répétitions ou 50 coups permettent de la réclamer.'],
+  fins:{w_mate:'échec et mat',w_stale:'pat',w_dead:'matériel insuffisant pour mater',w_rep5:'la même position une cinquième fois',w_75:'75 coups sans prise ni coup de pion',w_rep3:'nulle réclamée : la même position trois fois',w_50:'nulle réclamée : 50 coups sans prise ni coup de pion'},
+  coup:e=>e.code==='claim'?'réclame la nulle':e.san},
+ en:{nom:'Chess',phrase:'Checkmate your opponent’s king.',
+  regles:['8 × 8 board; each side has eight pawns, two knights, two bishops, two rooks, a queen and a king. White moves first.',
+   'Each piece has its own way of moving; you capture by moving onto an opposing piece. A move may never leave your own king in check.',
+   'Special moves: castling, en passant, and promotion of a pawn reaching the last rank (queen, rook, bishop or knight, as you choose).',
+   'Checkmate wins. Stalemate, insufficient material, a fivefold repetition and 75 moves without a capture or pawn move draw by themselves; a threefold repetition or 50 such moves let you claim a draw.'],
+  fins:{w_mate:'checkmate',w_stale:'stalemate',w_dead:'insufficient material to mate',w_rep5:'the same position a fifth time',w_75:'75 moves without a capture or pawn move',w_rep3:'draw claimed: the same position three times',w_50:'draw claimed: 50 moves without a capture or pawn move'},
+  coup:e=>e.code==='claim'?'claims a draw':e.san},
+ es:{nom:'Ajedrez',phrase:'Da jaque mate al rey contrario.',
+  regles:['Tablero de 8 × 8; cada bando tiene ocho peones, dos caballos, dos alfiles, dos torres, una dama y un rey. Empiezan las blancas.',
+   'Cada pieza tiene su movimiento; se captura yendo a la casilla de una pieza contraria. Una jugada nunca puede dejar al propio rey en jaque.',
+   'Jugadas especiales: el enroque, la captura al paso y la promoción del peón que llega a la última fila (dama, torre, alfil o caballo, a elegir).',
+   'El mate gana. El ahogado, el material insuficiente, cinco repeticiones y 75 jugadas sin captura ni movimiento de peón son tablas por sí solos; tres repeticiones o 50 jugadas permiten reclamarlas.'],
+  fins:{w_mate:'jaque mate',w_stale:'rey ahogado',w_dead:'material insuficiente para dar mate',w_rep5:'la misma posición por quinta vez',w_75:'75 jugadas sin captura ni movimiento de peón',w_rep3:'tablas reclamadas: la misma posición tres veces',w_50:'tablas reclamadas: 50 jugadas sin captura ni movimiento de peón'},
+  coup:e=>e.code==='claim'?'reclama tablas':e.san},
+};
+
+const PIECE_SET='img/echecs/';   // Chessnut, by Alexis Luengas (Apache 2.0): img/echecs/LISEZMOI.md
+// the piece letters of the notation in each language (the engine writes the English ones)
+const SAN_L={fr:{K:'R',Q:'D',R:'T',B:'F',N:'C',P:'P'},es:{K:'R',Q:'D',R:'T',B:'A',N:'C',P:'P'}};
+const sanL=s=>{const M=SAN_L[lang];return M?String(s).replace(/[KQRBNP]/g,c=>M[c]):String(s);};
+const ruleLi=(L,lab,extra)=>`<ul>${EC_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}${extra.map(([k,v])=>`<li><b>${k}</b> : ${v}</li>`).join('')}</ul>`;
+const EC_I18N={fr:{
+ title:EC_TEXTES.fr.nom,lede:EC_TEXTES.fr.phrase,by:"Jeu traditionnel, règles de la FIDE.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui a les Blancs",needConfirm:"Confirmer chaque coup",
+ st_pick:"Choisissez une pièce.",st_dest:"Choisissez où va la pièce.",st_promo:"Choisissez la pièce de la promotion.",st_drop:"Choisissez la case du parachutage.",st_check:"Échec !",
+ claimBtn:"Réclamer la nulle",claimRep:"La même position est revenue trois fois : vous pouvez réclamer la nulle.",claim50:"50 coups sans prise ni coup de pion : vous pouvez réclamer la nulle.",
+ varOpt:"Variante",var_std:"Échecs",var_960:"Échecs 960",var_noc:"Sans roque",var_zh:"Crazyhouse",n960:"Position (0 à 959)",n960ph:"au hasard",
+ varLine960:"Échecs 960, position n° {n}",hand:"Réserve",handNone:"réserve vide",
+ pc_Q:"Dame",pc_R:"Tour",pc_B:"Fou",pc_N:"Cavalier",pc_P:"Pion",
+ boardLbl:"Échiquier",
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Coups','Coups spéciaux','Fin'],[
+  ['Automatique ou réclamé','le mat, le pat, le matériel insuffisant (roi contre roi, roi et une pièce mineure contre roi, fous tous sur la même couleur), la cinquième répétition et les 75 coups finissent la partie d’eux-mêmes. La troisième répétition et les 50 coups se réclament : le bouton « Réclamer la nulle » paraît alors pour le joueur au trait. Les deux joueurs peuvent aussi convenir de la nulle.'],
+  ['Échecs 960','la rangée du fond est tirée parmi 960 positions (fous de couleurs opposées, roi entre ses tours) ; son numéro se choisit à la création, ou est tiré au hasard ; la position 518 est la position classique. Au roque, roi et tour finissent sur les mêmes cases qu’au jeu classique (roi en g et tour en f, ou roi en c et tour en d), les cases entre eux étant vides et le roi ne passant par aucune case attaquée. Pour roquer : touchez le roi, puis sa tour.'],
+  ['Sans roque','les échecs, le roque en moins.'],
+  ['Crazyhouse','une pièce prise passe dans votre réserve, à votre couleur ; au lieu de jouer, vous pouvez la parachuter sur une case vide (un pion ni sur la première ni sur la dernière rangée). Une pièce promue redevient pion quand elle est prise. Le matériel insuffisant n’existe pas (les pièces reviennent toujours) ; les 50 et 75 coups comptent, remis à zéro aussi par un parachutage de pion.'],
+  ['Notation','algébrique : R roi, D dame, T tour, F fou, C cavalier ; « x » une prise, « + » un échec, « # » le mat, « O-O » et « O-O-O » les roques, « C@f3 » un parachutage.']])}
+ <p class="hint" style="margin-top:.6em">Échecs — jeu traditionnel ; règles de la FIDE redites ici avec nos mots. Pièces : Chessnut, d’Alexis Luengas (licence Apache 2.0).</p>`
+},en:{
+ title:EC_TEXTES.en.nom,lede:EC_TEXTES.en.phrase,by:"A traditional game, FIDE rules.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays White",needConfirm:"Confirm each move",
+ st_pick:"Choose a piece.",st_dest:"Choose where the piece goes.",st_promo:"Choose the promotion piece.",st_drop:"Choose the square to drop on.",st_check:"Check!",
+ claimBtn:"Claim a draw",claimRep:"The same position has come back three times: you may claim a draw.",claim50:"50 moves without a capture or pawn move: you may claim a draw.",
+ varOpt:"Variant",var_std:"Chess",var_960:"Chess960",var_noc:"No castling",var_zh:"Crazyhouse",n960:"Position (0 to 959)",n960ph:"random",
+ varLine960:"Chess960, position no. {n}",hand:"In hand",handNone:"nothing in hand",
+ pc_Q:"Queen",pc_R:"Rook",pc_B:"Bishop",pc_N:"Knight",pc_P:"Pawn",
+ boardLbl:"Chessboard",
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Moves','Special moves','End'],[
+  ['Automatic or claimed','checkmate, stalemate, insufficient material (king against king, king and one minor piece against king, bishops all on the same colour), the fifth repetition and 75 moves end the game by themselves. The third repetition and 50 moves are claimed: the « Claim a draw » button then shows for the player to move. Both players may also agree to a draw.'],
+  ['Chess960','the back rank is drawn among 960 positions (bishops on opposite colours, king between its rooks); its number is chosen when the game is created, or drawn at random; position 518 is the usual one. When castling, king and rook end on the same squares as in classical chess (king on g and rook on f, or king on c and rook on d), the squares between them empty and the king crossing no attacked square. To castle: touch the king, then its rook.'],
+  ['No castling','chess, without castling.'],
+  ['Crazyhouse','a piece you capture goes into your hand, in your colour; instead of moving, you may drop it on an empty square (a pawn neither on the first nor on the last rank). A promoted piece turns back into a pawn when captured. There is no insufficient material (pieces always come back); the 50 and 75 moves count, also reset by a pawn drop.'],
+  ['Notation','algebraic: K king, Q queen, R rook, B bishop, N knight; « x » a capture, « + » a check, « # » mate, « O-O » and « O-O-O » castling, « N@f3 » a drop.']])}
+ <p class="hint" style="margin-top:.6em">Chess — a traditional game; FIDE rules retold here in our own words. Pieces: Chessnut, by Alexis Luengas (Apache 2.0 licence).</p>`
+},es:{
+ title:EC_TEXTES.es.nom,lede:EC_TEXTES.es.phrase,by:"Juego tradicional, reglas de la FIDE.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién juega con blancas",needConfirm:"Confirmar cada jugada",
+ st_pick:"Elige una pieza.",st_dest:"Elige adónde va la pieza.",st_promo:"Elige la pieza de la promoción.",st_drop:"Elige la casilla donde soltarla.",st_check:"¡Jaque!",
+ claimBtn:"Reclamar tablas",claimRep:"La misma posición ha vuelto tres veces: puedes reclamar tablas.",claim50:"50 jugadas sin captura ni movimiento de peón: puedes reclamar tablas.",
+ varOpt:"Variante",var_std:"Ajedrez",var_960:"Ajedrez 960",var_noc:"Sin enroque",var_zh:"Crazyhouse",n960:"Posición (0 a 959)",n960ph:"al azar",
+ varLine960:"Ajedrez 960, posición n.º {n}",hand:"Reserva",handNone:"reserva vacía",
+ pc_Q:"Dama",pc_R:"Torre",pc_B:"Alfil",pc_N:"Caballo",pc_P:"Peón",
+ boardLbl:"Tablero de ajedrez",
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Jugadas','Jugadas especiales','Final'],[
+  ['Automático o reclamado','el mate, el ahogado, el material insuficiente (rey contra rey, rey y una pieza menor contra rey, alfiles todos del mismo color), la quinta repetición y las 75 jugadas terminan la partida por sí solos. La tercera repetición y las 50 jugadas se reclaman: el botón «Reclamar tablas» aparece entonces para el jugador al que le toca. Los dos jugadores también pueden acordar tablas.'],
+  ['Ajedrez 960','la fila del fondo se sortea entre 960 posiciones (alfiles de colores opuestos, rey entre sus torres); su número se elige al crear la partida, o se sortea; la posición 518 es la clásica. Al enrocar, rey y torre terminan en las mismas casillas que en el ajedrez clásico (rey en g y torre en f, o rey en c y torre en d), con las casillas entre ellos vacías y sin que el rey pase por una casilla atacada. Para enrocar: toca el rey y luego su torre.'],
+  ['Sin enroque','el ajedrez, sin el enroque.'],
+  ['Crazyhouse','una pieza capturada pasa a tu reserva, de tu color; en vez de mover, puedes soltarla en una casilla vacía (un peón ni en la primera ni en la última fila). Una pieza promovida vuelve a ser peón cuando la capturan. No hay material insuficiente (las piezas siempre vuelven); las 50 y 75 jugadas cuentan, puestas a cero también por un peón soltado.'],
+  ['Notación','algebraica: R rey, D dama, T torre, A alfil, C caballo; «x» una captura, «+» un jaque, «#» el mate, «O-O» y «O-O-O» los enroques, «C@f3» una pieza soltada.']])}
+ <p class="hint" style="margin-top:.6em">Ajedrez — juego tradicional; reglas de la FIDE contadas aquí con nuestras palabras. Piezas: Chessnut, de Alexis Luengas (licencia Apache 2.0).</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(EC_I18N[L],EC_TEXTES[L].fins);
+const NAME=EC.name,SQ=EC.SQ,TYP=pc=>pc&7,COL=pc=>pc>>3,PL=' PNBRQK';
+const ECTX=()=>EC_TEXTES[lang]||EC_TEXTES.en;
+// a move in words (the notation): played from st when known, else the code
+function sanOf(mv,st){mv=String(mv);if(mv==='claim')return ECTX().coup({code:'claim'});
+  try{if(st&&st.b&&EC.legal(st,mv)===mv)return sanL(EC.play(st,mv).e.san);}catch(e){}return mv;}
+const describe=(mv,st)=>sanOf(mv,st);
+function logNode(e){const s=document.createElement('span');s.className='ecm';s.textContent=e.code==='claim'?ECTX().coup(e):sanL(e.san);return s;}
+const logText=e=>e.code==='claim'?ECTX().coup(e):sanL(e.san);
+const logNum=j=>j%2?'':(j/2+1)+'.';
+// the variant, with the number of a Chess960 position
+const varText=r=>r.variante==='960'?t('varLine960',{n:r.n960}):r.variante&&r.variante!=='std'?t('var_'+r.variante):'';
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), drop (a piece type chosen in hand, 0), promo ({f,t}: the promotion piece to choose),
+// pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,drop:0,promo:null,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.drop||!!ui.promo||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over, rules}
+function myMoves(ms){return EC.gen(ms);}
+function ecBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(preparing())resetUi();}
+  else{if(ui.pending&&EC.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&(!ms.b[ui.sel]||COL(ms.b[ui.sel])!==ms.turn))resetUi();
+    if(ui.drop&&!(ms.hand&&ms.hand[ms.turn][ui.drop]))resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();
+  const vl=$('varLine');if(vl){const tx=view?varText(GAME.rules(view)):'';vl.textContent=tx;vl.hidden=!tx;}
+  return {};}
+function ecTurnStatus({r,ms,idle,RST}){
+  const txt=t(ui.promo?'st_promo':ui.drop?'st_drop':ui.sel>=0?'st_dest':'st_pick'),chk=EC.inCheck(ms,ms.turn)?t('st_check')+' ':'';
+  const btns=preparing()?[RST]:idle.slice();
+  if(!preparing()&&EC.claimable(ms))btns.push({label:t('claimBtn'),on:()=>{resetUi();send('claim');}});
+  const msg=chk+txt+(EC.claimable(ms)&&!preparing()?' '+t(EC.repCount(ms)>=3?'claimRep':'claim50'):'');
+  status(solo()?soloWho(ms.turn,msg):msg,'turn',btns);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: in Crazyhouse, the pieces in hand (a click on one of mine, at my turn: drop it)
+function playerCard(el,p,d){const st=d.st;if(!st.hand)return;
+  const x=document.createElement('div');x.className='hand';const ms=shown&&shown.mine?shown.ms:null,can=ms&&ms.turn===p;let any=false;
+  for(const tp of [1,2,3,4,5]){const n=st.hand[p][tp];if(!n)continue;any=true;
+    const b=document.createElement(can?'button':'span');if(can){b.type='button';b.onclick=ev=>{ev.stopPropagation();pickDrop(tp);};if(ui&&ui.drop===tp)b.className='on';}
+    b.title=t('pc_'+PL[tp]);const im=document.createElement('img');im.src=PIECE_SET+(p?'b':'w')+PL[tp]+'.svg';im.alt=PL[tp];b.appendChild(im);
+    if(n>1){const k=document.createElement('small');k.textContent=n;b.appendChild(k);}x.appendChild(b);}
+  if(!any){x.textContent=t('handNone');x.classList.add('none');}
+  el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their arrival square; a click on one switches to it
+function arrival(c,st){if(c==='claim')return -1;const m=(st?EC.gen(st):[]).find(x=>x.code===c);if(m)return m.t;
+  const x=/([a-h][1-8])[qrbn]?$/.exec(c);return x?SQ[x[1]]:-1;}
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const i=arrival(c,shown.ms);if(i>=0&&!out.has(i))out.set(i,c);}return out;}
+// the arrivals of the piece on square f: square → the moves that end there (a castling move ends on its king's square
+// and on its rook's: touching the rook castles, as in Chess960)
+function dests(ms,f){const D=new Map(),L=myMoves(ms).filter(m=>m.f===f&&!m.drop);
+  const put=(i,m)=>{if(!D.has(i))D.set(i,[]);D.get(i).push(m);};
+  for(const m of L)if(m.cs===undefined)put(m.t,m);
+  for(const m of L)if(m.cs!==undefined){put(m.rs,m);if(m.t!==f&&!D.has(m.t))put(m.t,m);}
+  return D;}
+const movable=(ms,i)=>!!ms.b[i]&&COL(ms.b[i])===ms.turn&&myMoves(ms).some(m=>m.f===i&&!m.drop);
+function choose(code,touch){if(!confirmOn()&&!touch){resetUi();send(code);return;}const keep=ui.hover;resetUi();ui.hover=keep;ui.pending=code;renderGame();}
+let lastTouch=false;
+function pickDrop(tp){if(!view||navAt!==null)return;const st=myState();if(!st||!st.hand||!st.hand[st.turn][tp])return;
+  const on=ui.drop===tp;resetUi();if(!on)ui.drop=tp;renderGame();}
+// Two clicks: one of my pieces (its arrivals then show), then its arrival; a pawn reaching the last rank asks for its
+// piece (four pieces over the board). In Crazyhouse, a piece in hand (the player's card), then an empty square. The move
+// then awaits confirmation (a second click on the arrival plays it), or is played at once with « Confirm each move »
+// off and a mouse. What the input lets one play is exactly the engine's list of legal moves.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r);
+  if(ui.promo){resetUi();renderGame();return;}
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  if(ui.pending){if(arrival(ui.pending,st)===i||pendSquares(st).has(i)){pendAgain();return;}
+    resetUi();if(movable(st,i))ui.sel=i;renderGame();return;}
+  if(ui.drop){const code=PL[ui.drop]+'@'+NAME(i);if(EC.legal(st,code)===code){choose(code,touch);return;}
+    resetUi();if(movable(st,i))ui.sel=i;renderGame();return;}
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    const D=dests(st,ui.sel);
+    if(D.has(i)){const L=D.get(i);
+      if(L[0].pro){ui.promo={f:ui.sel,t:i};renderGame();return;}
+      choose(L[0].code,touch);return;}
+    resetUi();if(movable(st,i))ui.sel=i;renderGame();return;}
+  if(movable(st,i)){ui.sel=i;renderGame();}}
+function onPromo(tp,touch){const p=ui.promo;if(!p)return;const st=myState();if(!st)return;
+  const code=NAME(p.f)+NAME(p.t)+PL[tp].toLowerCase();if(EC.legal(st,code)!==code){resetUi();renderGame();return;}
+  choose(code,touch);}
+$('needConfirm').checked=LS.get('echecs-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('echecs-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const touch=lastPT==='touch';lastPT='mouse';
+  const pr=e.target.closest&&e.target.closest('[data-promo]');if(pr){PA.hit=true;onPromo(+pr.dataset.promo,touch);return;}
+  const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,touch);});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// An 8 × 8 board of squares of side S, White at the bottom (Black at the bottom for seat 1 over the network)
+const NS='http://www.w3.org/2000/svg',S=50,M=8;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(i){const x=flipped()?7-(i&7):(i&7),y=flipped()?(i>>3):7-(i>>3);return [x*S,y*S];}
+function pieceImg(g,i,pc,op){const [x,y]=XY(i),e=el('image',{href:PIECE_SET+(COL(pc)?'b':'w')+PL[TYP(pc)]+'.svg',x:x+S*.04,y:y+S*.04,width:S*.92,height:S*.92,'pointer-events':'none'},g);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const fillSq=(g,i,col,op)=>{const [x,y]=XY(i);return el('rect',{x,y,width:S,height:S,fill:col,opacity:op===undefined?1:op,'pointer-events':'none'},g);};
+const frame=(g,i,col,dash)=>{const [x,y]=XY(i);return el('rect',{x:x+2,y:y+2,width:S-4,height:S-4,fill:'none',stroke:col,'stroke-width':3,...(dash?{'stroke-dasharray':'5 4'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i)=>{const [x,y]=XY(i);return el('circle',{cx:x+S/2,cy:y+S/2,r:S*.15,fill:'var(--dest)',opacity:.8,'pointer-events':'none'},g);};
+const ringCap=(g,i)=>{const [x,y]=XY(i);return el('circle',{cx:x+S/2,cy:y+S/2,r:S*.45,fill:'none',stroke:'var(--dest)','stroke-width':4,opacity:.8,'pointer-events':'none'},g);};
+// the squares a move awaiting confirmation touches (its departure, arrival, the castling rook)
+function pendSquares(st){const S2=new Set();if(!ui.pending||!st)return S2;const m=EC.gen(st).find(x=>x.code===ui.pending);if(!m)return S2;
+  if(m.cs!==undefined){S2.add(m.rs);S2.add(m.t);}else S2.add(m.t);return S2;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null;let st=sh?sh.d.st:EC.init(EC.rules({}));
+  const pad=coordsOn?S*.55:0,vb=[-pad,0,M*S+pad,M*S+pad];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // a move awaiting confirmation: the position after it is shown, its squares framed, dashed
+  let pm=null;if(mine&&ui.pending){try{const x=EC.play(ms,ui.pending);pm={st:x.st,cells:x.last.cells};st=x.st;}catch(e){pm=null;}}
+  const sel=mine&&!pm?ui.sel:-1,D=sel>=0?dests(ms,sel):new Map();
+  const drops=mine&&!pm&&ui.drop?myMoves(ms).filter(m=>m.drop===ui.drop).map(m=>m.t):[];
+  const click=new Set([...D.keys(),...drops]);
+  if(mine&&!pm&&!ui.promo){for(let i=0;i<64;i++)if(movable(ms,i))click.add(i);}
+  if(pm)for(const i of pm.cells)click.add(i);
+  const sq=el('g',{},svg);
+  for(let i=0;i<64;i++){const [x,y]=XY(i),e=el('g',{'data-i':i},sq);
+    el('rect',{x,y,width:S,height:S,fill:((i>>3)+(i&7))%2?'var(--sqL)':'var(--sqD)'},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  const hl=el('g',{'pointer-events':'none'},svg);
+  const L=sh&&sh.d.last;
+  if(!pm&&L&&L.cells)for(const i of L.cells)fillSq(hl,i,'var(--last)',.42);
+  if(pm)for(const i of pm.cells)fillSq(hl,i,'var(--last)',.42);
+  if(sel>=0)fillSq(hl,sel,'var(--selc)',.5);
+  // the king in check: a glow on its square
+  const ck=EC.inCheck(st,st.turn)?st.ks[st.turn]:-1;
+  if(ck>=0){const [x,y]=XY(ck);el('circle',{cx:x+S/2,cy:y+S/2,r:S*.5,fill:'url(#ckg)'},hl);}
+  const defs=el('defs',{},svg),rg=el('radialGradient',{id:'ckg'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--chk)','stop-opacity':.95},rg);el('stop',{offset:'60%','stop-color':'var(--chk)','stop-opacity':.5},rg);el('stop',{offset:'100%','stop-color':'var(--chk)','stop-opacity':0},rg);
+  if(coordsOn){for(let k=0;k<M;k++){const x=(flipped()?7-k:k)*S+S/2,y=(flipped()?k:7-k)*S+S/2;
+      el('text',{class:'coord',x,y:M*S+S*.3,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String.fromCharCode(97+k);
+      el('text',{class:'coord',x:-S*.28,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  for(let i=0;i<64;i++){const v=st.b[i];if(v)pieceImg(pcs,i,v,i===sel&&ui.promo?.35:undefined);}
+  if(pm)for(const i of pm.cells)if(st.b[i])frame(pcs,i,'var(--accent)',true);
+  // the arrivals of the piece chosen: a dot on an empty square, a ring on a piece it takes (its own rook: castling)
+  for(const [i] of D){if(st.b[i])ringCap(pcs,i);else dot(pcs,i);}
+  for(const i of drops)dot(pcs,i);
+  // analysis: the other variations of the move shown, a hollow mark on their arrival
+  for(const [i] of alt)el('circle',{cx:XY(i)[0]+S/2,cy:XY(i)[1]+S/2,r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();
+  // the promotion: the four pieces over the board, in a column from the arrival square toward the middle
+  if(mine&&ui.promo){const p=ms.turn,[x0,y0]=XY(ui.promo.t),dir=y0<S*4?1:-1;
+    el('rect',{x:-pad,y:0,width:M*S+pad,height:M*S,fill:'var(--bg)',opacity:.55},svg);
+    [5,2,4,3].forEach((tp,k)=>{const g=el('g',{'data-promo':tp,class:'pt'},svg),y=y0+dir*k*S;
+      el('rect',{x:x0+1,y:y+1,width:S-2,height:S-2,rx:S*.12,fill:'var(--panel)',stroke:'var(--accent)','stroke-width':2},g);
+      el('image',{href:PIECE_SET+(p?'b':'w')+PL[tp]+'.svg',x:x0+S*.06,y:y+S*.06,width:S*.88,height:S*.88},g);
+      el('title',{},g).textContent=t('pc_'+PL[tp]);});}}
+// Under the mouse, in transparency: the piece on one of its arrivals, or the piece in hand on a square it may drop on
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||ui.promo||sending)return;const ms=sh.ms;
+  if(ui.sel>=0){const D=dests(ms,ui.sel);if(D.has(i)&&D.get(i)[0].cs===undefined)pieceImg(gh,i,ms.b[ui.sel],.45);}
+  else if(ui.drop&&myMoves(ms).some(m=>m.drop===ui.drop&&m.t===i))pieceImg(gh,i,ui.drop|ms.turn<<3,.45);}
+
+// The end's reason (core shows t(why))
+// ---------- the form: the variant, and the number of a Chess960 position (empty: drawn at random) ----------
+function formRules(p){const v=$(p+'Var')?$(p+'Var').value:'std',r={variante:v};
+  if(v==='960'){const s=$(p+'N960')?$(p+'N960').value.trim():'',n=+s;r.n960=s!==''&&Number.isInteger(n)&&n>=0&&n<960?n:Math.floor(Math.random()*960);}
+  return REGLES.rules(r);}
+function n960Show(){for(const p of ['c','a','f','t']){const s=$(p+'Var'),w=$(p+'N960L');if(s&&w)w.hidden=s.value!=='960';}}
+function ecStatic(){for(const p of ['c','a','f','t']){const n=$(p+'N960');if(n)n.placeholder=t('n960ph');}
+  if($('drawBtn'))$('drawBtn').textContent=t('drawOffer');}   // (the shared code writes it once, in the language of the load)
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'echecs',seatCol:s=>s?'cBlack':'cWhite',
+  size:'echecs',i18n:EC_I18N,
+  rules:REGLES.rules,
+  form:formRules,
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,drawOffer:true,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&mv!=='claim',   // a move awaiting confirmation: a second click on its arrival plays it
+  board:ecBoard,turnStatus:ecTurnStatus,
+  playerCard,logNode,logText,logNum,
+  rulesTxt:varText,applyStatic:ecStatic,
+  sgf:{gm:3,sz:8,black:()=>1,   // SGF's number for chess; B is Black (seat 1), the moves' values are their codes (« e2e4 », « O-O », « N@f3 »)
+    nodes:(rr,v)=>rr.log.map((e,j)=>({[(e.p===undefined?j%2:e.p)===0?'W':'B']:v.moves[j]}))},   // White (seat 0) writes W
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Var','variante','std');
+for(const p of ['c','a','f','t'])if($(p+'Var'))$(p+'Var').addEventListener('change',n960Show);
+n960Show();
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
