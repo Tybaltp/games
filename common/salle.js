@@ -290,6 +290,7 @@ const slMhref=m=>'mochalunt.html#'+(m.phase==='finie'?'res-'+(m.code||m.wcode):m
 const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout du plateau : pousser, tirer, piéger.",en:"Get your weakest piece to the far side: push, pull, trap.",es:"Lleva tu pieza más débil al otro extremo: empujar, tirar, atrapar."},
   ayu:{k:'ayu',fr:"Des pierres éparpillées partout : rassemblez les vôtres.",en:"Stones scattered everywhere: gather yours.",es:"Piedras dispersas por todas partes: reúne las tuyas."},
   amazons:{k:'amazons',fr:"Enfermez les amazones adverses : jouez le dernier.",en:"Shut in the opposing amazons: make the last move.",es:"Encierra a las amazonas contrarias: haz la última jugada."},
+  circleoflife:{k:'circleoflife',fr:"Faites évoluer vos espèces, mangez celles de l’adversaire.",en:"Evolve your species, eat your opponent’s.",es:"Haz evolucionar tus especies, cómete las del adversario."},
   loa:{k:'loa',fr:"Rassemblez tous vos pions en un seul groupe.",en:"Gather all your pieces into a single group.",es:"Reúne todas tus piezas en un solo grupo."},
   dblk:{k:'dblocks',fr:"Posez vos polyominos coin contre coin, couvrez le plus de cases.",en:"Place your polyominoes corner to corner, cover the most squares.",es:"Coloca tus poliominós esquina con esquina y cubre el mayor número de casillas."},
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
