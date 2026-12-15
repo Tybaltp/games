@@ -303,6 +303,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   fendo:{k:'fendo',fr:"Clôturez le plus grand territoire, un pion par enclos.",en:"Fence in the largest territory, one piece per enclosure.",es:"Cerca el mayor territorio, una pieza por recinto."},
   oware:{k:'oware',fr:"Semez vos graines et prenez-en plus que l’adversaire.",en:"Sow your seeds and capture more than your opponent.",es:"Siembra tus semillas y captura más que tu adversario."},
   konane:{k:'konane',fr:"Sautez les pierres adverses : qui ne peut plus prendre a perdu.",en:"Jump your opponent’s stones: whoever can no longer capture loses.",es:"Salta las piedras contrarias: quien ya no puede capturar pierde."},
+  halma:{k:'halma',fr:"Amenez tous vos pions dans le camp d’en face, en sautant par-dessus les autres.",en:"Bring all your pieces into the opposite camp, jumping over the others.",es:"Lleva todas tus piezas al campo de enfrente, saltando por encima de las demás."},
   pente:{k:'pente',fr:"Cinq alignés, ou dix pierres capturées.",en:"Five in a row, or capture ten.",es:"Cinco en línea, o diez piedras capturadas."},
   pdd:{k:'ponte',fr:"Bâtissez des îles et reliez-les par des ponts.",en:"Build islands and link them with bridges.",es:"Construye islas y únelas con puentes."},
   pylos:{k:'pylos',fr:"Bâtissez la pyramide : qui atteint le sommet gagne.",en:"Build the pyramid: whoever reaches the top wins.",es:"Construye la pirámide: quien llega a la cima gana."},
