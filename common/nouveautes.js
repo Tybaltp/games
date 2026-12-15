@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'dames.html',
+    fr: 'Les dames internationales rejoignent les jeux en beta, avec deux variantes : les dames frisonnes et « qui perd gagne ». À deux sur le même écran, ou en analyse.',
+    en: 'International draughts joins the games in beta, with two variants: Frisian draughts and antidraughts. Two players on the same screen, or analysis.',
+    es: 'Las damas internacionales se suman a los juegos en beta, con dos variantes: las damas frisias y «pierde gana». Entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',

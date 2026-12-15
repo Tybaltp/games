@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dames</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Dames: palette (light, dark), board and pieces; the shared layout is in common/games.css. White (s0) starts. */
+:root{
+  --bg:#efebe4;--panel:#f8f6f2;--ink:#2a241e;--muted:#75695c;--line:#ddd4c8;
+  --accent:#9a4a1f;--accent-ink:#ffffff;--danger:#b3261e;
+  --frame:#5e3f28;--sqL:#eadbc0;--sqD:#a8774f;--num:#f3e6cf;
+  --s0:#f7f2e8;--s0e:#8c8170;--s0h:#b9ad99;--s1:#2b2521;--s1e:#0d0b0a;--s1h:#6b6058;
+  --crown:#e0a91f;--crowne:#6b4a05;--mk:#e0a91f;--dest:#1f7a8c;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1714;--panel:#221e1a;--ink:#ebe4da;--muted:#a3978a;--line:#3a332c;
+  --accent:#e08a5a;--accent-ink:#2a1407;--danger:#ef8579;
+  --frame:#2c1f15;--sqL:#7d6a55;--sqD:#4a3626;--num:#c9b59b;
+  --s0:#ece6da;--s0e:#7d7466;--s0h:#a89d8b;--s1:#1c1815;--s1e:#000000;--s1h:#5b524b;
+  --crown:#f2bf3a;--crowne:#5a3d02;--mk:#f2bf3a;--dest:#5fc4d6;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1a1714;--panel:#221e1a;--ink:#ebe4da;--muted:#a3978a;--line:#3a332c;
+  --accent:#e08a5a;--accent-ink:#2a1407;--danger:#ef8579;
+  --frame:#2c1f15;--sqL:#7d6a55;--sqD:#4a3626;--num:#c9b59b;
+  --s0:#ece6da;--s0e:#7d7466;--s0h:#a89d8b;--s1:#1c1815;--s1e:#000000;--s1h:#5b524b;
+  --crown:#f2bf3a;--crowne:#5a3d02;--mk:#f2bf3a;--dest:#5fc4d6;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:var(--frame);border-color:transparent;border-radius:10px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.num{fill:var(--num);font-family:var(--f-mono);font-weight:500}
+/* move list: a small piece of the mover's colour (gold rim: a king moved or crowned), then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+.mini.k{box-shadow:0 0 0 2px var(--crown)}
+ol.log li{align-items:center}
+ol.log .dam{display:inline-flex;align-items:center;gap:6px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .dam .n{color:var(--muted);font-size:.72rem}
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap}
+</style>
+<style>
+/* accueil : ce qui est propre aux Dames ; le reste dans common/accueil.css. Le fond : un damier en cours de partie
+   (img/accueil/dames.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/dames.svg);--accImgD:url(../img/accueil/dames-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#9a4a1f;--accTintD:#e08a5a}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="dames.html"><b id="ttl" style="font-weight:inherit">Dames</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="da-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cVar"><span data-i18n="varOpt">Variant</span><select id="cVar"><option value="internationale" data-i18n="v_internationale">International draughts</option><option value="frisonne" data-i18n="v_frisonne">Frisian draughts</option><option value="anti" data-i18n="v_anti">Antidraughts</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aVar"><span data-i18n="varOpt">Variant</span><select id="aVar"><option value="internationale" data-i18n="v_internationale">International draughts</option><option value="frisonne" data-i18n="v_frisonne">Frisian draughts</option><option value="anti" data-i18n="v_anti">Antidraughts</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fVar"><span data-i18n="varOpt">Variant</span><select id="fVar"><option value="internationale" data-i18n="v_internationale">International draughts</option><option value="frisonne" data-i18n="v_frisonne">Frisian draughts</option><option value="anti" data-i18n="v_anti">Antidraughts</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tVar"><span data-i18n="varOpt">Variant</span><select id="tVar"><option value="internationale" data-i18n="v_internationale">International draughts</option><option value="frisonne" data-i18n="v_frisonne">Frisian draughts</option><option value="anti" data-i18n="v_anti">Antidraughts</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 500 500" role="img" aria-label="Draughts board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Dames =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/dames-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for this game.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par DA / da.
+const DA=(()=>{
+ const VARIANTES=['internationale','frisonne','anti'];
+ // ---- rules(src) : une option, la variante.
+ function rules(src){const v=src&&src.variante;return{variante:VARIANTES.includes(v)?v:'internationale'};}
+
+ // ---- Géométrie. Case k (0 à 49, numéro officiel k + 1) : rangée r (0 en haut, côté Noir), colonne c (0 à gauche de
+ //      Blanc) ; les cases foncées sont celles où r + c est impair. Huit directions : quatre diagonales (0 à 3), puis
+ //      les quatre lignes droites des frisonnes (4 à 7), où la case foncée voisine est deux colonnes ou deux rangées
+ //      plus loin. RAY[d][k] : les cases rencontrées depuis k dans la direction d, dans l'ordre.
+ const RC=[],AT=new Int8Array(100).fill(-1);
+ for(let r=0;r<10;r++)for(let c=0;c<10;c++)if((r+c)&1){AT[r*10+c]=RC.length;RC.push([r,c]);}
+ const DIRS=[[-1,-1],[-1,1],[1,-1],[1,1],[0,-2],[0,2],[-2,0],[2,0]];
+ const RAY=DIRS.map(([dr,dc])=>RC.map(([r,c])=>{const out=[];let y=r+dr,x=c+dc;
+  while(y>=0&&y<10&&x>=0&&x<10){out.push(AT[y*10+x]);y+=dr;x+=dc;}return out;}));
+ const LONG=[];for(let k=0;k<50;k++)if(RC[k][0]+RC[k][1]===9)LONG.push(k);   // la grande diagonale, 46 à 5
+ function geo(){return{n:10,cells:RC.map(([r,c],k)=>({r,c,k,name:String(k+1)})),RAY,LONG};}
+
+ // ---- Pièces, dans st.b (50 cases) : 0 vide, 1 pion blanc, 2 dame blanche, 3 pion noir, 4 dame noire.
+ //      Blanc = siège 0 (en bas, monte : directions 0 et 1), Noir = siège 1 (en haut, descend : directions 2 et 3).
+ const side=v=>v>2?1:0,isKing=v=>v===2||v===4,man=p=>p?3:1,king=p=>p?4:2;
+ const own=(v,p)=>v!==0&&side(v)===p;
+ const lastRow=(p,k)=>RC[k][0]===(p?9:0);
+
+ // ---- init(r) : la position de départ. st.km : demi-coups joués depuis la dernière prise ou le dernier pas de pion
+ //      (règle des 25 coups) ; st.rep : les positions depuis ce moment (répétitions) ; st.end : le compte d'une fin de
+ //      partie à peu de pièces ; st.kr : (frisonnes) pour chaque siège, la dame qui vient de jouer sans prendre et le
+ //      nombre de ses coups de suite.
+ function init(r){
+  const b=new Int8Array(50);for(let k=0;k<20;k++)b[k]=3;for(let k=30;k<50;k++)b[k]=1;
+  const st={v:r.variante,b,turn:0,km:0,rep:[],end:null,kr:[[-1,0],[-1,0]]};st.rep.push(sig(st));return st;
+ }
+ function sig(st){return st.turn+':'+Array.prototype.join.call(st.b,'');}
+
+ // ---- Les prises. Les rafles d'une pièce, cherchées en profondeur : les pièces prises restent sur le damier pendant
+ //      la rafle (elles bloquent, et ne se sautent pas deux fois) ; la case de départ est libre (la pièce l'a quittée).
+ //      Une rafle : {from, path (cases où la pièce se pose, départ compris), caps (pièces prises, dans l'ordre), king}.
+ function rafles(b,from,p,fr,out){
+  const v=b[from],K=isKing(v),nd=fr?8:4,taken=new Uint8Array(50),bb=b.slice();bb[from]=0;
+  const enemy=k=>bb[k]!==0&&side(bb[k])!==p&&!taken[k];
+  (function rec(sq,path,caps){
+   let more=false;
+   for(let d=0;d<nd;d++){const R=RAY[d][sq];
+    if(!K){if(R.length>=2&&enemy(R[0])&&bb[R[1]]===0){more=true;taken[R[0]]=1;rec(R[1],path.concat(R[1]),caps.concat(R[0]));taken[R[0]]=0;}continue;}
+    let i=0;while(i<R.length&&bb[R[i]]===0)i++;
+    if(i>=R.length||!enemy(R[i]))continue;const e=R[i++];
+    if(i>=R.length||bb[R[i]]!==0)continue;
+    more=true;taken[e]=1;for(;i<R.length&&bb[R[i]]===0;i++)rec(R[i],path.concat(R[i]),caps.concat(e));taken[e]=0;
+   }
+   if(!more&&caps.length)out.push({from,path,caps,king:K});
+  })(from,[from],[]);
+ }
+ function captures(b,p,fr){const out=[];for(let k=0;k<50;k++)if(own(b[k],p))rafles(b,k,p,fr,out);return out;}
+ // la valeur d'une rafle : le nombre de pièces (FMJD) ; frisonnes : dame 199, pion 100
+ const value=(b,caps,fr)=>fr?caps.reduce((a,k)=>a+(isKing(b[k])?199:100),0):caps.length;
+
+ // ---- legalMoves(st) : les coups permis, [{code, from, to, caps (triées), paths, k (une dame joue)}].
+ function legalMoves(st){
+  const b=st.b,p=st.turn,fr=st.v==='frisonne';
+  let R=captures(b,p,fr);
+  if(R.length){
+   let best=-1;for(const x of R){x.val=value(b,x.caps,fr);if(x.val>best)best=x.val;}
+   R=R.filter(x=>x.val===best);
+   if(fr&&R.some(x=>x.king))R=R.filter(x=>x.king);   // à valeur égale, la dame prend
+   const by=new Map();
+   for(const x of R){const to=x.path[x.path.length-1],cs=x.caps.slice().sort((a,c)=>a-c),key=x.from+'|'+to+'|'+cs.join(',');
+    const m=by.get(key);if(m)m.paths.push(x.path);else by.set(key,{from:x.from,to,caps:cs,paths:[x.path],k:x.king});}
+   const out=[...by.values()],n=new Map();
+   for(const m of out){const ft=m.from+'|'+m.to;n.set(ft,(n.get(ft)||0)+1);}
+   for(const m of out)m.code=n.get(m.from+'|'+m.to)>1?m.paths[0].map(k=>k+1).join('x'):(m.from+1)+'x'+(m.to+1);
+   return out;
+  }
+  const out=[],mixed=fr&&hasMen(b,p)&&hasKings(b,p),kr=st.kr&&st.kr[p];
+  for(let k=0;k<50;k++){const v=b[k];if(!own(v,p))continue;
+   if(isKing(v)){
+    if(mixed&&kr[0]===k&&kr[1]>=3)continue;   // frisonnes : trois coups de suite de cette dame
+    for(let d=0;d<4;d++)for(const s of RAY[d][k]){if(b[s]!==0)break;out.push({code:(k+1)+'-'+(s+1),from:k,to:s,caps:[],paths:[[k,s]],k:true});}
+   }else for(const d of p?[2,3]:[0,1]){const s=RAY[d][k][0];if(s!==undefined&&b[s]===0)out.push({code:(k+1)+'-'+(s+1),from:k,to:s,caps:[],paths:[[k,s]],k:false});}
+  }
+  return out;
+ }
+ function hasMen(b,p){for(let k=0;k<50;k++)if(b[k]===man(p))return true;return false;}
+ function hasKings(b,p){for(let k=0;k<50;k++)if(b[k]===king(p))return true;return false;}
+
+ // ---- legal(st, code) : le code canonique d'un coup permis, ou null. Accepte « 32-28 », « 28x19 », « 28 x 19 »,
+ //      et pour une prise, les cases de passage en plus (« 28x17x8 », toutes ou une partie, dans l'ordre), tant
+ //      qu'elles désignent un seul coup.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const s=code.trim().toLowerCase().replace(/\s+/g,'');
+  if(!/^\d{1,2}([-x:]\d{1,2})+$/.test(s))return null;
+  const nums=s.split(/[-x:]/).map(x=>+x-1),cap=/[x:]/.test(s);
+  if(nums.some(k=>!(k>=0&&k<50)))return null;
+  const L=legalMoves(st),f=nums[0],t=nums[nums.length-1],mid=nums.slice(1,-1);
+  const ok=L.filter(m=>m.from===f&&m.to===t&&(m.caps.length>0)===cap&&(cap||!mid.length)&&(!mid.length||m.paths.some(P=>{let j=1;for(const x of mid){while(j<P.length-1&&P[j]!==x)j++;if(j>=P.length-1)return false;j++;}return true;})));
+  return ok.length===1?ok[0].code:null;
+ }
+ function find(st,code){return legalMoves(st).find(m=>m.code===code);}
+
+ // ---- play(st, code) : joue un code canonique et permis.
+ function play(st,code){
+  const p=st.turn,q=1-p,m=find(st,code),b=st.b.slice(),fr=st.v==='frisonne';
+  const v=b[m.from];b[m.from]=0;for(const k of m.caps)b[k]=0;
+  const prom=!isKing(v)&&lastRow(p,m.to);b[m.to]=prom?king(p):v;
+  const keep=isKing(v)&&!m.caps.length;   // un coup de dame sans prise : rien d'irréversible
+  const n={v:st.v,b,turn:q,km:keep?st.km+1:0,rep:keep?st.rep.slice():[],end:st.end,kr:[st.kr[0].slice(),st.kr[1].slice()]};
+  n.kr[p]=keep?(st.kr[p][0]===m.from?[m.to,st.kr[p][1]+1]:[m.to,1]):[-1,0];
+  n.rep.push(sig(n));
+  const e={p,code,f:m.from+1,t:m.to+1,x:m.caps.map(k=>k+1),k:isKing(v)?1:0,pr:prom?1:0};
+  const last={from:m.from,to:m.to,path:m.paths[0],caps:m.caps};
+  let over=null;
+  // 1. l'adversaire n'a plus de pièce ou ne peut plus jouer : il perd (il gagne à l'antidraughts)
+  const qn=count(b,q),stuck=qn.men+qn.kings===0?'none':legalMoves(n).length===0?'block':null;
+  if(stuck)over=st.v==='anti'?{w:q,why:'a_'+stuck}:{w:p,why:'w_'+stuck};
+  // 2. les nulles
+  if(!over&&st.v!=='frisonne'){
+   if(n.rep.filter(x=>x===n.rep[n.rep.length-1]).length>=3)over={w:-1,why:'w_rep3'};
+   else if(n.km>=50)over={w:-1,why:'w_25'};
+  }
+  if(st.v==='internationale'){
+   const c=fmjdEnd(b);
+   if(!c)n.end=null;
+   else if(!st.end){const lone=c.lone;n.end={t:c.t,n:0,lim:c.t==='16'?(LONG.includes(lone)?10:32):10};}
+   else n.end={t:st.end.t,n:st.end.n+1,lim:st.end.lim};
+   if(!over&&n.end&&n.end.n>=n.end.lim)over={w:-1,why:n.end.lim===32?'w_16':'w_5'};
+  }else if(fr){
+   const a=count(b,0),c=count(b,1);
+   if(!a.men&&!c.men&&a.kings+c.kings===3&&Math.min(a.kings,c.kings)===1){const s=a.kings===2?0:1;
+    n.end=st.end&&st.end.s===s?{t:'7',s,n:st.end.n+(p===s?1:0)}:{t:'7',s,n:0};
+    if(!over&&n.end.n>=7)over={w:-1,why:'f_7'};}
+   else n.end=null;
+   if(!over&&!a.men&&!c.men&&a.kings===1&&c.kings===1&&frisianKK(n))over={w:-1,why:'f_kk'};
+  }
+  return{st:n,e,last,over};
+ }
+ function count(b,p){let men=0,kings=0;for(let k=0;k<50;k++){if(b[k]===man(p))men++;else if(b[k]===king(p))kings++;}return{men,kings};}
+ // FMJD 6.3 / 6.4 : une dame seule contre trois pièces dont une dame ('16'), ou contre deux pièces au plus dont une
+ // dame ('5') ; lone : la case de la dame seule
+ function fmjdEnd(b){
+  const c=[count(b,0),count(b,1)];
+  for(const s of [0,1]){const L=c[s],O=c[1-s];
+   if(L.men===0&&L.kings===1&&O.kings>=1){const tot=O.men+O.kings;
+    if(tot<=3){let lone=-1;for(let k=0;k<50;k++)if(b[k]===king(s))lone=k;return{t:tot===3?'16':'5',lone};}}}
+  return null;
+ }
+ // frisonnes, une dame contre une dame : nulle si celle qui doit jouer ne peut pas prendre et a au moins un coup
+ // après lequel l'autre ne peut pas la prendre
+ function frisianKK(st){
+  const p=st.turn,L=legalMoves(st);if(!L.length||L[0].caps.length)return false;
+  return L.some(m=>{const b=st.b.slice();b[m.to]=b[m.from];b[m.from]=0;return captures(b,1-p,true).length===0;});
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,sig,count,captures,isKing,side};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées ; les répétitions sont
+// comptées par le moteur lui-même (la troisième fait nulle, FMJD 6.1)
+function daReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>DA.init(DA.rules(r)),play:(st,code)=>{const c=DA.legal(st,code);return c===null?null:DA.play(st,c);}});
+}
+const REGLES={id:'dames',v:1,rules:DA.rules,replay:daReplay,legal:(st,code)=>DA.legal(st,code),drawOffer:true};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (dames-moteur.js), kept as they are
+const daCoup=(e,pas,prise)=>e.f+(e.x.length?'x':'-')+e.t+(e.x.length?' ('+e.x.length+' '+(e.x.length>1?prise[1]:prise[0])+')':'')+(e.pr?' '+pas:'');
+const DA_TEXTES={
+ fr:{nom:'Dames',phrase:'Prenez toutes les pièces adverses ou bloquez-les : la prise est obligatoire.',
+  regles:['Damier de 10 × 10, cases foncées numérotées de 1 à 50. Vingt pions chacun ; Blanc commence.',
+   'Un pion avance d’une case en diagonale. Il prend en avant comme en arrière en sautant une pièce voisine, et enchaîne les sauts tant qu’il peut.',
+   'Prendre est obligatoire, et il faut prendre le plus de pièces possible. Les pièces prises sont retirées à la fin de la rafle.',
+   'Un pion qui finit son coup sur la dernière rangée devient dame ; la dame glisse et prend à n’importe quelle distance sur ses diagonales.',
+   'Perd celui qui n’a plus de pièce ou ne peut plus jouer. Nulle quand la même position revient trois fois, après 25 coups de dames seules, ou dans certaines fins à peu de pièces.'],
+  fins:{w_none:'plus aucune pièce',w_block:'plus aucun coup',a_none:'plus aucune pièce : il gagne',a_block:'plus aucun coup : il gagne',
+   w_rep3:'la même position est revenue trois fois',w_25:'25 coups de dames sans prise ni pion joué',w_16:'16 coups joués dans la fin de partie',w_5:'5 coups joués dans la fin de partie',
+   f_7:'les deux dames n’ont pas gagné en sept coups',f_kk:'une dame contre une dame'},
+  coup:e=>daCoup(e,'(dame)',['prise','prises'])},
+ en:{nom:'Draughts',phrase:'Take all your opponent’s pieces or block them: capturing is compulsory.',
+  regles:['10 × 10 board, dark squares numbered 1 to 50. Twenty men each; White starts.',
+   'A man moves one square forward diagonally. It captures forwards and backwards by jumping over a neighbouring piece, and goes on jumping while it can.',
+   'Capturing is compulsory, and you must take the most pieces possible. Captured pieces are removed at the end of the sequence.',
+   'A man that ends its move on the far row becomes a king; a king slides and captures at any distance along its diagonals.',
+   'You lose when you have no piece left or no move. Draw when the same position comes back three times, after 25 moves of kings only, or in some endings with few pieces.'],
+  fins:{w_none:'no piece left',w_block:'no move left',a_none:'no piece left: wins',a_block:'no move left: wins',
+   w_rep3:'the same position came back three times',w_25:'25 king moves without a capture or a man moved',w_16:'16 moves played in the ending',w_5:'5 moves played in the ending',
+   f_7:'the two kings did not win within seven moves',f_kk:'one king against one king'},
+  coup:e=>daCoup(e,'(king)',['taken','taken'])},
+ es:{nom:'Damas',phrase:'Captura todas las piezas contrarias o bloquéalas: capturar es obligatorio.',
+  regles:['Tablero de 10 × 10, casillas oscuras numeradas del 1 al 50. Veinte peones cada uno; empiezan las blancas.',
+   'Un peón avanza una casilla en diagonal. Captura hacia delante y hacia atrás saltando una pieza vecina, y encadena los saltos mientras pueda.',
+   'Capturar es obligatorio, y hay que capturar el mayor número de piezas posible. Las piezas capturadas se retiran al final de la jugada.',
+   'Un peón que termina su jugada en la última fila se convierte en dama; la dama se desliza y captura a cualquier distancia en sus diagonales.',
+   'Pierde quien no tiene piezas o no puede jugar. Tablas cuando la misma posición vuelve tres veces, tras 25 jugadas solo de damas, o en ciertos finales con pocas piezas.'],
+  fins:{w_none:'ninguna pieza',w_block:'ninguna jugada',a_none:'ninguna pieza: gana',a_block:'ninguna jugada: gana',
+   w_rep3:'la misma posición ha vuelto tres veces',w_25:'25 jugadas de damas sin captura ni peón movido',w_16:'16 jugadas en el final',w_5:'5 jugadas en el final',
+   f_7:'las dos damas no han ganado en siete jugadas',f_kk:'una dama contra una dama'},
+  coup:e=>daCoup(e,'(dama)',['capturada','capturadas'])},
+};
+const DA_VAR={fr:{internationale:"Dames internationales",frisonne:"Dames frisonnes",anti:"Qui perd gagne"},
+ en:{internationale:"International draughts",frisonne:"Frisian draughts",anti:"Antidraughts"},
+ es:{internationale:"Damas internacionales",frisonne:"Damas frisias",anti:"Pierde gana"}};
+const ruleLi=(L,lab,extra)=>`<ul>${DA_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}${extra.map(([b,x])=>`<li><b>${b}</b> : ${x}</li>`).join('')}</ul>`;
+const DA_I18N={fr:{
+ title:DA_TEXTES.fr.nom,lede:DA_TEXTES.fr.phrase,by:"Jeu traditionnel ; règles de la Fédération mondiale du jeu de dames (FMJD).",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ varOpt:"Variante",v_internationale:DA_VAR.fr.internationale,v_frisonne:DA_VAR.fr.frisonne,v_anti:DA_VAR.fr.anti,
+ st_pick:"Choisissez une pièce à jouer.",st_pickCap:"Prise obligatoire : choisissez une pièce qui prend.",st_dest:"Choisissez la case d’arrivée.",
+ st_step:"Touchez la case suivante de la rafle, ou la case d’arrivée.",st_path:"Plusieurs rafles mènent à cette case : touchez une case où la pièce se pose en chemin.",
+ men:"{n} pions",men1:"1 pion",kings:"{n} dames",kings1:"1 dame",
+ boardLbl:"Damier de "+DA_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Pion','Prise','Dame','Fin'],[
+  ['Nulles en détail','la même position revenue pour la troisième fois avec le même joueur au trait ; 25 coups de chaque joueur sans prise ni pas de pion ; trois pièces dont une dame contre une dame seule : encore 16 coups chacun (5 si la dame seule tient la grande diagonale) ; deux pièces dont une dame, ou une dame, contre une dame : encore 5 coups chacun. La nulle peut aussi être proposée à tout moment.'],
+  ['Dames frisonnes','on prend aussi à l’horizontale et à la verticale, en sautant la case foncée voisine sur la rangée ou sur la colonne ; la dame ne se déplace qu’en diagonale mais prend dans les huit directions. Il faut faire la prise de plus grande valeur : une dame vaut plus qu’un pion et moins que deux ; à valeur égale, la dame prend. Qui a des pions et des dames ne joue pas plus de trois coups de suite sans prendre avec la même dame. Deux dames contre une : sept coups pour gagner ; une dame contre une dame : nulle.'],
+  ['Qui perd gagne','mêmes coups ; gagne celui qui n’a plus de pièce ou ne peut plus jouer.'],
+  ['Notation','les cases foncées sont numérotées de 1 (en haut, côté Noir) à 50 (en bas, côté Blanc) ; « 32-28 » est un pas, « 28x19 » une prise. Quand deux rafles différentes vont de la même case à la même case, on ajoute les cases de passage (« 28x17x8 »). L’option Coordonnées affiche les numéros.']])}
+ <p class="hint" style="margin-top:.6em">Dames : jeu traditionnel ; règles de la FMJD et, pour les dames frisonnes, de leur fédération (2011), redites ici avec nos mots.</p>`
+},en:{
+ title:DA_TEXTES.en.nom,lede:DA_TEXTES.en.phrase,by:"A traditional game; rules of the World Draughts Federation (FMJD).",
+ cWhite:"White",cBlack:"Black",firstIs:"Who starts",needConfirm:"Confirm each move",
+ varOpt:"Variant",v_internationale:DA_VAR.en.internationale,v_frisonne:DA_VAR.en.frisonne,v_anti:DA_VAR.en.anti,
+ st_pick:"Choose a piece to move.",st_pickCap:"Capture is compulsory: choose a piece that captures.",st_dest:"Choose the arrival square.",
+ st_step:"Tap the next square of the capture, or the arrival square.",st_path:"Several captures lead to this square: tap a square where the piece lands on the way.",
+ men:"{n} men",men1:"1 man",kings:"{n} kings",kings1:"1 king",
+ boardLbl:"Board of "+DA_TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Man','Capture','King','End'],[
+  ['Draws in detail','the same position for the third time with the same player to move; 25 moves by each player without a capture or a man moved; three pieces including a king against a lone king: 16 more moves each (5 if the lone king holds the long diagonal); two pieces including a king, or a king, against a king: 5 more moves each. A draw may also be offered at any time.'],
+  ['Frisian draughts','pieces also capture horizontally and vertically, jumping the neighbouring dark square along the row or the column; a king moves only diagonally but captures in all eight directions. You must make the capture of highest value: a king is worth more than a man and less than two; at equal value, the king captures. A player with men and kings may not make more than three moves in a row with the same king without capturing. Two kings against one: seven moves to win; one king against one king: a draw.'],
+  ['Antidraughts','the same moves; the player left with no piece or no move wins.'],
+  ['Notation','the dark squares are numbered from 1 (top, Black’s side) to 50 (bottom, White’s side); “32-28” is a step, “28x19” a capture. When two different captures go from the same square to the same square, the squares landed on in between are added (“28x17x8”). The Coordinates option shows the numbers.']])}
+ <p class="hint" style="margin-top:.6em">Draughts: a traditional game; rules of the FMJD and, for Frisian draughts, of its federation (2011), retold here in our own words.</p>`
+},es:{
+ title:DA_TEXTES.es.nom,lede:DA_TEXTES.es.phrase,by:"Juego tradicional; reglas de la Federación Mundial de Damas (FMJD).",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ varOpt:"Variante",v_internationale:DA_VAR.es.internationale,v_frisonne:DA_VAR.es.frisonne,v_anti:DA_VAR.es.anti,
+ st_pick:"Elige una pieza para mover.",st_pickCap:"Capturar es obligatorio: elige una pieza que capture.",st_dest:"Elige la casilla de llegada.",
+ st_step:"Toca la casilla siguiente de la captura, o la casilla de llegada.",st_path:"Varias capturas llevan a esta casilla: toca una casilla donde la pieza se posa por el camino.",
+ men:"{n} peones",men1:"1 peón",kings:"{n} damas",kings1:"1 dama",
+ boardLbl:"Tablero de "+DA_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Peón','Captura','Dama','Final'],[
+  ['Tablas en detalle','la misma posición por tercera vez con el mismo jugador al turno; 25 jugadas de cada jugador sin captura ni peón movido; tres piezas con al menos una dama contra una dama sola: 16 jugadas más cada uno (5 si la dama sola ocupa la gran diagonal); dos piezas con una dama, o una dama, contra una dama: 5 jugadas más cada uno. También se pueden proponer tablas en cualquier momento.'],
+  ['Damas frisias','también se captura en horizontal y en vertical, saltando la casilla oscura vecina en la fila o en la columna; la dama solo se mueve en diagonal pero captura en las ocho direcciones. Hay que hacer la captura de mayor valor: una dama vale más que un peón y menos que dos; con igual valor, captura la dama. Quien tiene peones y damas no juega más de tres jugadas seguidas sin capturar con la misma dama. Dos damas contra una: siete jugadas para ganar; una dama contra una dama: tablas.'],
+  ['Pierde gana','las mismas jugadas; gana quien se queda sin piezas o sin jugadas.'],
+  ['Notación','las casillas oscuras se numeran del 1 (arriba, lado de las negras) al 50 (abajo, lado de las blancas); «32-28» es un paso, «28x19» una captura. Cuando dos capturas distintas van de la misma casilla a la misma casilla, se añaden las casillas de paso («28x17x8»). La opción Coordenadas muestra los números.']])}
+ <p class="hint" style="margin-top:.6em">Damas: juego tradicional; reglas de la FMJD y, para las damas frisias, de su federación (2011), contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(DA_I18N[L],DA_TEXTES[L].fins);
+const G=DA.geo();
+const DATX=()=>DA_TEXTES[lang]||DA_TEXTES.en;
+// the entry a move would give, from the position it is played in
+function entryOf(mv,st){const m=st&&st.b?DA.legalMoves(st).find(x=>x.code===mv):null;if(!m)return null;const v=st.b[m.from],p=st.turn;
+  return {p,code:mv,f:m.from+1,t:m.to+1,x:m.caps.map(k=>k+1),k:DA.isKing(v)?1:0,pr:!DA.isKing(v)&&G.cells[m.to].r===(p?9:0)?1:0};}
+const describe=(mv,st)=>{mv=String(mv);const e=entryOf(mv,st);return e?DATX().coup(e):mv;};
+// the move list: a small piece of the mover's colour, then the move
+function logNode(e){const s=document.createElement('span');s.className='dam';
+  s.innerHTML=`<span class="mini c${e.p}${e.k||e.pr?' k':''}"></span><span>${e.code}</span>`+(e.x&&e.x.length>1?`<span class="n">×${e.x.length}</span>`:'');s.title=DATX().coup(e);return s;}
+const logText=e=>DATX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), steps (squares the piece lands on, chosen in order), dest (the arrival, when several
+// captures lead there), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,steps:[],dest:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+// A path P (the squares the piece stands on, start first) fits the choices made: the steps come in order among its
+// landings, and it ends on dest when dest is set (the steps are then among the landings before it). Returns the index
+// in P of the last step matched (0 with no step), or -1.
+function fit(P,steps,dest){const end=dest>=0?P.length-1:P.length;if(dest>=0&&P[P.length-1]!==dest)return -1;
+  let j=0;for(const x of steps){j++;while(j<end&&P[j]!==x)j++;if(j>=end)return -1;}return j;}
+// the moves of the piece chosen that fit the choices made, each with its paths that fit
+function cands(ms,sel,steps,dest){const out=[];for(const m of DA.legalMoves(ms))if(m.from===sel){const ps=m.paths.filter(P=>fit(P,steps,dest)>=0);if(ps.length)out.push({m,ps});}return out;}
+// what may be tapped next: the arrivals (big marks) and the squares landed on next (small marks)
+function nexts(C,steps,dest){const ends=new Set(),mid=new Set();
+  for(const {m,ps} of C){if(dest<0)ends.add(m.to);for(const P of ps){const j=fit(P,steps,dest),k=j+1;if(k<P.length-1&&(dest<0||k<P.length-1))mid.add(P[k]);}}
+  if(dest>=0)ends.clear();for(const x of ends)mid.delete(x);return {ends,mid};}
+function daBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(preparing())resetUi();}
+  else{if(ui.pending&&DA.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&!cands(ms,ui.sel,ui.steps,ui.dest).length)resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function daTurnStatus({r,ms,idle,RST}){
+  const cap=DA.legalMoves(ms).some(m=>m.caps.length);
+  const k=ui.dest>=0?'st_path':ui.steps.length?'st_step':ui.sel>=0?'st_dest':cap?'st_pickCap':'st_pick',txt=t(k);
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: the men and kings each side has left
+function playerCard(el,p,d){const c=DA.count(d.st.b,p),x=document.createElement('div');x.className='cnt';
+  x.textContent=[c.men===1?t('men1'):t('men',{n:c.men}),...(c.kings?[c.kings===1?t('kings1'):t('kings',{n:c.kings})]:[])].join(' · ');el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their arrival; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const n=String(c).split(/[-x]/);const k=+n[n.length-1]-1;if(k>=0&&k<50&&!out.has(k))out.set(k,c);}return out;}
+const movable=(ms,i)=>DA.legalMoves(ms).some(m=>m.from===i);
+// Clicks: one of my pieces (its arrivals then show, and for a capture the next square it lands on), then its arrival,
+// or square by square along the capture. Once a single move fits, it awaits confirmation (a second click on its
+// arrival plays it), or is played at once with « Confirm each move » off and a mouse. When several captures with
+// different pieces taken end on the square clicked, the page asks for a square landed on in between. What the input
+// lets one play is exactly DA.legalMoves, the engine's own list.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r);
+  if(ui.pending){const m=DA.legalMoves(st).find(x=>x.code===ui.pending);if(m&&i===m.to){pendAgain();return;}
+    resetUi();if(movable(st,i))ui.sel=i;renderGame();return;}
+  if(ui.sel<0){if(movable(st,i)){ui.sel=i;renderGame();}return;}
+  const C=cands(st,ui.sel,ui.steps,ui.dest),N=nexts(C,ui.steps,ui.dest);
+  if(i===ui.sel&&!N.ends.has(i)&&!N.mid.has(i)){resetUi();renderGame();return;}
+  // a square that is the arrival of some moves is read as their arrival (it is marked so); the moves that only pass
+  // there stay reachable from their own arrival, or by first tapping another square on their way
+  const s2=ui.steps.concat(i);let C2=cands(st,ui.sel,s2,ui.dest);
+  if(ui.dest<0&&C2.some(c=>c.m.to===i))C2=C2.filter(c=>c.m.to===i);
+  if(!C2.length){resetUi();if(movable(st,i))ui.sel=i;renderGame();return;}
+  if(C2.length===1){const code=C2[0].m.code;
+    if(!confirmOn()&&!touch){resetUi();send(code);return;}
+    resetUi();ui.pending=code;renderGame();return;}
+  if(ui.dest<0&&C2[0].m.to===i)ui.dest=i;   // several captures end here: the path is asked for
+  else ui.steps=s2;
+  renderGame();}
+$('needConfirm').checked=LS.get('dames-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('dames-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// A 10 × 10 board of squares of side S, square 1 at the top (Black's side), as in the official numbering; turned when
+// the player of seat 1 (Black) plays over the network.
+const NS='http://www.w3.org/2000/svg',S=40,M=10;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(k){const c=G.cells[k],x=flipped()?9-c.c:c.c,y=flipped()?9-c.r:c.r;return [x*S+S/2,y*S+S/2];}
+// a piece: a disc with an inner ring; a king: the same, raised on a second disc, with a gold crown
+const CROWN='M-.5 .26 L-.56 -.2 L-.26 .02 L0 -.36 L.26 .02 L.56 -.2 L.5 .26 Z';
+function piece(g,k,v,op){const [x,y]=XY(k),c=DA.side(v),K=DA.isKing(v),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  if(K)el('circle',{cy:S*.07,r:S*.4,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.6},e);
+  const t=el('g',K?{transform:`translate(0 ${-S*.05})`}:{},e);
+  el('circle',{r:S*.4,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.6},t);
+  el('circle',{r:S*.27,fill:'none',stroke:HI[c],'stroke-width':1.3,opacity:.7},t);
+  if(K)el('path',{d:CROWN,transform:`scale(${S*.42})`,fill:'var(--crown)',stroke:'var(--crowne)','stroke-width':.07,'stroke-linejoin':'round'},t);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,k,dash,w,col,r)=>{const [x,y]=XY(k);return el('circle',{cx:x,cy:y,r:r||S*.46,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,k,col,r)=>{const [x,y]=XY(k);return el('circle',{cx:x,cy:y,r:r||S*.13,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const cross=(g,k,col)=>{const [x,y]=XY(k),a=S*.16;return el('path',{d:`M${x-a} ${y-a}L${x+a} ${y+a}M${x+a} ${y-a}L${x-a} ${y+a}`,stroke:col||'var(--danger)','stroke-width':3.2,'stroke-linecap':'round','pointer-events':'none'},g);};
+const line=(g,P,col,w,op)=>el('polyline',{points:P.map(k=>XY(k).join(',')).join(' '),fill:'none',stroke:col,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round',opacity:op,'pointer-events':'none'},g);
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:DA.init(DA.rules({}));
+  const pad=S*.12,vb=[-pad,-pad,M*S+2*pad,M*S+2*pad];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // the move under way: the hint, or the move awaiting confirmation (its first path), or the piece chosen and its steps
+  const pmCode=mine?(hintOn()&&hintMv?hintMv:ui.pending):null,pm=pmCode?DA.legalMoves(ms).find(m=>m.code===pmCode):null;
+  const C=mine&&!pm&&ui.sel>=0?cands(ms,ui.sel,ui.steps,ui.dest):[],N=C.length?nexts(C,ui.steps,ui.dest):{ends:new Set(),mid:new Set()};
+  const click=new Set([...N.ends,...N.mid]);
+  if(mine&&!hintOn()){for(const m of DA.legalMoves(ms))click.add(m.from);if(pm)click.add(pm.to);}
+  el('rect',{x:-pad,y:-pad,width:M*S+2*pad,height:M*S+2*pad,rx:S*.12,fill:'var(--frame)'},svg);
+  const sq=el('g',{},svg);
+  for(let y=0;y<M;y++)for(let x=0;x<M;x++){if(!((x+y)&1)){el('rect',{x:x*S,y:y*S,width:S,height:S,fill:'var(--sqL)'},sq);continue;}}
+  for(let k=0;k<50;k++){const [x,y]=XY(k),e=el('g',{'data-i':k},sq);
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:'var(--sqD)'},e);
+    if(click.has(k)||alt.has(k))e.setAttribute('class','pt');
+    if(coordsOn)el('text',{class:'num',x:x-S/2+S*.07,y:y-S/2+S*.07,'font-size':S*.24,'dominant-baseline':'hanging','pointer-events':'none'},e).textContent=String(k+1);}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): its path, its two ends framed, and a faint mark where pieces were taken
+  const L=sh&&sh.d.last,busyIn=pm||ui.sel>=0;
+  if(L&&!busyIn){line(pcs,L.path,'var(--accent)',S*.08,.45);
+    for(const k of L.caps)ring(pcs,k,true,1.6,'var(--muted)',S*.3);
+    ring(pcs,L.from,false,2,'var(--muted)',S*.47);}
+  // the pieces able to move when capturing is compulsory: ringed (before any choice)
+  const capNow=mine&&!busyIn&&DA.legalMoves(ms).some(m=>m.caps.length);
+  for(let k=0;k<50;k++){const v=st.b[k];if(!v)continue;
+    if(pm&&k===pm.from)piece(pcs,k,v,.3);else piece(pcs,k,v);}
+  if(L&&!busyIn)ring(pcs,L.to,false,2.4,'var(--accent)',S*.47);
+  if(capNow)for(const m of DA.legalMoves(ms))ring(pcs,m.from,false,2.6,'var(--dest)',S*.47);
+  if(pm){   // the move awaiting confirmation (or suggested): its path, the piece at its arrival, the pieces it takes crossed
+    const v=ms.b[pm.from],prom=!DA.isKing(v)&&G.cells[pm.to].r===(ms.turn?9:0);
+    line(pcs,pm.paths[0],'var(--accent)',S*.1,.8);piece(pcs,pm.to,prom?v+1:v);ring(pcs,pm.to,true,2.4,'var(--accent)',S*.47);
+    for(const k of pm.caps)cross(pcs,k);}
+  else if(mine&&ui.sel>=0){   // the piece chosen, the path chosen so far, the squares that may come next
+    ring(pcs,ui.sel,false,2.8,'var(--accent)',S*.47);
+    const P0=C.length?C[0].ps[0]:null;
+    if(ui.steps.length&&P0){const j=fit(P0,ui.steps,ui.dest);line(pcs,P0.slice(0,j+1),'var(--accent)',S*.1,.7);
+      // the pieces certainly taken so far (common to every path that fits)
+      for(const k of P0.slice(1,j+1))ring(pcs,k,false,2,'var(--accent)',S*.2);}
+    if(ui.dest>=0)ring(pcs,ui.dest,true,2.6,'var(--accent)',S*.47);
+    for(const k of N.ends)dot(pcs,k,'var(--dest)',S*.15);
+    for(const k of N.mid)ring(pcs,k,false,2.4,'var(--dest)',S*.17);}
+  // analysis: the other variations of the move shown, a hollow mark on their arrival
+  for(const [k] of alt)el('circle',{cx:XY(k)[0],cy:XY(k)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the piece on a square it may land on
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||hintOn()||busy==='hint'||sending||ui.sel<0)return;const ms=sh.ms;
+  const N=nexts(cands(ms,ui.sel,ui.steps,ui.dest),ui.steps,ui.dest);
+  if((N.ends.has(i)||N.mid.has(i))&&!ms.b[i])piece(gh,i,ms.b[ui.sel],.45);}
+
+// The end's reason (core shows t(why))
+const finText=(why,v)=>v?t(why,v):t(why);
+
+// ---------- the interface with common/core.js ----------
+// No computer for this game (decision of 15.12.2026): no levels, no hint; face to face and analysis only.
+const GAME={id:'dames',seatCol:s=>s?'cBlack':'cWhite',
+  size:'dames',i18n:DA_I18N,drawOffer:REGLES.drawOffer,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({variante:$(p+'Var')?$(p+'Var').value:'internationale'}),
+  replay:REGLES.replay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv,   // a move awaiting confirmation: a second click on its arrival plays it
+  board:daBoard,turnStatus:daTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>r.variante&&r.variante!=='internationale'?t('v_'+r.variante):'',
+  sgf:{sz:10},   // no SGF number for draughts: the moves' codes are the official notation (« 32-28 », « 28x19 »)
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Var','variante','internationale');   // the variant, as last chosen
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
