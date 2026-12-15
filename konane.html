@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kōnane</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Kōnane: palette (light, dark), board and stones; the shared layout is in common/games.css. Black (s0) starts. */
+:root{
+  --bg:#ece6dc;--panel:#f7f3ec;--ink:#221e1a;--muted:#6d655b;--line:#d8cfc1;
+  --accent:#1d6c86;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#d8c3a0;--board-edge:#c4aa80;--sqL:#e6d4b4;--sqD:#dbc59f;--grid:#b39466;--lab:#7a6646;
+  --s0:#26282b;--s0e:#0b0c0d;--s0h:#62676d;--s1:#fbf9f3;--s1e:#7a7466;--s1h:#ffffff;--mk:#221e1a;--dest:#1d6c86;--cap:#b3261e;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#191714;--panel:#23201c;--ink:#ebe5db;--muted:#a59c90;--line:#3a352e;
+  --accent:#62bcd8;--accent-ink:#0b2630;--danger:#ef8579;
+  --board:#3a3125;--board-edge:#2c251c;--sqL:#45392b;--sqD:#3d3226;--grid:#5f4f3a;--lab:#a8987e;
+  --s0:#141516;--s0e:#80878d;--s0h:#4a5055;--s1:#ece9e1;--s1e:#191714;--s1h:#ffffff;--mk:#ebe5db;--dest:#7fd0ea;--cap:#ef8579;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#191714;--panel:#23201c;--ink:#ebe5db;--muted:#a59c90;--line:#3a352e;
+  --accent:#62bcd8;--accent-ink:#0b2630;--danger:#ef8579;
+  --board:#3a3125;--board-edge:#2c251c;--sqL:#45392b;--sqD:#3d3226;--grid:#5f4f3a;--lab:#a8987e;
+  --s0:#141516;--s0e:#80878d;--s0h:#4a5055;--s1:#ece9e1;--s1e:#191714;--s1h:#ffffff;--mk:#ebe5db;--dest:#7fd0ea;--cap:#ef8579;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small stone of the mover's colour, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .kom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .grp{font-size:.72rem;color:var(--muted);white-space:nowrap}
+#rules p,#rulesHome p{margin:.5em 0}
+</style>
+<style>
+/* accueil : ce qui est propre au Kōnane ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
+   (img/accueil/konane.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/konane.svg);--accImgD:url(../img/accueil/konane-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#1d6c86;--accTintD:#62bcd8}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="konane.html"><b id="ttl" style="font-weight:inherit">Kōnane</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="ko-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Kōnane board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Kōnane =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/konane-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for this game for now (decision of Thibault, 15.12.2026): face to face and analysis only.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par KO / ko.
+const KO=(()=>{
+ const EMPTY=-1,DIRS=[[0,1],[1,0],[0,-1],[-1,0]];
+ // les tailles permises, « colonnes x rangées »
+ const SIZES=['6x6','8x8','10x10','8x9','9x13','14x17'];
+
+ // ---- rules(src) : une seule option, la taille.
+ function rules(src){const s=String(src&&src.size||'').toLowerCase().replace(/\s|×/g,'x');return{size:SIZES.includes(s)?s:'8x8'};}
+
+ // ---- Géométrie : x de 0 (a) à w-1, y de 0 (rangée 1) à h-1 ; i = y*w + x. Couleur de départ : noir si x+y pair.
+ const geoCache={};
+ function geo(size){
+  if(geoCache[size])return geoCache[size];
+  const[w,h]=size.split('x').map(Number),cells=[],byName={};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+  const mid=n=>n%2?[(n-1)/2]:[n/2-1,n/2];
+  const open=[];   // les cases où Noir peut retirer sa première pierre : le centre et les coins, s'il y a du noir
+  for(const y of mid(h))for(const x of mid(w))open.push(y*w+x);
+  for(const[x,y]of[[0,0],[w-1,0],[0,h-1],[w-1,h-1]])open.push(y*w+x);
+  const first=[...new Set(open)].filter(i=>(cells[i].x+cells[i].y)%2===0).sort((a,b)=>a-b);
+  return geoCache[size]={w,h,cells,byName,first};
+ }
+ const inB=(g,x,y)=>x>=0&&y>=0&&x<g.w&&y<g.h;
+
+ // ---- init(r) : le plateau plein. ply compte les coups joués (0 : retrait de Noir, 1 : retrait de Blanc).
+ function init(r){
+  const g=geo(r.size),b=new Int8Array(g.cells.length);
+  for(let i=0;i<b.length;i++)b[i]=(g.cells[i].x+g.cells[i].y)%2;
+  return{size:r.size,b,turn:0,ply:0};
+ }
+
+ // les pierres que le joueur au trait peut retirer (deux premiers coups)
+ function removals(st){
+  const g=geo(st.size);
+  if(st.ply===0)return g.first.slice();
+  let e=-1;for(let i=0;i<st.b.length;i++)if(st.b[i]===EMPTY){e=i;break;}
+  const out=[],c=g.cells[e];
+  for(const[dx,dy]of DIRS){const x=c.x+dx,y=c.y+dy;if(inB(g,x,y)&&st.b[y*g.w+x]===st.turn)out.push(y*g.w+x);}
+  return out.sort((a,b)=>a-b);
+ }
+ // les arrivées de la pierre de la case f (au joueur p) : [{t, d, k (nombre de sauts)}]
+ function jumps(st,f){
+  const g=geo(st.size),p=st.b[f],out=[];if(p!==0&&p!==1)return out;
+  const c=g.cells[f];
+  for(let d=0;d<4;d++){const[dx,dy]=DIRS[d];let x=c.x,y=c.y;
+   for(let k=1;;k++){const ox=x+dx,oy=y+dy,tx=x+2*dx,ty=y+2*dy;
+    if(!inB(g,tx,ty)||st.b[oy*g.w+ox]!==1-p||st.b[ty*g.w+tx]!==EMPTY)break;
+    x=tx;y=ty;out.push({t:y*g.w+x,d,k});}}
+  return out;
+ }
+
+ // ---- legalMoves(st) : les coups, {code, f, t} (f = t = la case pour un retrait).
+ function legalMoves(st){
+  const g=geo(st.size),out=[];
+  if(st.ply<2){for(const i of removals(st))out.push({code:g.cells[i].name,f:i,t:i});return out;}
+  for(let f=0;f<st.b.length;f++)if(st.b[f]===st.turn)for(const j of jumps(st,f))out.push({code:g.cells[f].name+'-'+g.cells[j.t].name,f,t:j.t});
+  return out;
+ }
+
+ // ---- legal(st, code) : le code canonique, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const g=geo(st.size),c=code.trim().toLowerCase().replace(/\s+/g,'');
+  if(st.ply<2){const i=g.byName[c];return i!==undefined&&removals(st).includes(i)?c:null;}
+  const m=c.match(/^([a-z]\d+)[-x:]([a-z]\d+)$/);if(!m)return null;
+  const f=g.byName[m[1]],t=g.byName[m[2]];
+  if(f===undefined||t===undefined||st.b[f]!==st.turn||!jumps(st,f).some(j=>j.t===t))return null;
+  return m[1]+'-'+m[2];
+ }
+
+ // les pierres prises par le saut f → t (les cases entre deux)
+ function taken(size,f,t){
+  const g=geo(size),a=g.cells[f],b=g.cells[t],dx=Math.sign(b.x-a.x),dy=Math.sign(b.y-a.y),out=[];
+  const k=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))/2;
+  for(let j=0;j<k;j++)out.push((a.y+(2*j+1)*dy)*g.w+a.x+(2*j+1)*dx);
+  return out;
+ }
+ function anyMove(st){if(st.ply<2)return removals(st).length>0;
+  for(let f=0;f<st.b.length;f++)if(st.b[f]===st.turn&&jumps(st,f).length)return true;return false;}
+
+ // ---- play(st, code) : over = {w, why:'w_stuck'} quand l'adversaire ne peut plus jouer.
+ function play(st,code){
+  const g=geo(st.size),p=st.turn,n={size:st.size,b:st.b.slice(),turn:1-p,ply:st.ply+1};
+  let e,last;
+  if(st.ply<2){const i=g.byName[code];n.b[i]=EMPTY;e={p,code,rm:1};last={cells:[i],rm:[i]};}
+  else{const[fs,ts]=code.split('-'),f=g.byName[fs],t=g.byName[ts],x=taken(st.size,f,t);
+   n.b[f]=EMPTY;n.b[t]=p;for(const i of x)n.b[i]=EMPTY;
+   e={p,code,f:fs,t:ts,x:x.length};last={cells:[f,t],rm:x};}
+  return{st:n,e,last,over:anyMove(n)?null:{w:p,why:'w_stuck'}};
+ }
+
+ // le nombre de pierres de chaque camp
+ function count(st){const c=[0,0];for(const v of st.b)if(v>=0)c[v]++;return c;}
+
+ return{SIZES,rules,geo,init,removals,jumps,legalMoves,legal,play,taken,count};
+})();
+function koReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>KO.init(KO.rules(r)),play:(st,code)=>{const c=KO.legal(st,code);return c===null?null:KO.play(st,c);}});
+}
+const REGLES={id:'konane',v:1,rules:KO.rules,replay:koReplay,legal:(st,code)=>KO.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (konane-moteur.js), kept as they are: the name, the ends, the moves in words
+const KO_TEXTES={
+ fr:{nom:'Kōnane',phrase:'Sautez par-dessus les pierres adverses : qui ne peut plus prendre a perdu.',
+  fins:{w_stuck:'l’adversaire ne peut plus prendre'},
+  coup:e=>e.rm?'retire '+e.code:e.f+' prend jusqu’en '+e.t+(e.x>1?' ('+e.x+' pierres)':'')},
+ en:{nom:'Kōnane',phrase:'Jump over your opponent’s stones: whoever can no longer capture loses.',
+  fins:{w_stuck:'the opponent can no longer capture'},
+  coup:e=>e.rm?'removes '+e.code:e.f+' captures to '+e.t+(e.x>1?' ('+e.x+' stones)':'')},
+ es:{nom:'Kōnane',phrase:'Salta las piedras del adversario: quien ya no puede capturar pierde.',
+  fins:{w_stuck:'el adversario ya no puede capturar'},
+  coup:e=>e.rm?'retira '+e.code:e.f+' captura hasta '+e.t+(e.x>1?' ('+e.x+' piedras)':'')},
+};
+// The rules (decision of Thibault, 15.12.2026): a link to the game's Wikipedia page in the language shown, then one line
+// only where our rule settles what that page leaves open or departs from it, then the notation.
+const WIKI={fr:'https://fr.wikipedia.org/wiki/Konane',en:'https://en.wikipedia.org/wiki/K%C5%8Dnane',es:'https://es.wikipedia.org/wiki/Konane'};
+const rulesHtml=(L,sum,link,notes)=>`<summary>${sum}</summary><p><a href="${WIKI[L]}" target="_blank" rel="noopener">${link}</a></p>${notes.map(x=>`<p class="hint">${x}</p>`).join('')}`;
+const KO_I18N={fr:{
+ title:KO_TEXTES.fr.nom,lede:KO_TEXTES.fr.phrase,by:"Un jeu traditionnel d’Hawaï.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Noir (commence)",needConfirm:"Confirmer chaque coup",sizeOpt:"Plateau",
+ st_rm0:"Retirez une de vos pierres, au centre ou dans un coin.",st_rm1:"Retirez une de vos pierres à côté du trou.",
+ st_pick:"Choisissez une pierre qui peut prendre.",st_dest:"Choisissez où elle s’arrête.",
+ stones:"{n} pierres",
+ boardLbl:"Plateau de Kōnane",
+ rules:rulesHtml('fr','Règles','Les règles du Kōnane sur Wikipédia',[
+  'Ici : la case a1 (en bas à gauche) porte une pierre noire. Noir retire sa première pierre au centre ou dans un coin, pas sur une case voisine du centre.',
+  'Un coup s’écrit par la case retirée (« d4 »), ou par la case de départ et la case d’arrivée du saut (« d6-d2 ») ; colonnes depuis la gauche, rangées depuis le bas.'])
+},en:{
+ title:KO_TEXTES.en.nom,lede:KO_TEXTES.en.phrase,by:"A traditional game from Hawaii.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays Black (starts)",needConfirm:"Confirm each move",sizeOpt:"Board",
+ st_rm0:"Remove one of your stones, in the centre or a corner.",st_rm1:"Remove one of your stones next to the hole.",
+ st_pick:"Choose a stone that can capture.",st_dest:"Choose where it stops.",
+ stones:"{n} stones",
+ boardLbl:"Kōnane board",
+ rules:rulesHtml('en','Rules','The rules of Kōnane on Wikipedia',[
+  'Here, square a1 (bottom left) holds a black stone.',
+  'A move is written as the square removed (“d4”), or as the jump’s starting and arrival squares (“d6-d2”); files from the left, ranks from the bottom.'])
+},es:{
+ title:KO_TEXTES.es.nom,lede:KO_TEXTES.es.phrase,by:"Un juego tradicional de Hawái.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién lleva Negras (empieza)",needConfirm:"Confirmar cada jugada",sizeOpt:"Tablero",
+ st_rm0:"Retira una de tus piedras, en el centro o en una esquina.",st_rm1:"Retira una de tus piedras junto al hueco.",
+ st_pick:"Elige una piedra que pueda capturar.",st_dest:"Elige dónde se detiene.",
+ stones:"{n} piedras",
+ boardLbl:"Tablero de Kōnane",
+ rules:rulesHtml('es','Reglas','Las reglas del Kōnane en Wikipedia',[
+  'Aquí, la casilla a1 (abajo a la izquierda) lleva una piedra negra.',
+  'Una jugada se escribe con la casilla retirada («d4»), o con las casillas de salida y de llegada del salto («d6-d2»); columnas desde la izquierda, filas desde abajo.'])
+}};
+for(const L of ['fr','en','es'])Object.assign(KO_I18N[L],KO_TEXTES[L].fins);
+const KOTX=()=>KO_TEXTES[lang]||KO_TEXTES.en;
+const homeSize=()=>KO.rules({size:LS.get('konane-size','8x8')}).size;
+const curSize=()=>view?KO.rules(view).size:homeSize();
+const geoNow=()=>KO.geo(curSize());
+// a move's code, cut in its squares (indices): {f, t} (f = t for a removal); null for an unreadable code
+function parseMv(mv,G){G=G||geoNow();const s=String(mv||'');let m=/^([a-z]\d+)$/.exec(s);
+  if(m){const i=G.byName[m[1]];return i===undefined?null:{f:i,t:i,rm:true};}
+  m=/^([a-z]\d+)-([a-z]\d+)$/.exec(s);if(!m)return null;const f=G.byName[m[1]],t=G.byName[m[2]];return f===undefined||t===undefined?null:{f,t};}
+const describe=(mv,st)=>{const m=parseMv(mv);if(!m)return String(mv);const G=geoNow(),N=i=>G.cells[i].name;
+  return KOTX().coup(m.rm?{code:mv,rm:1}:{code:mv,f:N(m.f),t:N(m.t),x:Math.max(Math.abs(G.cells[m.t].x-G.cells[m.f].x),Math.abs(G.cells[m.t].y-G.cells[m.f].y))/2});};
+// the move list: a small stone of the mover's colour, then the move (× for a capture)
+function logNode(e){const s=document.createElement('span');s.className='kom';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.rm?'− '+e.code:e.f+' × '+e.t}</span>`;s.title=KOTX().coup(e);return s;}
+const logText=e=>KOTX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my stone chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function koBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{if(ui.pending&&KO.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&(ms.ply<2||ms.b[ui.sel]!==ms.turn))resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function koTurnStatus({ms,idle,RST}){
+  const txt=t(ms.ply===0?'st_rm0':ms.ply===1?'st_rm1':ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the side's stones on the board
+function playerCard(el,p,d){const x=document.createElement('div');x.className='grp';x.textContent=t('stones',{n:KO.count(d.st)[p]});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!out.has(m.t))out.set(m.t,c);}return out;}
+// The opening (two removals): a click on a stone that may be removed. Then two clicks: one of my stones that can capture
+// (each square where it may stop then shows: after one jump, two jumps…), then that square. The move then awaits
+// confirmation (a second click on it plays it), or is played at once with « Confirm each move » off and a mouse. A click
+// on the stone chosen puts it back; on another of my stones, that one is chosen. What the input lets one play is exactly
+// KO.removals and KO.jumps, the engine's own lists (KO.legalMoves is made of them).
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),G=KO.geo(st.size),go=code=>{if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.pending=code;renderGame();};
+  if(ui.pending){const m=parseMv(ui.pending,G);if(m&&i===m.t){pendAgain();return;}resetUi();}
+  if(st.ply<2){if(KO.removals(st).includes(i))go(G.cells[i].name);else renderGame();return;}
+  const minePc=st.b[i]===st.turn&&KO.jumps(st,i).length>0;
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    if(KO.jumps(st,ui.sel).some(j=>j.t===i)){const code=G.cells[ui.sel].name+'-'+G.cells[i].name;ui.sel=-1;go(code);return;}
+    resetUi();}
+  if(minePc)ui.sel=i;renderGame();}
+$('needConfirm').checked=LS.get('konane-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('konane-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// A board of w × h squares of side S, rank 1 at the bottom (seen from Black's side; from White's over the network).
+const NS='http://www.w3.org/2000/svg',S=50;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+let G=KO.geo('8x8');
+function XY(i){const c=G.cells[i],x=flipped()?G.w-1-c.x:c.x,y=flipped()?c.y:G.h-1-c.y;return [x*S+S/2,y*S+S/2];}
+// a stone: a disc with a light rim on its upper side
+function stone(g,i,c,op){const [x,y]=XY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  el('circle',{r:S*.38,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.8},e);
+  el('circle',{cx:-S*.08,cy:-S*.1,r:S*.17,fill:HI[c],opacity:.35},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.45,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.13,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const cross=(g,i)=>{const [x,y]=XY(i),k=S*.16;el('path',{d:`M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}`,stroke:'var(--cap)','stroke-width':3,'stroke-linecap':'round','pointer-events':'none'},g);};
+const frame=(g,i,col)=>{const [x,y]=XY(i);return el('rect',{x:x-S/2+1.5,y:y-S/2+1.5,width:S-3,height:S-3,fill:'none',stroke:col,'stroke-width':3,'pointer-events':'none'},g);};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:KO.init(KO.rules({size:homeSize()}));G=KO.geo(st.size);const W=G.w,H=G.h,N=W*H;
+  const pad=coordsOn?S*.6:S*.1,vb=[-pad,-S*.1,W*S+pad+S*.1,H*S+S*.1+(coordsOn?S*.6:S*.1)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // what the input shows: the move under way, the chosen stone's stops
+  const pm=mine?parseMv(ui.pending,G):null;
+  const from=pm?pm.f:mine?ui.sel:-1,to=pm?pm.t:-1;
+  const targets=mine&&!pm&&ui.sel>=0?KO.jumps(ms,ui.sel).map(j=>j.t):[];
+  const click=new Set(targets);
+  if(mine){if(ms.ply<2)for(const i of KO.removals(ms))click.add(i);
+    else if(!pm)for(let i=0;i<N;i++)if(ms.b[i]===ms.turn&&KO.jumps(ms,i).length)click.add(i);
+    if(pm)click.add(pm.t);}
+  const sq=el('g',{},svg);
+  for(let i=0;i<N;i++){const [x,y]=XY(i),c=G.cells[i],e=el('g',{'data-i':i},sq);
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:(c.x+c.y)%2?'var(--sqL)':'var(--sqD)'},e);
+    el('circle',{cx:x,cy:y,r:S*.42,fill:'none',stroke:'var(--grid)','stroke-width':1.2,opacity:.7},e);   // the hollow (puka) of each square
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<W;k++){const x=(flipped()?W-1-k:k)*S+S/2;
+      el('text',{class:'coord',x,y:H*S+S*.35,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.32},svg).textContent=String.fromCharCode(97+k);}
+    for(let k=0;k<H;k++){const y=(flipped()?k:H-1-k)*S+S/2;
+      el('text',{class:'coord',x:-S*.32,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): its squares framed, the stones it took crossed out
+  const L=sh&&sh.d.last;
+  if(L&&from<0&&!pm){if(L.cells.length===2){frame(pcs,L.cells[0],'var(--muted)');frame(pcs,L.cells[1],'var(--accent)');}
+    else if(L.cells.length===1)frame(pcs,L.cells[0],'var(--muted)');}
+  // the move under way: a removal shows the stone faded; a jump shows the stone at its stop, the stones it takes faded
+  const gone=new Set();if(pm){gone.add(pm.f);if(!pm.rm)for(const k of KO.taken(st.size,pm.f,pm.t))gone.add(k);}
+  for(let i=0;i<N;i++){const v=st.b[i];if(v===0||v===1)stone(pcs,i,v,gone.has(i)?.28:undefined);}
+  if(L&&from<0&&!pm&&L.rm&&L.cells.length===2)for(const k of L.rm)cross(pcs,k);
+  if(pm){if(pm.rm)ring(pcs,pm.f,true,2.4,'var(--accent)');
+    else{stone(pcs,pm.t,st.b[pm.f]);ring(pcs,pm.t,true,2.4,'var(--accent)');for(const k of KO.taken(st.size,pm.f,pm.t))cross(pcs,k);}}
+  else if(from>=0)ring(pcs,from,false,2.6,'var(--accent)');
+  // the stops of the stone chosen, a dot on each (one jump, two jumps…)
+  for(const i of targets)dot(pcs,i);
+  // the opening: the stones that may be removed, a ring on each
+  if(mine&&ms.ply<2&&!pm)for(const i of KO.removals(ms))ring(pcs,i,false,2.4,'var(--dest)',S*.44);
+  // analysis: the other variations of the move shown, a hollow mark on their square
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the stone on a square where it may stop, and the stones it would take
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending)return;const ms=sh.ms;
+  if(ui.sel>=0&&KO.jumps(ms,ui.sel).some(j=>j.t===i)){stone(gh,i,ms.turn,.45);for(const k of KO.taken(ms.size,ui.sel,i))cross(gh,k);}}
+
+// ---------- the interface with common/core.js ----------
+const sizeOpts=()=>KO.SIZES.map(s=>`<option value="${s}">${s.replace('x',' × ')}</option>`).join('');
+const GAME={id:'konane',seatCol:s=>s?'cWhite':'cBlack',
+  size:'konane',i18n:KO_I18N,
+  rules:REGLES.rules,
+  form:p=>{const s=KO.rules({size:$(p+'Size')?$(p+'Size').value:homeSize()}).size;LS.set('konane-size',s);return {size:s};},
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second click on its square plays it
+  board:koBoard,turnStatus:koTurnStatus,
+  playerCard,logNode,logText,
+  sgf:{sz:v=>KO.rules(v).size.replace('x',':')},   // no SGF number for Kōnane; the moves' codes are the notation
+  applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeSize();s.innerHTML=sizeOpts();s.value=v;}},
+  home:()=>{shown=null;drawBoard();}};
+for(const p of ['c','a','f','t'])if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('konane-size',e.target.value);if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
