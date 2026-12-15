@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quoridor</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=14">
+<style>
+/* Quoridor: palette (light, dark), board, pawns and walls; the shared layout is in common/games.css. White (s0) starts, at the bottom. */
+:root{
+  --bg:#ece9e1;--panel:#f8f6f0;--ink:#23241f;--muted:#6c6d62;--line:#d6d2c4;
+  --accent:#2f7d6d;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#9a7a58;--board-edge:#836646;--sq:#efe4cf;--sqG:#e6d6b8;--lab:#6c6d62;
+  --s0:#fbf8f1;--s0e:#3b342b;--s1:#2b2723;--s1e:#efe7da;--w0:#f3e6c8;--w0e:#9a7a4e;--w1:#3a2e24;--w1e:#d9c6a6;--mk:#23241f;--dest:#2f7d6d;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#191a18;--panel:#222320;--ink:#e9e8e1;--muted:#a09f94;--line:#383934;
+  --accent:#6cc4ae;--accent-ink:#0f2a24;--danger:#ef8579;
+  --board:#6e5940;--board-edge:#5a4834;--sq:#3c362f;--sqG:#463e35;--lab:#a09f94;
+  --s0:#f1ebdf;--s0e:#2b2722;--s1:#141311;--s1e:#d9d0c2;--w0:#e6d6b4;--w0e:#8a6c44;--w1:#17130f;--w1e:#b8a281;--mk:#e9e8e1;--dest:#7fd6c0;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#191a18;--panel:#222320;--ink:#e9e8e1;--muted:#a09f94;--line:#383934;
+  --accent:#6cc4ae;--accent-ink:#0f2a24;--danger:#ef8579;
+  --board:#6e5940;--board-edge:#5a4834;--sq:#3c362f;--sqG:#463e35;--lab:#a09f94;
+  --s0:#f1ebdf;--s0e:#2b2722;--s1:#141311;--s1e:#d9d0c2;--w0:#e6d6b4;--w0e:#8a6c44;--w1:#17130f;--w1e:#b8a281;--mk:#e9e8e1;--dest:#7fd6c0;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:14px}
+#svg{touch-action:manipulation}
+#svg.pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small pawn of the mover's colour, then the move (a small bar for a wall) */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+.wbar{display:inline-block;flex:none;border-radius:2px;box-sizing:border-box}
+.wbar.h{width:14px;height:5px}.wbar.v{width:5px;height:14px}
+.wbar.c0{background:var(--w0);border:1px solid var(--w0e)}.wbar.c1{background:var(--w1);border:1px solid var(--w1e)}
+ol.log li{align-items:center}
+ol.log .qrm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .qri{font-size:.72rem;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.player .qri .wl{display:inline-flex;gap:2px;align-items:center}
+.player .qri .wl i{display:inline-block;width:3px;height:11px;border-radius:1px}
+.player .qri .wl i.c0{background:var(--w0);box-shadow:inset 0 0 0 .8px var(--w0e)}.player .qri .wl i.c1{background:var(--w1);box-shadow:inset 0 0 0 .8px var(--w1e)}
+.player .qri .wl i.off{opacity:.18}
+</style>
+<style>
+/* accueil : ce qui est propre à Quoridor ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (img/accueil/quoridor.svg, tiré d'une partie de l'ordinateur contre lui-même) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/quoridor.svg);--accImgD:url(../img/accueil/quoridor-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2f7d6d;--accTintD:#6cc4ae}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="quoridor.html"><b id="ttl" style="font-weight:inherit">Quoridor</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="qr-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 500 500" role="img" aria-label="Quoridor board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=20"></script>
+<script src="common/salle.js?v=23"></script>
+<script>
+// ===== Quoridor =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/quoridor-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input, the texts and the computer are
+// written around it.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par QR / qr.
+const QR=(()=>{
+ const N=9,M=8,WALLS=10;   // N cases de côté ; M points de pose de côté (barrières) ; WALLS barrières chacun
+ const H=1,V=2;            // st.w[a] : 0 rien, 1 barrière horizontale, 2 verticale, au point a
+ const GOAL=[N-1,0];       // la rangée d'arrivée de chaque siège (y, de 0 = rangée 1 à 8 = rangée 9)
+
+ // ---- rules(src) : aucune option.
+ function rules(src){return{};}
+
+ // ---- Géométrie : case i = y*9 + x (x de 0 = a à 8 = i, y de 0 = rangée 1 à 8 = rangée 9) ; point de pose
+ //      a = y*8 + x (x de 0 à 7, y de 0 à 7) : le coin haut-droit de la case (x, y).
+ const cells=[],byName={},anchors=[],byAnchor={};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+ for(let y=0;y<M;y++)for(let x=0;x<M;x++){const name=String.fromCharCode(97+x)+(y+1);byAnchor[name]=anchors.length;anchors.push({x,y,name});}
+ function geo(){return{n:N,m:M,cells,byName,anchors,byAnchor};}
+
+ // ---- init(r) : pw les cases des deux pions ; wl les barrières en réserve ; w les barrières posées (kind) ; wo le
+ //      siège qui a posé chacune (-1 : aucune).
+ function init(r){
+  return{pw:[byName.e1,byName.e9],wl:[WALLS,WALLS],w:new Int8Array(M*M),wo:new Int8Array(M*M).fill(-1),turn:0,ply:0};
+ }
+
+ // la case voisine de i dans la direction d (0 haut, 1 bas, 2 droite, 3 gauche), ou -1 (bord ou barrière)
+ const DX=[0,0,1,-1],DY=[1,-1,0,0];
+ function step(w,i,d){
+  const x=i%N,y=(i/N)|0;
+  if(d===0){if(y===N-1)return -1;if((x<M&&w[y*M+x]===H)||(x>0&&w[y*M+x-1]===H))return -1;return i+N;}
+  if(d===1){if(y===0)return -1;const z=y-1;if((x<M&&w[z*M+x]===H)||(x>0&&w[z*M+x-1]===H))return -1;return i-N;}
+  if(d===2){if(x===N-1)return -1;if((y<M&&w[y*M+x]===V)||(y>0&&w[(y-1)*M+x]===V))return -1;return i+1;}
+  if(x===0)return -1;const z=x-1;if((y<M&&w[y*M+z]===V)||(y>0&&w[(y-1)*M+z]===V))return -1;return i-1;
+ }
+ // la longueur du plus court chemin de la case i à la rangée gy, sans tenir compte des pions ; -1 s'il n'y en a pas
+ function dist(w,i,gy){
+  if(((i/N)|0)===gy)return 0;
+  const D=new Int8Array(N*N).fill(-1),Q=[i];D[i]=0;
+  for(let h=0;h<Q.length;h++){const c=Q[h];
+   for(let d=0;d<4;d++){const n=step(w,c,d);if(n<0||D[n]>=0)continue;D[n]=D[c]+1;if(((n/N)|0)===gy)return D[n];Q.push(n);}}
+  return -1;
+ }
+ // les cases où le pion du siège p peut aller (pas, saut droit, saut en diagonale)
+ function pawnTargets(st,p){
+  const w=st.w,from=st.pw[p],opp=st.pw[1-p],out=[];
+  for(let d=0;d<4;d++){const n=step(w,from,d);if(n<0)continue;
+   if(n!==opp){out.push(n);continue;}
+   const j=step(w,opp,d);
+   if(j>=0){out.push(j);continue;}
+   for(const e of d<2?[2,3]:[0,1]){const s=step(w,opp,e);if(s>=0&&!out.includes(s))out.push(s);}}
+  return out;
+ }
+ // la barrière de sorte k (H ou V) peut-elle se poser au point a ? (ni chevauchement, ni croisement, ni chemin fermé)
+ function wallOk(st,a,k){
+  const w=st.w,x=a%M,y=(a/M)|0;
+  if(w[a])return false;
+  if(k===H&&((x>0&&w[a-1]===H)||(x<M-1&&w[a+1]===H)))return false;
+  if(k===V&&((y>0&&w[a-M]===V)||(y<M-1&&w[a+M]===V)))return false;
+  const t=w.slice();t[a]=k;
+  return dist(t,st.pw[0],GOAL[0])>=0&&dist(t,st.pw[1],GOAL[1])>=0;
+ }
+ const wallCode=(a,k)=>anchors[a].name+(k===H?'h':'v');
+
+ // ---- legalMoves(st) : les pas du pion d'abord, puis les barrières (s'il en reste).
+ function legalMoves(st){
+  const out=[],p=st.turn;
+  for(const i of pawnTargets(st,p))out.push({code:cells[i].name,i});
+  if(st.wl[p]>0)for(let a=0;a<M*M;a++)for(const k of [H,V])if(wallOk(st,a,k))out.push({code:wallCode(a,k),a,k});
+  return out;
+ }
+
+ // ---- legal(st, code) : vérifie le coup sans tout énumérer. Tolère majuscules et espaces.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim().toLowerCase().replace(/\s+/g,'');
+  let m=c.match(/^([a-i][1-9])$/);
+  if(m){const i=byName[m[1]];return pawnTargets(st,st.turn).includes(i)?m[1]:null;}
+  m=c.match(/^([a-h][1-8])([hv])$/);
+  if(m){if(st.wl[st.turn]<=0)return null;const a=byAnchor[m[1]],k=m[2]==='h'?H:V;return wallOk(st,a,k)?m[1]+m[2]:null;}
+  return null;
+ }
+
+ // ---- play(st, code) : un code canonique et légal.
+ function play(st,code){
+  const p=st.turn,n={pw:st.pw.slice(),wl:st.wl.slice(),w:st.w.slice(),wo:st.wo.slice(),turn:1-p,ply:st.ply+1};
+  if(code.length===2){
+   const f=st.pw[p],t=byName[code];n.pw[p]=t;
+   const over=((t/N)|0)===GOAL[p]?{w:p,why:'w_goal'}:null;
+   return{st:n,e:{p,code,k:'m',f:cells[f].name,t:code},last:{cells:[f,t]},over};
+  }
+  const a=byAnchor[code.slice(0,2)],k=code[2]==='h'?H:V,x=a%M,y=(a/M)|0;
+  n.w[a]=k;n.wo[a]=p;n.wl[p]--;
+  const s1=cells[y*N+x].name,s2=k===H?cells[y*N+x+1].name:cells[(y+1)*N+x].name;
+  return{st:n,e:{p,code,k:code[2],s1,s2,left:n.wl[p]},last:{cells:[],wall:a},over:null};
+ }
+
+ // ---- sig(st) : la clé d'une position (pions, barrières, trait) ; une position peut revenir (les pions vont et
+ //      viennent), le socle compte les répétitions.
+ function sig(st){return st.pw.join(',')+'|'+st.wl.join(',')+'|'+Array.from(st.w).join('')+'|'+st.turn;}
+
+ return{rules,geo,init,legalMoves,legal,play,sig,step,dist,pawnTargets,wallOk,GOAL,H,V,N,M};
+})();
+function qrReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>QR.init(QR.rules(r)),play:(st,code)=>{const c=QR.legal(st,code);return c===null?null:QR.play(st,c);},sig:QR.sig});
+}
+const REGLES={id:'quoridor',v:1,rules:QR.rules,replay:qrReplay,legal:(st,code)=>QR.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (quoridor-moteur.js), kept as they are: the name, the rules in brief, the end, the moves in words
+const QR_TEXTES={
+ fr:{nom:'Quoridor',phrase:'Menez votre pion de l’autre côté, barrez la route à l’adversaire.',
+  regles:['Chacun a un pion, au milieu de sa rangée de départ, et dix barrières. Blanc commence. Le premier pion qui atteint la rangée opposée gagne.',
+   'À son tour, on fait une seule chose : avancer son pion d’une case (devant, derrière, à gauche ou à droite, jamais à travers une barrière), ou poser une barrière.',
+   'Face au pion adverse, on peut sauter par-dessus, tout droit. Si une barrière ou le bord ferme la case derrière lui, on saute en diagonale, à sa gauche ou à sa droite.',
+   'Une barrière couvre deux cases ; elle ne peut ni chevaucher ni croiser une autre barrière, et ne doit jamais fermer tout chemin à l’un ou l’autre joueur. Sans barrière en réserve, on ne peut plus que bouger son pion.'],
+  fins:{w_goal:'pion arrivé de l’autre côté'},
+  coup:e=>e.k==='m'?e.f+' → '+e.t:'barrière '+(e.k==='h'?'au-dessus de ':'à droite de ')+e.s1+'–'+e.s2},
+ en:{nom:'Quoridor',phrase:'Get your pawn across, block your opponent’s way.',
+  regles:['Each player has a pawn, in the middle of their starting row, and ten walls. White starts. The first pawn to reach the far row wins.',
+   'On your turn, do one thing only: move your pawn one square (forward, back, left or right, never through a wall), or place a wall.',
+   'Facing the opposing pawn, you may jump straight over it. If a wall or the edge closes the square behind it, jump diagonally instead, to its left or right.',
+   'A wall covers two squares; it may neither overlap nor cross another wall, and must never cut off every path for either player. With no walls left, you can only move your pawn.'],
+  fins:{w_goal:'pawn reached the far side'},
+  coup:e=>e.k==='m'?e.f+' → '+e.t:'wall '+(e.k==='h'?'above ':'right of ')+e.s1+'–'+e.s2},
+ es:{nom:'Quoridor',phrase:'Lleva tu peón al otro lado, cierra el paso a tu adversario.',
+  regles:['Cada jugador tiene un peón, en el centro de su fila de salida, y diez vallas. Empiezan las blancas. Gana el primer peón que llega a la fila opuesta.',
+   'En tu turno haces una sola cosa: mover tu peón una casilla (adelante, atrás, a la izquierda o a la derecha, nunca a través de una valla), o colocar una valla.',
+   'Frente al peón contrario, puedes saltarlo en línea recta. Si una valla o el borde cierra la casilla de detrás, saltas en diagonal, a su izquierda o a su derecha.',
+   'Una valla cubre dos casillas; no puede montarse sobre otra ni cruzarla, y nunca debe cerrar todo camino a ninguno de los dos jugadores. Sin vallas en reserva, solo puedes mover tu peón.'],
+  fins:{w_goal:'peón llegado al otro lado'},
+  coup:e=>e.k==='m'?e.f+' → '+e.t:'valla '+(e.k==='h'?'encima de ':'a la derecha de ')+e.s1+'–'+e.s2},
+};
+const ruleLi=(L,lab,note)=>`<ul>${QR_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[QR_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const QR_I18N={fr:{
+ title:QR_TEXTES.fr.nom,lede:QR_TEXTES.fr.phrase,by:"Un jeu de Mirko Marchesi.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ st_move:"Avancez votre pion (cases marquées) ou posez une barrière (touchez une rainure).",st_moveNW:"Avancez votre pion : vous n’avez plus de barrière.",
+ wl:"{n} barrières",wl1:"1 barrière",wl0:"plus de barrière",steps:"à {n} pas",steps1:"à 1 pas",
+ rotate:"Tourner",
+ lvd_ab:"recherche alpha-bêta, profondeur {n}",
+ boardLbl:"Plateau de "+QR_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Un coup','Sauts','Barrières','Notation'],'un pas s’écrit par sa case d’arrivée (« e2 ») ; une barrière par la case en bas à gauche du carré de quatre cases qu’elle coupe, puis h (horizontale, au-dessus de cette case et de sa voisine de droite) ou v (verticale, à droite de cette case et de celle du dessus) : « e3h », « e3v ». Colonnes a à i de gauche à droite, rangées 1 à 9 depuis le côté de Blanc ; Blanc part de e1, Noir de e9. La même position revenue quatre fois : nulle.')}
+ <p class="hint" style="margin-top:.6em">Pour poser une barrière : touchez la rainure où la mettre, près du milieu de la barrière ; « Tourner » la met dans l’autre sens.</p>
+ <p class="hint" style="margin-top:.6em">Quoridor — Mirko Marchesi (1997) ; règles redites ici avec nos mots.</p>`
+},en:{
+ title:QR_TEXTES.en.nom,lede:QR_TEXTES.en.phrase,by:"A game by Mirko Marchesi.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who starts",needConfirm:"Confirm each move",
+ st_move:"Move your pawn (marked squares) or place a wall (touch a groove).",st_moveNW:"Move your pawn: you have no walls left.",
+ wl:"{n} walls",wl1:"1 wall",wl0:"no walls left",steps:"{n} steps away",steps1:"1 step away",
+ rotate:"Rotate",
+ lvd_ab:"alpha-beta search, depth {n}",
+ boardLbl:"Board of "+QR_TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','A move','Jumps','Walls','Notation'],'a step is written as its arrival square (“e2”); a wall as the bottom-left square of the block of four squares it splits, then h (horizontal, above that square and its right neighbour) or v (vertical, right of that square and the one above): “e3h”, “e3v”. Files a to i from the left, ranks 1 to 9 from White’s side; White starts on e1, Black on e9. The same position coming back four times: a draw.')}
+ <p class="hint" style="margin-top:.6em">To place a wall: touch the groove where it goes, near the middle of the wall; “Rotate” turns it the other way.</p>
+ <p class="hint" style="margin-top:.6em">Quoridor — Mirko Marchesi (1997); rules retold here in our own words.</p>`
+},es:{
+ title:QR_TEXTES.es.nom,lede:QR_TEXTES.es.phrase,by:"Un juego de Mirko Marchesi.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ st_move:"Mueve tu peón (casillas marcadas) o coloca una valla (toca una ranura).",st_moveNW:"Mueve tu peón: ya no te quedan vallas.",
+ wl:"{n} vallas",wl1:"1 valla",wl0:"sin vallas",steps:"a {n} pasos",steps1:"a 1 paso",
+ rotate:"Girar",
+ lvd_ab:"búsqueda alfa-beta, profundidad {n}",
+ boardLbl:"Tablero de "+QR_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Una jugada','Saltos','Vallas','Notación'],'un paso se escribe con su casilla de llegada («e2»); una valla con la casilla de abajo a la izquierda del bloque de cuatro casillas que divide, y luego h (horizontal, encima de esa casilla y de su vecina de la derecha) o v (vertical, a la derecha de esa casilla y de la de encima): «e3h», «e3v». Columnas a a i desde la izquierda, filas 1 a 9 desde el lado de las blancas; las blancas salen de e1, las negras de e9. La misma posición repetida cuatro veces: tablas.')}
+ <p class="hint" style="margin-top:.6em">Para colocar una valla: toca la ranura donde va, cerca del centro de la valla; «Girar» la pone en el otro sentido.</p>
+ <p class="hint" style="margin-top:.6em">Quoridor — Mirko Marchesi (1997); reglas contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(QR_I18N[L],QR_TEXTES[L].fins);
+const G=QR.geo(),NAME=i=>G.cells[i].name,ANAME=a=>G.anchors[a].name;
+// a move's code, read: {t:'m', i (the arrival square)} or {t:'w', a (the point), k (1 horizontal, 2 vertical)}
+function parseMv(mv){const s=String(mv||'');let m=/^([a-i][1-9])$/.exec(s);if(m)return {t:'m',i:G.byName[m[1]]};
+  m=/^([a-h][1-8])([hv])$/.exec(s);if(m)return {t:'w',a:G.byAnchor[m[1]],k:m[2]==='h'?1:2};return null;}
+const wCode=(a,k)=>ANAME(a)+(k===1?'h':'v');
+const QRTX=()=>QR_TEXTES[lang]||QR_TEXTES.en;
+// a move as a log entry (what play() writes), from the position it is played from (st may be missing: the pawn's start unknown)
+function entryOf(mv,st){const m=parseMv(mv);if(!m)return null;const p=st?st.turn:0;
+  if(m.t==='m')return {p,code:mv,k:'m',f:st?NAME(st.pw[p]):'…',t:NAME(m.i)};
+  const x=m.a%8,y=(m.a/8)|0;return {p,code:mv,k:m.k===1?'h':'v',s1:NAME(y*9+x),s2:m.k===1?NAME(y*9+x+1):NAME((y+1)*9+x)};}
+const describe=(mv,st)=>{const e=entryOf(mv,st);return e?QRTX().coup(e):String(mv);};
+// the move list: a small pawn of the mover's colour, then the move; a wall: a small bar of its colour and direction
+function logNode(e){const s=document.createElement('span');s.className='qrm';
+  s.innerHTML=e.k==='m'?`<span class="mini c${e.p}"></span><span>${e.f}–${e.t}</span>`:`<span class="wbar ${e.k} c${e.p}"></span><span>${e.code}</span>`;
+  s.title=QRTX().coup(e);return s;}
+const logText=e=>QRTX().coup(e);
+
+// ---------- game view ----------
+// ui: pending (the move awaiting confirmation), hover (the move under the mouse, a code, or null)
+const newUi=()=>({pending:null,hover:null});
+const preparing=()=>!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function qrBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.pending)resetUi();}
+  else if(ui.pending&&QR.legal(ms,ui.pending)===null)resetUi();   // what was prepared must still hold
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function qrTurnStatus({ms,idle}){const txt=t(ms.wl[ms.turn]>0?'st_move':'st_moveNW');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',idle);}
+// while a wall awaits confirmation: « Rotate », when the other direction is legal there
+function pendBtns(mv,ms){const m=parseMv(mv);if(!m||m.t!=='w')return [];const o=wCode(m.a,3-m.k);
+  return QR.legal(ms,o)===null?[]:[{label:t('rotate'),on:()=>{if(ui.pending===mv){ui.pending=o;renderGame();}}}];}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: the walls left, and the length of the shortest way to the far row
+function playerCard(el,p,d){const st=d.st,n=st.wl[p],x=document.createElement('div');x.className='qri';
+  const w=document.createElement('span');w.className='wl';w.title=n===0?t('wl0'):n===1?t('wl1'):t('wl',{n});
+  for(let k=0;k<10;k++){const i=document.createElement('i');i.className='c'+p+(k<n?'':' off');w.appendChild(i);}
+  const s=document.createElement('span'),ds=QR.dist(st.w,st.pw[p],QR.GOAL[p]);s.textContent=ds===1?t('steps1'):t('steps',{n:ds});
+  x.appendChild(w);x.appendChild(s);el.appendChild(x);}
+
+// ---------- drawing ----------
+// A 9 × 9 board of squares of side S with grooves of width GR between them; rank 1 at the bottom (seen from White's
+// side; from Black's over the network). A wall lies in a groove and covers two squares and the groove between them.
+const NS='http://www.w3.org/2000/svg',S=40,GR=12,U=S+GR,W=9*S+8*GR;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+// board coordinates (x from the left, y from rank 1) → drawing (top-left origin)
+const SX=bx=>flipped()?W-bx:bx,SY=by=>flipped()?by:W-by;
+function cellXY(i){const c=G.cells[i];return [SX(c.x*U+S/2),SY(c.y*U+S/2)];}
+// a wall's rectangle in the drawing: point a, direction k
+function wallRect(a,k){const x=a%8,y=(a/8)|0,cx=SX(x*U+S+GR/2),cy=SY(y*U+S+GR/2),L=2*S+GR-2,T=GR-2;
+  return k===1?{x:cx-L/2,y:cy-T/2,width:L,height:T}:{x:cx-T/2,y:cy-L/2,width:T,height:L};}
+const WF=['var(--w0)','var(--w1)'],WE=['var(--w0e)','var(--w1e)'],FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'];
+function wall(g,a,k,p,op,dash){const e=el('rect',{...wallRect(a,k),rx:3,fill:WF[p],stroke:WE[p],'stroke-width':1.2,'pointer-events':'none'},g);
+  if(op!==undefined)e.setAttribute('opacity',op);
+  if(dash){const r=wallRect(a,k);el('rect',{x:r.x-3,y:r.y-3,width:r.width+6,height:r.height+6,rx:5,fill:'none',stroke:'var(--accent)','stroke-width':2,'stroke-dasharray':'5 3','pointer-events':'none'},g);}
+  return e;}
+function pawn(g,i,p,op){const [x,y]=cellXY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  el('circle',{r:S*.36,fill:FILL[p],stroke:EDGE[p],'stroke-width':1.8},e);
+  el('circle',{r:S*.14,fill:EDGE[p],opacity:.85},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col)=>{const [x,y]=cellXY(i);return el('circle',{cx:x,cy:y,r:S*.45,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=cellXY(i);return el('circle',{cx:x,cy:y,r:r||S*.14,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const frame=(g,i,col)=>{const [x,y]=cellXY(i);return el('rect',{x:x-S/2+1.5,y:y-S/2+1.5,width:S-3,height:S-3,rx:4,fill:'none',stroke:col,'stroke-width':3,'pointer-events':'none'},g);};
+// the pawn's targets of the side to move in ms (squares), and whether a move is mine to play now
+const targetsOf=ms=>QR.pawnTargets(ms,ms.turn);
+// Analysis (core): the other variations of the move shown; a tap on one switches to it
+function altCodes(){if(typeof anaAlts!=='function'||!shown||!view)return [];return anaAlts().filter(c=>parseMv(c));}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:QR.init(QR.rules({}));
+  const pad=coordsOn?S*.95:S*.3,vb=[-pad,-S*.6,W+2*pad,W+S*1.2+(coordsOn?S*.85:0)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms;
+  const hint=mine&&hintOn()?parseMv(hintMv):null,pm=mine?(hint||parseMv(ui.pending)):null;
+  svg.classList.toggle('pt',mine&&!hint);
+  // the frame, its grooves, and the far rows: a thin bar of each side's colour on the row it must reach
+  el('rect',{x:-5,y:-5,width:W+10,height:W+10,rx:9,fill:'var(--board)',stroke:'var(--board-edge)','stroke-width':2},svg);
+  for(const p of [0,1]){const top=SY(p===0?W:0)<W/2;   // p's far row: rank 9 for White, rank 1 for Black
+    el('rect',{x:S*.5,y:top?-17:W+9,width:W-S,height:8,rx:4,fill:FILL[p],stroke:EDGE[p],'stroke-width':1.2},svg);}
+  const sq=el('g',{},svg);
+  for(let i=0;i<81;i++){const [x,y]=cellXY(i),c=G.cells[i];
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,rx:3,fill:(c.y===0||c.y===8)?'var(--sqG)':'var(--sq)'},sq);}
+  if(coordsOn){for(let k=0;k<9;k++){
+      el('text',{class:'coord',x:SX(k*U+S/2),y:W+S*1.05,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.36},svg).textContent=String.fromCharCode(97+k);
+      el('text',{class:'coord',x:-S*.62,y:SY(k*U+S/2),'text-anchor':'middle','dominant-baseline':'central','font-size':S*.36},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): a pawn's two squares framed, or the wall outlined
+  const L=sh&&sh.d.last;
+  if(L&&!pm){if(L.cells&&L.cells.length===2){frame(pcs,L.cells[0],'var(--muted)');frame(pcs,L.cells[1],'var(--accent)');}
+    if(L.wall!==undefined){const r=wallRect(L.wall,st.w[L.wall]);if(st.w[L.wall])el('rect',{x:r.x-3.5,y:r.y-3.5,width:r.width+7,height:r.height+7,rx:5,fill:'none',stroke:'var(--accent)','stroke-width':2.4},pcs);}}
+  for(let a=0;a<64;a++)if(st.w[a])wall(pcs,a,st.w[a],st.wo[a]>=0?st.wo[a]:0);
+  const mover=mine?ms.turn:-1;
+  for(const p of [0,1]){if(pm&&pm.t==='m'&&p===mover)pawn(pcs,st.pw[p],p,.3);else pawn(pcs,st.pw[p],p);}
+  // the move under way (or the hint): the pawn on its arrival, or the wall, dashed
+  if(pm){if(pm.t==='m'){pawn(pcs,pm.i,mover);ring(pcs,pm.i,true,2.4,'var(--accent)');}
+    else wall(pcs,pm.a,pm.k,mover,.9,true);}
+  else if(mine&&!hint){for(const i of targetsOf(ms))dot(pcs,i);}
+  // analysis: the other variations of the move shown, hollow
+  if(sh)for(const c of altCodes()){const m=parseMv(c);if(m.t==='m')el('circle',{cx:cellXY(m.i)[0],cy:cellXY(m.i)[1],r:S*.22,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+    else{const r=wallRect(m.a,m.k);el('rect',{...r,rx:3,fill:'none',stroke:'var(--mk)','stroke-width':1.6,'stroke-dasharray':'3 3'},pcs);}}
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the pawn on a target square, or the wall that a click would place
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,mv=ui?ui.hover:null;
+  if(!sh||!view||!sh.mine||!mv||ui.pending||hintOn()||busy==='hint'||sending)return;const m=parseMv(mv),p=sh.ms.turn;
+  if(m.t==='m')pawn(gh,m.i,p,.45);else wall(gh,m.a,m.k,p,.5);}
+
+// ---------- input ----------
+// One tap, then confirmation. A tap on a marked square moves the pawn there. Anywhere else (a groove, a square that is not
+// marked, a pawn), the tap means the wall whose middle is nearest: lying in the groove nearest the tap (horizontal when
+// the tap is nearer the horizontal groove through that middle, vertical otherwise), or the other way when only that one
+// is legal there. Every legal wall can be had: a tap on its middle (or anywhere near) gives it, or its other direction,
+// and « Rotate » turns a wall awaiting confirmation. A second tap on the move awaiting confirmation plays it.
+// tap → board coordinates (x from the left of square a, y from the bottom of rank 1)
+function boardPt(e){const svg=$('svg'),P=svg.createSVGPoint();P.x=e.clientX;P.y=e.clientY;const m=svg.getScreenCTM();if(!m)return null;
+  const q=P.matrixTransform(m.inverse());return {bx:flipped()?W-q.x:q.x,by:flipped()?q.y:W-q.y};}
+// the square under (bx, by), or -1 (a groove, outside)
+function cellAt(bx,by){const x=Math.floor(bx/U),y=Math.floor(by/U);if(x<0||y<0||x>8||y>8)return -1;
+  if(bx-x*U>S||by-y*U>S)return -1;return y*9+x;}
+// the move a tap at (bx, by) means in ms, or null
+function moveAt(ms,bx,by){const i=cellAt(bx,by);
+  if(i>=0&&targetsOf(ms).includes(i))return NAME(i);
+  if(ms.wl[ms.turn]<=0)return null;
+  const fx=(bx-(S+GR/2))/U,fy=(by-(S+GR/2))/U,ax=Math.max(0,Math.min(7,Math.round(fx))),ay=Math.max(0,Math.min(7,Math.round(fy)));
+  if(Math.abs(fx-ax)>1||Math.abs(fy-ay)>1)return null;   // far outside the board
+  const a=ay*8+ax,k=Math.abs(fy-ay)<=Math.abs(fx-ax)?1:2;
+  if(QR.legal(ms,wCode(a,k))!==null)return wCode(a,k);
+  if(QR.legal(ms,wCode(a,3-k))!==null)return wCode(a,3-k);
+  return null;}
+function onTap(e,touch){if(!view||navAt!==null)return;const P=boardPt(e);if(!P)return;
+  const r=replay(view,view.moves,view.result);
+  if(!isMyTurn(r))return;
+  const st=meSt(r),mv=moveAt(st,P.bx,P.by);
+  if(mv&&!preparing()&&altCodes().includes(mv)){anaAltGo(mv);return;}
+  dropHint();
+  if(!mv){if(ui.pending){resetUi();renderGame();}return;}
+  if(ui.pending){
+    if(mv===ui.pending){pendAgain();return;}
+    const a=parseMv(ui.pending),b=parseMv(mv);
+    // a tap on the wall awaiting confirmation, read as the other direction: keep the wall (« Rotate » turns it)
+    if(a.t==='w'&&b.t==='w'&&a.a===b.a){pendAgain();return;}
+  }
+  if(!confirmOn()&&!touch){resetUi();send(mv);return;}
+  ui.pending=mv;renderGame();}
+$('needConfirm').checked=LS.get('quoridor-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('quoridor-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{PA.hit=true;onTap(e,lastPT==='touch');lastPT='mouse';});
+function hoverAt(mv){if(mv===ui.hover)return;ui.hover=mv;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui||!shown||!shown.mine)return;const P=boardPt(e);hoverAt(P?moveAt(shown.ms,P.bx,P.by):null);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(null);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()){cancelPrep();}});
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: alpha-beta (negamax). The evaluation, from the side to move: ten times the difference of the shortest
+// ways to the far rows, plus three per wall in hand more than the opponent, plus a small bonus for the move. The walls
+// searched are those that cut the opponent's shortest way and those around both pawns (a beam: at each ply above the last,
+// only the k best walls by the evaluation are searched further, with every pawn move). Self-contained (the worker gets
+// its text): pos = {pw [2 squares], wl [2 counts], w (64 points: 0, 1 horizontal, 2 vertical), c (the side to move)}.
+function QuoridorAI(){
+'use strict';
+const N=9,M=8,NN=81,GOAL=[8,0],WIN=100000;
+function step(w,i,d){const x=i%N,y=(i/N)|0;
+ if(d===0){if(y===N-1)return -1;if((x<M&&w[y*M+x]===1)||(x>0&&w[y*M+x-1]===1))return -1;return i+N;}
+ if(d===1){if(y===0)return -1;const z=y-1;if((x<M&&w[z*M+x]===1)||(x>0&&w[z*M+x-1]===1))return -1;return i-N;}
+ if(d===2){if(x===N-1)return -1;if((y<M&&w[y*M+x]===2)||(y>0&&w[(y-1)*M+x]===2))return -1;return i+1;}
+ if(x===0)return -1;const z=x-1;if((y<M&&w[y*M+z]===2)||(y>0&&w[(y-1)*M+z]===2))return -1;return i-1;}
+const D=new Int16Array(NN),PR=new Int16Array(NN),Q=new Int16Array(NN);
+// the shortest way from i to row gy (its length, or -1); with path: the squares of one such way, from i
+function dist(w,i,gy,path){if(((i/N)|0)===gy){if(path)path.push(i);return 0;}D.fill(-1);D[i]=0;PR[i]=-1;let h=0,tl=0;Q[tl++]=i;
+ while(h<tl){const c=Q[h++];for(let d=0;d<4;d++){const n=step(w,c,d);if(n<0||D[n]>=0)continue;D[n]=D[c]+1;PR[n]=c;
+   if(((n/N)|0)===gy){if(path){const L=[];for(let k=n;k>=0;k=PR[k])L.push(k);path.push(...L.reverse());}return D[n];}Q[tl++]=n;}}
+ return -1;}
+function targets(w,pw,p){const from=pw[p],opp=pw[1-p],out=[];
+ for(let d=0;d<4;d++){const n=step(w,from,d);if(n<0)continue;if(n!==opp){out.push(n);continue;}
+  const j=step(w,opp,d);if(j>=0){out.push(j);continue;}
+  for(const e of d<2?[2,3]:[0,1]){const s=step(w,opp,e);if(s>=0&&!out.includes(s))out.push(s);}}
+ return out;}
+function fits(w,a,k){if(w[a])return false;const x=a%M,y=(a/M)|0;
+ if(k===1)return !((x>0&&w[a-1]===1)||(x<M-1&&w[a+1]===1));return !((y>0&&w[a-M]===2)||(y<M-1&&w[a+M]===2));}
+const TEMPO=4;
+// the evaluation of the position for p, p to move (the two ways already known)
+function score(wl,p,dMe,dOp){let v=10*(dOp-dMe)+3*(wl[p]-wl[1-p])+TEMPO;
+ if(wl[1-p]===0&&dMe<=dOp)v+=400;else if(wl[p]===0&&dOp<dMe)v-=400;   // a race nobody can stop any more
+ return v;}
+function evalPos(w,pw,wl,p){return score(wl,p,dist(w,pw[p],GOAL[p]),dist(w,pw[1-p],GOAL[1-p]));}
+// the walls worth looking at for p: across the opponent's shortest way, and around both pawns
+function wallCands(w,pw,p){const S=new Set(),path=[];dist(w,pw[1-p],GOAL[1-p],path);
+ const add=(x,y,k)=>{if(x>=0&&y>=0&&x<M&&y<M){const a=y*M+x;if(fits(w,a,k))S.add(a*2+k-1);}};
+ for(let j=0;j+1<path.length;j++){const c1=path[j],c2=path[j+1],x=Math.min(c1%N,c2%N),y=Math.min((c1/N)|0,(c2/N)|0);
+  if(c1%N===c2%N){add(x,y,1);add(x-1,y,1);}else{add(x,y,2);add(x,y-1,2);}}
+ for(const q of pw){const x=q%N,y=(q/N)|0;for(let dx=-2;dx<=1;dx++)for(let dy=-2;dy<=1;dy++){add(x+dx,y+dy,1);add(x+dx,y+dy,2);}}
+ return Array.from(S);}
+// the moves of p: [kind (0 pawn, 1 wall), square or point*2+k-1]
+let nodes=0,tell=null;
+function gen(w,pw,wl,p,all){const out=[];for(const i of targets(w,pw,p))out.push(i);
+ if(wl[p]>0){const C=all?Array.from({length:128},(_,j)=>j).filter(j=>fits(w,j>>1,(j&1)+1)):wallCands(w,pw,p);for(const j of C)out.push(1000+j);}
+ return out;}
+// play m (in place); returns false if illegal (a wall that shuts a way), with everything undone
+function doM(w,pw,wl,p,m){if(m<1000){pw[p]=m;return true;}const j=m-1000,a=j>>1,k=(j&1)+1;w[a]=k;
+ if(dist(w,pw[0],GOAL[0])<0||dist(w,pw[1],GOAL[1])<0){w[a]=0;return false;}wl[p]--;return true;}
+function undoM(w,pw,wl,p,m,from){if(m<1000){pw[p]=from;return;}w[(m-1000)>>1]=0;wl[p]++;}
+const won=(pw,p)=>((pw[p]/N)|0)===GOAL[p];
+function search(w,pw,wl,p,depth,ks,alpha,beta,ply,all){
+ const L=gen(w,pw,wl,p,all&&ply===0),from=pw[p];
+ // score every move one ply ahead (the order, and the last ply)
+ const sc=[];
+ for(const m of L){if(!doM(w,pw,wl,p,m))continue;nodes++;
+  const v=won(pw,p)?WIN-ply:-evalPos(w,pw,wl,1-p);undoM(w,pw,wl,p,m,from);sc.push([v+(ply===0?Math.random()*.01:0),m]);}
+ if(!sc.length)return {v:-WIN+ply,m:null};
+ sc.sort((a,b)=>b[0]-a[0]);
+ if(depth<=1||sc[0][0]>=WIN-100)return {v:sc[0][0],m:sc[0][1]};
+ // the beam: every pawn move, and the k best walls
+ const k=ks[ply]||8;let nw=0;const top=sc.filter(x=>x[1]<1000||nw++<k);
+ let best=-1e9,bm=top[0][1];
+ for(const [v0,m] of top){if(v0>=WIN-100){if(v0>best){best=v0;bm=m;}continue;}
+  doM(w,pw,wl,p,m);const v=-search(w,pw,wl,1-p,depth-1,ks,-beta,-alpha,ply+1,false).v;undoM(w,pw,wl,p,m,from);
+  if(v>best){best=v;bm=m;if(ply===0&&tell)tell(bm,best);}
+  if(best>alpha)alpha=best;if(alpha>=beta)break;}
+ return {v:best,m:bm};}
+const nm=i=>String.fromCharCode(97+i%N)+(((i/N)|0)+1),an=a=>String.fromCharCode(97+a%M)+(((a/M)|0)+1);
+const code=m=>m<1000?nm(m):an((m-1000)>>1)+(((m-1000)&1)?'v':'h');
+function legalAll(w,pw,wl,p){const out=[];for(const m of gen(w,pw,wl,p,true)){const f=pw[p];if(doM(w,pw,wl,p,m)){undoM(w,pw,wl,p,m,f);out.push(m);}}return out;}
+function aiSearchPos(P,opt){const w=Int8Array.from(P.w),pw=P.pw.slice(),wl=P.wl.slice(),p=P.c;nodes=0;
+ const L=legalAll(w,pw,wl,p);if(!L.length)return {move:null,score:-WIN,depth:0};
+ if(opt.random)return {move:code(L[(Math.random()*L.length)|0]),score:0,depth:0,random:true};
+ if(L.length===1)return {move:code(L[0]),score:0,depth:0,forced:true};
+ const d=opt.d||1;tell=typeof aiBest==='function'?(m,v)=>aiBest({move:code(m),score:v,depth:d}):null;
+ const r=search(w,pw,wl,p,d,opt.k||[],-1e9,1e9,0,!!opt.all);
+ return {move:code(r.m),score:r.v,depth:d,nodes};}
+return {search:aiSearchPos,legalAll,evalPos};
+}
+/*AIEND*/
+// Levels (15.12.2026, PROVISIONAL: neither timed against players nor matched with care): level 0 plays at random; then
+// the depth and the beam (the walls kept at each ply above the last). A level is an amount of work, never a time.
+const LEVELS={l0:{algo:'ab',random:true},l1:{algo:'ab',d:1,all:1},l2:{algo:'ab',d:2,k:[4]},l3:{algo:'ab',d:4,k:[8,6,4]},l4:{algo:'ab',d:6,k:[14,12,10,8,6]}};
+const HINT={...LEVELS[Object.keys(LEVELS).pop()]};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
+const levelDesc=o=>['lvd_ab',o.d];
+const aiPos=st=>({pw:st.pw.slice(),wl:st.wl.slice(),w:Array.from(st.w),c:st.turn});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>QuoridorAI.toString()+'\nconst QA=QuoridorAI();function aiSearch(pos,opt){return QA.search(pos,opt);}';
+// The computer's opinion: its score is ten per step of the race, from its side
+function evalInfo(r){if(r.forced)return {k:'ai_forced'};if(r.random)return null;const s=r.score;
+  if(s>=9000)return {k:'ai_win'};if(s<=-9000)return {k:'ai_lost'};
+  return {k:Math.abs(s)<=8?'ai_eq':s>0?(s>30?'ai_much':'ai_better'):(s<-30?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'quoridor',seatCol:s=>s?'cBlack':'cWhite',
+  size:'quoridor',i18n:QR_I18N,
+  rules:REGLES.rules,
+  form:()=>REGLES.rules({}),
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second tap on it plays it
+  board:qrBoard,turnStatus:qrTurnStatus,pendBtns,
+  playerCard,logNode,logText,
+  sgf:{sz:9},   // no SGF number for Quoridor: the moves' codes are the notation (« e2 », « e3h »)
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||QuoridorAI()).search(aiPos(st),opt),
+  evalInfo};
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>

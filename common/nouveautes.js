@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
+    fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
+    en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',
+    es: 'Quoridor se suma a los juegos en beta: contra el ordenador o entre dos en la misma pantalla.' },
   { d: '2026-12-15', t: 'jeu', l: 'beta.html',
     fr: 'Six nouveaux jeux en beta : Hex, Amazons, TwixT, Fendo, Reversi et Lines of Action. On y joue contre l’ordinateur ou à deux sur le même écran ; les parties en ligne viendront ensuite.',
     en: 'Six new games in beta: Hex, Amazons, TwixT, Fendo, Reversi and Lines of Action. You can play them against the computer or with two players on the same screen; online games will follow.',
