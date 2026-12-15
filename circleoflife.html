@@ -334,17 +334,13 @@ const CL_TEXTES={
   fins:{w_goal:'{a} piedras comidas',w_full:'ya no se puede colocar, el ecosistema está lleno'},
   coup:e=>e.code+(e.ate?' (come '+e.ate+')':'')},
 };
-// the species, in the order of the circle (k eats k + 1; the last eats the first)
-const SPN={fr:['pierre seule','barre','hélice','losange','vague','arche','crochet','pistolet','triangle','ligne','coude','paire'],
-  en:['single','bar','propeller','diamond','wave','arch','hook','pistol','triangle','line','bend','pair'],
-  es:['piedra sola','barra','hélice','rombo','ola','arco','gancho','pistola','triángulo','línea','codo','pareja']};
 const ruleLi=(L,lab,note)=>`<ul>${CL_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[CL_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
 const CL_I18N={fr:{
  title:CL_TEXTES.fr.nom,lede:CL_TEXTES.fr.phrase,by:"Un jeu de Nick Bentley.",
  cBlack:"Noir",cWhite:"Blanc",cBlackL:"noire",cWhiteL:"blanche",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
  goalOpt:"Victoire à",goal20:"20 pierres mangées",goal25:"25 pierres mangées",goalTxt:"victoire à {n}",
  st_play:"Posez une pierre {c}.",cnt:"{n} / {g} mangées",
- d_mv:"{m} : {s}",d_eat:"{m} : {s}, mange {n}",ringT:"{a} mange {b}",
+ d_eat:"{m}, mange {n}",
  lvd_mc:"recherche Monte-Carlo, {n} simulations par coup",
  boardLbl:"Plateau de "+CL_TEXTES.fr.nom+" et cercle de la vie",
  rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Créatures','Le cercle','Un tour','Fin','Notation'],'une case se nomme par sa rangée, une lettre de a (en haut) à i, et son rang dans la rangée depuis la gauche (« e5 » est le centre). Les cases grisées sont celles où la pierre ferait une créature de plus de 4 pierres.')}
@@ -354,7 +350,7 @@ const CL_I18N={fr:{
  cBlack:"Black",cWhite:"White",cBlackL:"black",cWhiteL:"white",firstIs:"Who starts",needConfirm:"Confirm each move",
  goalOpt:"Win at",goal20:"20 stones eaten",goal25:"25 stones eaten",goalTxt:"win at {n}",
  st_play:"Place a {c} stone.",cnt:"{n} / {g} eaten",
- d_mv:"{m}: {s}",d_eat:"{m}: {s}, eats {n}",ringT:"{a} eats {b}",
+ d_eat:"{m}, eats {n}",
  lvd_mc:"Monte Carlo search, {n} simulations a move",
  boardLbl:"Board of "+CL_TEXTES.en.nom+" and the circle of life",
  rules:`<summary>Rules in brief</summary>${ruleLi('en',['Critters','The circle','A turn','End','Notation'],'a cell is named by its row, a letter from a (top) to i, and its rank in the row from the left (“e5” is the centre). Greyed cells are those where a stone would make a critter of more than 4 stones.')}
@@ -364,7 +360,7 @@ const CL_I18N={fr:{
  cBlack:"Negras",cWhite:"Blancas",cBlackL:"negra",cWhiteL:"blanca",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
  goalOpt:"Victoria con",goal20:"20 piedras comidas",goal25:"25 piedras comidas",goalTxt:"victoria con {n}",
  st_play:"Coloca una piedra {c}.",cnt:"{n} / {g} comidas",
- d_mv:"{m}: {s}",d_eat:"{m}: {s}, come {n}",ringT:"{a} come {b}",
+ d_eat:"{m}, come {n}",
  lvd_mc:"búsqueda Monte Carlo, {n} simulaciones por jugada",
  boardLbl:"Tablero de "+CL_TEXTES.es.nom+" y círculo de la vida",
  rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Criaturas','El círculo','Un turno','Final','Notación'],'una casilla se nombra por su fila, una letra de a (arriba) a i, y su posición en la fila desde la izquierda («e5» es el centro). Las casillas en gris son aquellas donde la piedra formaría una criatura de más de 4 piedras.')}
@@ -372,16 +368,16 @@ const CL_I18N={fr:{
 }};
 for(const L of ['fr','en','es'])Object.assign(CL_I18N[L],CL_TEXTES[L].fins);
 const G=CL.geo(),NAME=i=>G.cells[i].name;
-const CLTX=()=>CL_TEXTES[lang]||CL_TEXTES.en,spName=k=>(SPN[lang]||SPN.en)[k];
+const CLTX=()=>CL_TEXTES[lang]||CL_TEXTES.en;
 const CNL=c=>t(c?'cWhiteL':'cBlackL');
 // what a move would do from st: the species it makes, its prey, the cells it empties
 function preview(st,code){const c=CL.legal(st,code);if(c===null)return null;const x=CL.play(st,c);return {p:st.turn,sp:x.e.sp,eaten:x.last.eaten};}
-// a move in words: the cell, the species it makes and the stones it eats
+// a move in words: the cell and the stones it eats
 const describe=(mv,st)=>{mv=String(mv);const f=st&&st.b?preview(st,mv):null;if(!f)return mv;
-  return f.eaten.length?t('d_eat',{m:mv,s:spName(f.sp),n:f.eaten.length}):t('d_mv',{m:mv,s:spName(f.sp)});};
+  return f.eaten.length?t('d_eat',{m:mv,n:f.eaten.length}):mv;};
 // the move list: a small stone of the mover's colour, the cell, and the stones eaten
 function logNode(e){const s=document.createElement('span');s.className='clm';
-  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code}</span>`+(e.ate?`<span class="n">−${e.ate}</span>`:'');s.title=CLTX().coup(e)+' · '+spName(e.sp);return s;}
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code}</span>`+(e.ate?`<span class="n">−${e.ate}</span>`:'');s.title=CLTX().coup(e);return s;}
 const logText=e=>CLTX().coup(e);
 
 // ---------- game view ----------
@@ -454,7 +450,7 @@ const RING=(()=>{const out=[];
   return out;})();
 function ringShape(g,k,fill,stroke,w){const R=RING[k],e=el('g',{'pointer-events':'none'},g);
   for(const [x,y] of R.cells)el('polygon',{points:hexPts(MS*.97,R.x+x,R.y+y),fill,stroke,'stroke-width':w||1},e);return e;}
-function drawRing(svg,focus){const g=el('g',{class:'ring'},svg),T=SPN[lang]||SPN.en;
+function drawRing(svg,focus){const g=el('g',{class:'ring'},svg);
   // the arrows, from each species to its prey (clockwise), on the circle between them
   const ag=el('g',{fill:'none',stroke:'var(--arr)','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'},g);
   for(let k=0;k<CL.NSP;k++){const a0=(-90+30*k+10.5)*Math.PI/180,a1=(-90+30*k+19.5)*Math.PI/180;
@@ -462,10 +458,7 @@ function drawRing(svg,focus){const g=el('g',{class:'ring'},svg),T=SPN[lang]||SPN
     el('path',{d:`M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}A${RR} ${RR} 0 0 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`},ag);
     const tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1),h=S*.38;   // the head: tangent t, normal n
     el('path',{d:`M${(p1[0]-h*tx+h*.6*nx).toFixed(2)} ${(p1[1]-h*ty+h*.6*ny).toFixed(2)}L${p1[0].toFixed(2)} ${p1[1].toFixed(2)}L${(p1[0]-h*tx-h*.6*nx).toFixed(2)} ${(p1[1]-h*ty-h*.6*ny).toFixed(2)}`},ag);}
-  for(let k=0;k<CL.NSP;k++){const sg=el('g',{},g);el('title',{},sg).textContent=t('ringT',{a:T[k],b:T[CL.prey(k)]});
-    // an invisible disc under the shape: its tooltip is easy to reach
-    el('circle',{cx:RING[k].x.toFixed(2),cy:RING[k].y.toFixed(2),r:S*1.6,fill:'transparent'},sg);
-    ringShape(sg,k,'var(--sp)','var(--spe)');}
+  for(let k=0;k<CL.NSP;k++)ringShape(g,k,'var(--sp)','var(--spe)');
   if(focus)ringFocus(g,focus);
   return g;}
 // the species of a move (f: {p, sp}) in the mover's colour, a ring round its prey
