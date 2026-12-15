@@ -296,6 +296,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   pdd:{k:'ponte',fr:"Bâtissez des îles et reliez-les par des ponts.",en:"Build islands and link them with bridges.",es:"Construye islas y únelas con puentes."},
   pylos:{k:'pylos',fr:"Bâtissez la pyramide : qui atteint le sommet gagne.",en:"Build the pyramid: whoever reaches the top wins.",es:"Construye la pirámide: quien llega a la cima gana."},
   quarto:{k:'quarto',fr:"Alignez quatre pièces qui partagent une caractéristique, avec la pièce que l'adversaire vous donne.",en:"Line up four pieces sharing a trait, with the piece your opponent hands you.",es:"Alinea cuatro piezas que compartan una característica, con la pieza que te da el adversario."},
+  reversi:{k:'reversi',fr:"Enfermez les pions adverses pour les retourner : finissez avec le plus de pions.",en:"Trap your opponent’s discs to flip them: finish with the most discs.",es:"Encierra las fichas contrarias para darles la vuelta: termina con más fichas."},
   siam:{k:'siam',fr:"Éléphants contre rhinocéros : poussez un rocher hors du plateau.",en:"Elephants against rhinos: push a rock off the board.",es:"Elefantes contra rinocerontes: empuja una roca fuera del tablero."},
   slither:{k:'slither',fr:"Serpentez jusqu'à relier vos bords.",en:"Slither your way to connection.",es:"Serpentea hasta unir tus bordes."},
   splits:{k:'splits',fr:"Scindez vos piles pour occuper le plus de cases.",en:"Split your stacks to occupy the most cells.",es:"Divide tus pilas para ocupar el mayor número de casillas."},
