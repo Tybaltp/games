@@ -7,6 +7,14 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'beta.html',
+    fr: 'Six nouveaux jeux en beta : Hex, Amazons, TwixT, Fendo, Reversi et Lines of Action. On y joue contre l’ordinateur ou à deux sur le même écran ; les parties en ligne viendront ensuite.',
+    en: 'Six new games in beta: Hex, Amazons, TwixT, Fendo, Reversi and Lines of Action. You can play them against the computer or with two players on the same screen; online games will follow.',
+    es: 'Seis juegos nuevos en beta: Hex, Amazons, TwixT, Fendo, Reversi y Lines of Action. Se juega contra el ordenador o entre dos en la misma pantalla; las partidas en línea llegarán después.' },
+  { d: '2026-12-15', t: 'fonction', l: 'beta.html',
+    fr: 'Une page « Beta » réunit les jeux encore en travail ; on l’ouvre depuis le haut de chaque page. Ces jeux ne sont plus parmi les cartes de l’accueil.',
+    en: 'A “Beta” page gathers the games still in progress; open it from the top of any page. These games are no longer among the cards on the home page.',
+    es: 'Una página «Beta» reúne los juegos aún en desarrollo; se abre desde la parte superior de cada página. Estos juegos ya no están entre las tarjetas de la página de inicio.' },
   { d: '2026-12-08', t: 'fonction', l: 'entropy.html',
     fr: 'Entropy : un nouvel ordinateur, qui lit les coups à venir, en 7 à 12 niveaux selon la taille du plateau. Le mode à palier n’est plus proposé.',
     en: 'Entropy: a new computer opponent, which reads the moves ahead, with 7 to 12 levels depending on the board size. The threshold mode is no longer offered.',
