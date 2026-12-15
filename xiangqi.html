@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xiangqi</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=17">
+<style>
+/* Xiangqi (and Janggi): palette (light, dark), board and pieces; the shared layout is in common/games.css. Red (Cho in
+   Janggi) is seat 0, at the bottom. The pieces are light wooden discs (octagons in Janggi) in both themes. */
+:root{
+  --bg:#efe9df;--panel:#f9f6f0;--ink:#25211c;--muted:#6f675c;--line:#dcd3c4;
+  --accent:#a8322a;--accent-ink:#ffffff;--danger:#c0281e;
+  --board:#e6c88e;--board-edge:#c4a062;--grid:#5b4127;--river:#dcbc7e;--lab:#6f675c;
+  --pc:#f6ead0;--pce:#8a6a3f;--red:#b8231b;--blk:#1c1b19;--blu:#1b5c8c;--mk:#25211c;--dest:#2f6f5e;
+  --board-ar:10/11;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1816;--panel:#24211e;--ink:#ebe6dd;--muted:#a59d91;--line:#3a3530;
+  --accent:#e0776c;--accent-ink:#2a0f0c;--danger:#ff6b5e;
+  --board:#8f6e45;--board-edge:#6e5333;--grid:#2a1d10;--river:#846441;--lab:#a59d91;
+  --pc:#eddcb8;--pce:#4f3a20;--mk:#f2d38a;--dest:#9fe3cf;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1a1816;--panel:#24211e;--ink:#ebe6dd;--muted:#a59d91;--line:#3a3530;
+  --accent:#e0776c;--accent-ink:#2a0f0c;--danger:#ff6b5e;
+  --board:#8f6e45;--board-edge:#6e5333;--grid:#2a1d10;--river:#846441;--lab:#a59d91;
+  --pc:#eddcb8;--pce:#4f3a20;--mk:#f2d38a;--dest:#9fe3cf;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:14px}
+#svg{touch-action:manipulation}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's, then the move */
+svg.mini{width:17px;height:17px;flex:none}
+ol.log li{align-items:center}
+ol.log .xqm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .xqi{font-size:.72rem;color:var(--muted);white-space:nowrap;display:flex;gap:6px;align-items:center}
+.player .xqi .chk{color:var(--danger);font-weight:600}
+</style>
+<style>
+/* accueil : ce qui est propre au Xiangqi ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (img/accueil/xiangqi.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/xiangqi.svg);--accImgD:url(../img/accueil/xiangqi-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#a8322a;--accTintD:#e0776c}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="xiangqi.html"><b id="ttl" style="font-weight:inherit">Xiangqi</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="xi-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cVar"><span data-i18n="varOpt">Game</span><select id="cVar"><option value="xiangqi" data-i18n="var_xiangqi">Xiangqi</option><option value="janggi" data-i18n="var_janggi">Janggi</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aVar"><span data-i18n="varOpt">Game</span><select id="aVar"><option value="xiangqi" data-i18n="var_xiangqi">Xiangqi</option><option value="janggi" data-i18n="var_janggi">Janggi</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fVar"><span data-i18n="varOpt">Game</span><select id="fVar"><option value="xiangqi" data-i18n="var_xiangqi">Xiangqi</option><option value="janggi" data-i18n="var_janggi">Janggi</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tVar"><span data-i18n="varOpt">Game</span><select id="tVar"><option value="xiangqi" data-i18n="var_xiangqi">Xiangqi</option><option value="janggi" data-i18n="var_janggi">Janggi</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 500 500" role="img" aria-label="Xiangqi board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="lvl" for="pcStyle"><span data-i18n="pcStyle">Pieces</span><select id="pcStyle"><option value="ideo" data-i18n="pc_ideo">Characters</option><option value="sym" data-i18n="pc_sym">Symbols</option></select></label>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=22"></script>
+<script src="common/salle.js?v=25"></script>
+<script>
+// ===== Xiangqi (and Janggi) =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/xiangqi-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line, and so are its texts (XQ_TEXTES). The board, the
+// input and the pieces are written around it. No computer for this game yet (decision of 15.12.2026).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par XQ / xq.
+const XQ=(()=>{
+ const W=9,H=10,N=90;
+ const K=1,A=2,E=3,HO=4,R=5,C=6,P=7;          // types ; une pièce = type + 8 × siège ; 0 = vide
+ const SETUPS=['nbbn','bnnb','nbnb','bnbn'];   // Janggi : colonnes b, c, g, h ; n cheval, b éléphant
+ const VAL=[0,0,3,3,5,13,7,2];                 // Janggi : valeur de chaque type (garde, éléphant, cheval, char, canon, soldat)
+ const LIM={x:120,j:100};                      // demi-coups sans prise avant la fin
+ const own=q=>q>>3,typ=q=>q&7;
+ const X=i=>i%W,Y=i=>(i/W)|0,sq=(x,y)=>(x<0||x>=W||y<0||y>=H)?-1:y*W+x;
+ const NAMES=[];for(let i=0;i<N;i++)NAMES.push(String.fromCharCode(97+X(i))+(Y(i)+1));
+
+ // ---- rules(src) : une seule option, la variante.
+ function rules(src){return{variante:src&&src.variante==='janggi'?'janggi':'xiangqi'};}
+
+ // ---- les palais : points et lignes diagonales (au Janggi, les pièces les suivent)
+ const inPal=(x,y)=>x>=3&&x<=5&&(y<=2||y>=7);
+ const PD=[];   // PD[i] : les voisins de i le long des diagonales du palais
+ for(let i=0;i<N;i++)PD.push([]);
+ for(const y0 of [0,7]){const c=sq(4,y0+1);for(const [x,y] of [[3,y0],[5,y0],[3,y0+2],[5,y0+2]]){const k=sq(x,y);PD[k].push(c);PD[c].push(k);}}
+ const ORTH=[[1,0],[-1,0],[0,1],[0,-1]];
+
+ // ---- init(r) : la position de départ. Au Janggi, les colonnes b, c, g, h du fond attendent les dispositions.
+ function init(r){
+  const j=r.variante==='janggi',b=new Int8Array(N);
+  const put=(n,q)=>{b[NAMES.indexOf(n)]=q;};
+  for(const s of [0,1]){const o=8*s,y=s?10:1,yc=s?8:3,yp=s?7:4;
+   put('a'+y,R+o);put('i'+y,R+o);put('d'+y,A+o);put('f'+y,A+o);
+   if(j)put('e'+(s?9:2),K+o);else{put('e'+y,K+o);put('b'+y,HO+o);put('h'+y,HO+o);put('c'+y,E+o);put('g'+y,E+o);}
+   put('b'+yc,C+o);put('h'+yc,C+o);for(const f of 'acegi')put(f+yp,P+o);}
+  const st={v:j?'j':'x',b,turn:j?1:0,set:j?[null,null]:null,nc:0,ps:0,bk:false,hk:[],hc:[]};
+  if(!j){st.hk.push(key(st));st.hc.push(0);}
+  return st;
+ }
+ const key=st=>String.fromCharCode.apply(null,st.b)+st.turn;
+
+ // ---- la pièce en `f` peut-elle atteindre `t` (prise comprise) ? Sert à l'échec ; les pièces qui ne quittent pas
+ //      leur palais (général, conseiller ou garde) ne sont jamais testées contre le général adverse.
+ function hits(b,f,t,v){
+  const q=b[f],ty=typ(q),s=own(q),fx=X(f),fy=Y(f),tx=X(t),ty2=Y(t),dx=tx-fx,dy=ty2-fy,ax=Math.abs(dx),ay=Math.abs(dy);
+  if(ty===HO){if(!((ax===1&&ay===2)||(ax===2&&ay===1)))return false;
+   return b[ax===2?sq(fx+Math.sign(dx),fy):sq(fx,fy+Math.sign(dy))]===0;}
+  if(ty===P){const fw=s?-1:1;
+   if(dx===0&&dy===fw)return true;
+   if(ay===0&&ax===1)return v==='j'||(s?fy<=4:fy>=5);
+   return v==='j'&&dy===fw&&PD[f].includes(t);}
+  if(ty===E){
+   if(v==='x'){return ax===2&&ay===2&&b[sq(fx+dx/2,fy+dy/2)]===0;}
+   if(ax===2&&ay===3){const sx=Math.sign(dx),sy=Math.sign(dy);return b[sq(fx,fy+sy)]===0&&b[sq(fx+sx,fy+2*sy)]===0;}
+   if(ax===3&&ay===2){const sx=Math.sign(dx),sy=Math.sign(dy);return b[sq(fx+sx,fy)]===0&&b[sq(fx+2*sx,fy+sy)]===0;}
+   return false;}
+  if(ty===R||ty===C){
+   let between=[];
+   if(dx===0||dy===0){if(dx===0&&dy===0)return false;const sx=Math.sign(dx),sy=Math.sign(dy);
+    for(let x=fx+sx,y=fy+sy;x!==tx||y!==ty2;x+=sx,y+=sy){const k=sq(x,y);if(b[k])between.push(b[k]);}}
+   else if(v==='j'&&ax===ay&&ax<=2&&inPal(fx,fy)&&inPal(tx,ty2)&&(fy<=2)===(ty2<=2)&&(PD[f].includes(t)||(ax===2&&PD[f].length===1&&PD[t].length===1))){
+    if(ax===2){const m=sq(fx+dx/2,fy+dy/2);if(b[m])between.push(b[m]);}}
+   else return false;
+   if(ty===R)return between.length===0;
+   if(between.length!==1)return false;
+   if(v==='j'&&(typ(between[0])===C||typ(b[t])===C))return false;
+   return true;}
+  return false;
+ }
+ const kingOf=(b,s)=>{for(let i=0;i<N;i++)if(b[i]===K+8*s)return i;return -1;};
+ // les généraux face à face : même colonne, rien entre eux
+ function facing(b){const a=kingOf(b,0),c=kingOf(b,1);if(a<0||c<0||X(a)!==X(c))return false;
+  for(let i=a+W;i<c;i+=W)if(b[i])return false;return true;}
+ // le siège s est-il en échec ?
+ function inCheck(b,s,v){const k=kingOf(b,s);if(k<0)return false;
+  for(let i=0;i<N;i++){const q=b[i];if(q&&own(q)!==s){const t=typ(q);if(t!==K&&t!==A&&hits(b,i,k,v))return true;}}
+  return false;}
+
+ // ---- les arrivées possibles de la pièce en f, sans regarder l'échec
+ function targets(b,f,v){
+  const q=b[f],s=own(q),ty=typ(q),fx=X(f),fy=Y(f),out=[];
+  const ok=t=>t>=0&&(b[t]===0||own(b[t])!==s);
+  if(ty===K||ty===A){
+   const cand=[];
+   if(ty===K||v==='j')for(const [ax,ay] of ORTH)cand.push(sq(fx+ax,fy+ay));
+   if(ty===A&&v==='x'){for(const ax of [-1,1])for(const ay of [-1,1])cand.push(sq(fx+ax,fy+ay));}
+   if(v==='j')for(const t of PD[f])cand.push(t);
+   for(const t of cand)if(t>=0&&inPal(X(t),Y(t))&&(Y(t)<=2)===(fy<=2)&&ok(t))out.push(t);
+   return out;}
+  if(ty===HO){for(const [ax,ay] of [[1,2],[-1,2],[1,-2],[-1,-2],[2,1],[2,-1],[-2,1],[-2,-1]]){const t=sq(fx+ax,fy+ay);if(t>=0&&ok(t)&&hits(b,f,t,v))out.push(t);}return out;}
+  if(ty===E){
+   const D=v==='x'?[[2,2],[2,-2],[-2,2],[-2,-2]]:[[2,3],[-2,3],[2,-3],[-2,-3],[3,2],[-3,2],[3,-2],[-3,-2]];
+   for(const [ax,ay] of D){const t=sq(fx+ax,fy+ay);if(t<0||!ok(t))continue;
+    if(v==='x'&&(s?Y(t)<5:Y(t)>4))continue;
+    if(hits(b,f,t,v))out.push(t);}
+   return out;}
+  if(ty===P){const fw=s?-1:1,c=[sq(fx,fy+fw)];
+   if(v==='j'||(s?fy<=4:fy>=5))c.push(sq(fx-1,fy),sq(fx+1,fy));
+   if(v==='j')for(const t of PD[f])if(Y(t)-fy===fw)c.push(t);
+   for(const t of c)if(ok(t))out.push(t);
+   return out;}
+  // char et canon : lignes droites, et au Janggi les diagonales du palais
+  const rays=ORTH.map(([ax,ay])=>{const L=[];for(let x=fx+ax,y=fy+ay;x>=0&&x<W&&y>=0&&y<H;x+=ax,y+=ay)L.push(sq(x,y));return L;});
+  if(v==='j')for(const m of PD[f]){const L=[m];if(PD[f].length===1){const o=2*m-f;if(PD[m].includes(o))L.push(o);}rays.push(L);}
+  for(const L of rays){
+   if(ty===R){for(const t of L){if(b[t]===0){out.push(t);continue;}if(own(b[t])!==s)out.push(t);break;}continue;}
+   let k=0;
+   if(v==='x'){while(k<L.length&&b[L[k]]===0)out.push(L[k++]);}
+   else{while(k<L.length&&b[L[k]]===0)k++;}
+   if(k>=L.length)continue;
+   if(v==='j'&&typ(b[L[k]])===C)continue;          // le Janggi : pas de canon pour écran
+   for(k++;k<L.length;k++){const t=L[k];
+    if(b[t]===0){if(v==='j')out.push(t);continue;}
+    if(own(b[t])!==s&&!(v==='j'&&typ(b[t])===C))out.push(t);
+    break;}
+  }
+  return out;
+ }
+
+ // ---- le coup f → t laisse-t-il son général sauf ? (et, au Xiangqi, les généraux pas face à face)
+ function safe(st,f,t){const b=st.b,s=own(b[f]),q=b[t];b[t]=b[f];b[f]=0;
+  const bad=inCheck(b,s,st.v)||(st.v==='x'&&facing(b));b[f]=b[t];b[t]=q;return !bad;}
+
+ // ---- legalMoves(st) : les coups ; au Janggi d'abord les deux dispositions, puis « pass » (hors échec)
+ function legalMoves(st){
+  const out=[];
+  if(st.set&&st.set[st.turn]===null){for(const k of SETUPS)out.push({code:'@'+k,set:k});return out;}
+  const b=st.b.slice(),s=st.turn,w={v:st.v,b};
+  for(let f=0;f<N;f++){const q=b[f];if(!q||own(q)!==s)continue;
+   for(const t of targets(b,f,st.v))if(safe(w,f,t))out.push({code:NAMES[f]+'-'+NAMES[t],f,t});}
+  if(st.v==='j'){
+   if(facing(b)){const keep=out.filter(m=>{const q=b[m.t];b[m.t]=b[m.f];b[m.f]=0;const fc=facing(b);b[m.f]=b[m.t];b[m.t]=q;return !fc;});
+    keep.push({code:'pass'});return keep;}   // face à face : les séparer, ou passer (même en échec) et accepter le bikjang
+   if(!inCheck(b,s,'j'))out.push({code:'pass'});}
+  return out;
+ }
+
+ // ---- legal(st, code) : le code canonique, ou null (minuscules, espaces ôtés, tiret facultatif)
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  let c=code.trim().toLowerCase().replace(/\s+/g,'');
+  const m=/^([a-i](?:10|[1-9]))[-x]?([a-i](?:10|[1-9]))$/.exec(c);if(m)c=m[1]+'-'+m[2];
+  return legalMoves(st).some(x=>x.code===c)?c:null;
+ }
+
+ // ---- les points (Janggi) : la somme des pièces, et 1,5 pour Han
+ function points(b){const p=[0,1.5];for(let i=0;i<N;i++)if(b[i])p[own(b[i])]+=VAL[typ(b[i])];return p;}
+ function byPoints(st,why){const p=points(st.b);return{w:p[0]>p[1]?0:1,why,v:{a:p[0],b:p[1]}};}
+
+ // ---- play(st, code) : joue un code canonique et légal
+ function play(st,code){
+  const p=st.turn,v=st.v;
+  const n={v,b:st.b.slice(),turn:1-p,set:st.set?st.set.slice():null,nc:st.nc,ps:st.ps,bk:st.bk,hk:st.hk.slice(),hc:st.hc.slice()};
+  if(code[0]==='@'){
+   const k=code.slice(1),o=8*p,y=p?9:0,T={n:HO,b:E};
+   [1,2,6,7].forEach((x,j)=>{n.b[sq(x,y)]=T[k[j]]+o;});
+   n.set[p]=k;
+   if(n.set[0]!==null&&n.set[1]!==null){n.turn=0;n.hk=[key(n)];n.hc=[0];n.bk=facing(n.b);}
+   return{st:n,e:{p,code,k:'set',s:k},last:{cells:[1,2,6,7].map(x=>sq(x,y))},over:null};
+  }
+  let e,last,cap=0;
+  if(code==='pass'){n.ps++;e={p,code,k:'pass'};last={cells:[]};}
+  else{const [a,c]=code.split('-'),f=NAMES.indexOf(a),t=NAMES.indexOf(c);
+   cap=n.b[t];n.b[t]=n.b[f];n.b[f]=0;n.ps=0;
+   e={p,code,k:'m',pc:typ(n.b[t]),x:cap?typ(cap):0};last={cells:[f,t]};}
+  const chk=inCheck(n.b,1-p,v);e.chk=chk;
+  n.nc=cap?0:n.nc+1;
+  if(cap){n.hk=[];n.hc=[];}
+  n.hk.push(key(n));n.hc.push(chk?1:0);
+  const res={st:n,e,last,over:null};
+  // fin : plus de coup
+  if(!legalMoves(n).length){res.over={w:p,why:chk?'w_mate':'w_stale'};return res;}
+  if(v==='j'){
+   const fc=facing(n.b),was=n.bk;n.bk=fc;
+   if(fc&&was){res.over=byPoints(n,'w_bik');return res;}   // (seul un passe laisse le face à face)
+   if(n.ps>=2){res.over=byPoints(n,'w_pass');return res;}
+  }
+  // répétition : troisième apparition
+  const kk=n.hk[n.hk.length-1],idx=[];n.hk.forEach((x,i)=>{if(x===kk)idx.push(i);});
+  if(idx.length>=3){const f0=idx[0],L=n.hk.length-1,all=[true,true];
+   for(let j=f0+1;j<=L;j++){const mover=(L-j)%2===0?p:1-p;if(!n.hc[j])all[mover]=false;}
+   if(all[0]!==all[1]){res.over={w:all[0]?1:0,why:'w_perp'};return res;}
+   res.over=v==='j'?byPoints(n,'w_repP'):{w:-1,why:'w_rep3'};return res;}
+  if(n.nc>=LIM[v]){res.over=v==='j'?byPoints(n,'w_quietP'):{w:-1,why:'w_quiet'};return res;}
+  return res;
+ }
+
+ return{rules,init,legalMoves,legal,play,key,targets,inCheck,facing,points,kingOf,NAMES,SETUPS,VAL,LIM,PD,inPal,K,A,E,HO,R,C,P,W,H,N};
+})();
+// le rejeu d'une partie : le socle (replayKept) garde les positions déjà rejouées ; la répétition est comptée par le
+// moteur lui-même (st.hk), parce qu'elle juge aussi l'échec perpétuel
+function xqReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>XQ.init(XQ.rules(r)),play:(st,code)=>{const c=XQ.legal(st,code);return c===null?null:XQ.play(st,c);}});
+}
+const REGLES={id:'xiangqi',v:1,rules:XQ.rules,replay:xqReplay,legal:(st,code)=>XQ.legal(st,code),drawOffer:true};
+/*REGLES-FIN*/
+
+const XQ_PN={
+ fr:['','général','conseiller','éléphant','cheval','char','canon','soldat'],
+ en:['','general','advisor','elephant','horse','chariot','cannon','soldier'],
+ es:['','general','consejero','elefante','caballo','carro','cañón','soldado']};
+const XQ_SET={fr:{n:'C',b:'É'},en:{n:'H',b:'E'},es:{n:'C',b:'E'}};
+const xqCoup=L=>e=>e.k==='pass'?{fr:'passe',en:'pass',es:'pasa'}[L]:e.k==='set'?{fr:'disposition ',en:'setup ',es:'disposición '}[L]+e.s.split('').map(c=>XQ_SET[L][c]).join('-'):
+ XQ_PN[L][e.pc]+' '+e.code.replace('-',e.x?' × ':' – ')+(e.chk?' +':'');
+const XQ_TEXTES={
+ fr:{nom:'Xiangqi',phrase:'Les échecs chinois : matez le général adverse dans son palais.',
+  regles:['Rouge commence. Les pièces se posent sur les intersections ; le général et ses conseillers restent dans le palais, les éléphants de leur côté de la rivière.',
+   'Le canon prend en sautant exactement une pièce. Le cheval et l’éléphant sont bloqués par une pièce sur leur chemin. Le soldat avance d’un pas, et aussi de côté une fois la rivière passée.',
+   'Les deux généraux ne doivent jamais se faire face sur une colonne vide. Celui qui n’a plus de coup permis perd, même sans être en échec.',
+   'À la troisième répétition d’une position, celui qui donnait échec à chaque coup perd ; sinon la partie est nulle. Nulle aussi après 60 coups chacun sans prise.'],
+  fins:{w_mate:'échec et mat',w_stale:'plus aucun coup permis',w_perp:'échec perpétuel',w_rep3:'position répétée trois fois',w_quiet:'60 coups chacun sans prise',
+   w_bik:'bikjang : {a} points contre {b}',w_pass:'deux passes : {a} points contre {b}',w_repP:'position répétée : {a} points contre {b}',w_quietP:'50 coups chacun sans prise : {a} points contre {b}'},
+  coup:xqCoup('fr')},
+ en:{nom:'Xiangqi',phrase:'Chinese chess: checkmate the enemy general in his palace.',
+  regles:['Red starts. Pieces stand on the intersections; the general and his advisors stay in the palace, the elephants on their side of the river.',
+   'The cannon captures by jumping over exactly one piece. The horse and the elephant are blocked by a piece in their way. The soldier steps forward, and sideways too once over the river.',
+   'The two generals must never face each other on an open file. A player with no legal move loses, even when not in check.',
+   'When a position occurs for the third time, a player who gave check with every move loses; otherwise the game is drawn. Also drawn after 60 moves each without a capture.'],
+  fins:{w_mate:'checkmate',w_stale:'no legal move left',w_perp:'perpetual check',w_rep3:'position repeated three times',w_quiet:'60 moves each without a capture',
+   w_bik:'bikjang: {a} points to {b}',w_pass:'two passes: {a} points to {b}',w_repP:'position repeated: {a} points to {b}',w_quietP:'50 moves each without a capture: {a} points to {b}'},
+  coup:xqCoup('en')},
+ es:{nom:'Xiangqi',phrase:'El ajedrez chino: da mate al general enemigo en su palacio.',
+  regles:['Empiezan las rojas. Las piezas se colocan en las intersecciones; el general y sus consejeros no salen del palacio, los elefantes no cruzan el río.',
+   'El cañón captura saltando exactamente una pieza. El caballo y el elefante quedan bloqueados por una pieza en su camino. El soldado avanza un paso, y también de lado tras cruzar el río.',
+   'Los dos generales nunca pueden quedar frente a frente en una columna vacía. Quien no tiene jugada legal pierde, aunque no esté en jaque.',
+   'A la tercera repetición de una posición, quien daba jaque en cada jugada pierde; si no, tablas. También tablas tras 60 jugadas de cada uno sin captura.'],
+  fins:{w_mate:'jaque mate',w_stale:'ninguna jugada legal',w_perp:'jaque perpetuo',w_rep3:'posición repetida tres veces',w_quiet:'60 jugadas de cada uno sin captura',
+   w_bik:'bikjang: {a} puntos contra {b}',w_pass:'dos pases: {a} puntos contra {b}',w_repP:'posición repetida: {a} puntos contra {b}',w_quietP:'50 jugadas de cada uno sin captura: {a} puntos contra {b}'},
+  coup:xqCoup('es')},
+};
+
+
+// ---------- strings ----------
+// the rules: a link to Wikipedia (decision of Thibault, 15.12.2026), then only what this page decides
+const WK=(L,a,b)=>`<a href="https://${L}.wikipedia.org/wiki/${a}" target="_blank" rel="noopener">${b}</a>`;
+const XQ_RULES={
+ fr:`<summary>Règles</summary><p>${WK('fr','Xiangqi','Les règles du xiangqi sur Wikipédia')} ; ${WK('fr','Janggi','celles du janggi')}.</p><p class="hint">Ici, au xiangqi :</p><ul><li>à la troisième apparition d’une même position, celui qui a donné échec à chacun de ses coups depuis la première perd (échec perpétuel) ; sinon la partie est nulle. Les poursuites perpétuelles ne sont pas jugées ;</li><li>60 coups de chaque camp sans prise : partie nulle ;</li><li>celui qui n’a plus de coup permis perd, en échec ou non.</li></ul><p class="hint">Au janggi (à choisir en créant la partie) :</p><ul><li>Han choisit l’ordre de ses chevaux et éléphants, puis Cho ; Cho joue le premier coup ;</li><li>on peut passer, sauf en échec ; deux passes de suite finissent la partie, aux points ;</li><li>généraux face à face : le joueur au trait les sépare, ou passe (même en échec) pour accepter le bikjang, et la partie se décide aux points ;</li><li>points : char 13, canon 7, cheval 5, éléphant et garde 3, soldat 2, et 1,5 pour Han ;</li><li>échec perpétuel : perd ; position répétée trois fois, ou 50 coups chacun sans prise : aux points.</li></ul><p class="hint">Notation : case de départ et case d’arrivée (« h3-e3 ») ; colonnes a à i depuis la gauche, rangées 1 à 10 depuis Rouge (Cho au janggi) ; « pass » ; la disposition : « @ » puis les pièces des colonnes b, c, g, h (n cheval, b éléphant).</p><p class="hint" style="margin-top:.6em">Idéogrammes : tracés tirés de la police Source Han Sans (© Adobe, licence SIL Open Font License 1.1) ; symboles dessinés pour ce site.</p>`,
+ en:`<summary>Rules</summary><p>${WK('en','Xiangqi','The rules of xiangqi on Wikipedia')}; ${WK('en','Janggi','those of janggi')}.</p><p class="hint">Here, in xiangqi:</p><ul><li>when a position occurs for the third time, a player who gave check with every move since its first occurrence loses (perpetual check); otherwise the game is drawn. Perpetual chasing is not judged;</li><li>60 moves each without a capture: the game is drawn;</li><li>a player with no legal move loses, in check or not.</li></ul><p class="hint">In janggi (chosen when creating the game):</p><ul><li>Han chooses the order of his horses and elephants, then Cho; Cho makes the first move;</li><li>you may pass, except in check; two passes in a row end the game, on points;</li><li>generals face to face: the player to move parts them, or passes (even in check) to accept bikjang, and the game is decided on points;</li><li>points: chariot 13, cannon 7, horse 5, elephant and guard 3, soldier 2, and 1.5 for Han;</li><li>perpetual check loses; a position repeated three times, or 50 moves each without a capture: on points.</li></ul><p class="hint">Notation: starting and arrival points (“h3-e3”); files a to i from the left, ranks 1 to 10 from Red (Cho in janggi); “pass”; the setup: “@” then the pieces on files b, c, g, h (n horse, b elephant).</p><p class="hint" style="margin-top:.6em">Characters: outlines taken from the Source Han Sans font (© Adobe, SIL Open Font License 1.1); symbols drawn for this site.</p>`,
+ es:`<summary>Reglas</summary><p>${WK('es','Xiangqi','Las reglas del xiangqi en Wikipedia')}; ${WK('es','Janggi','las del janggi')}.</p><p class="hint">Aquí, en el xiangqi:</p><ul><li>a la tercera aparición de una misma posición, quien ha dado jaque en cada una de sus jugadas desde la primera pierde (jaque perpetuo); si no, la partida es tablas. Las persecuciones perpetuas no se juzgan;</li><li>60 jugadas de cada uno sin captura: tablas;</li><li>quien no tiene jugada legal pierde, esté en jaque o no.</li></ul><p class="hint">En el janggi (se elige al crear la partida):</p><ul><li>Han elige el orden de sus caballos y elefantes, luego Cho; Cho hace la primera jugada;</li><li>se puede pasar, salvo en jaque; dos pases seguidos terminan la partida, a los puntos;</li><li>generales frente a frente: quien juega los separa, o pasa (aunque esté en jaque) para aceptar el bikjang, y la partida se decide a los puntos;</li><li>puntos: carro 13, cañón 7, caballo 5, elefante y guardia 3, soldado 2, y 1,5 para Han;</li><li>el jaque perpetuo pierde; posición repetida tres veces, o 50 jugadas de cada uno sin captura: a los puntos.</li></ul><p class="hint">Notación: punto de salida y de llegada («h3-e3»); columnas a a i desde la izquierda, filas 1 a 10 desde las rojas (Cho en el janggi); «pass»; la disposición: «@» y luego las piezas de las columnas b, c, g, h (n caballo, b elefante).</p><p class="hint" style="margin-top:.6em">Ideogramas: trazos tomados de la fuente Source Han Sans (© Adobe, licencia SIL Open Font License 1.1); símbolos dibujados para este sitio.</p>`};
+const XQ_I18N={fr:{
+ title:XQ_TEXTES.fr.nom,lede:XQ_TEXTES.fr.phrase,by:"Jeu traditionnel chinois ; le Janggi, son cousin coréen, en option.",
+ cRed:"Rouge",cBlack:"Noir",cCho:"Cho (bleu)",cHan:"Han (rouge)",needConfirm:"Confirmer chaque coup",
+ varOpt:"Jeu",var_xiangqi:"Xiangqi (échecs chinois)",var_janggi:"Janggi (échecs coréens)",varJanggi:"Janggi",
+ pcStyle:"Pièces",pc_ideo:"Idéogrammes",pc_sym:"Symboles",
+ st_move:"Touchez une de vos pièces, puis une case marquée.",st_check:"Échec ! Touchez une pièce, puis une case marquée.",
+ st_bik:"Généraux face à face : séparez-les, ou passez pour accepter le bikjang (décompte des points).",
+ st_setup:"Choisissez la disposition de vos chevaux et éléphants.",setNext:"Autre disposition",
+ passBtn:"Passer",l_pass:"passe",inCheck:"échec",pts:"{n} points",
+ boardLbl:"Plateau de "+XQ_TEXTES.fr.nom,
+ rules:XQ_RULES.fr
+},en:{
+ title:XQ_TEXTES.en.nom,lede:XQ_TEXTES.en.phrase,by:"A traditional Chinese game; Janggi, its Korean cousin, as an option.",
+ cRed:"Red",cBlack:"Black",cCho:"Cho (blue)",cHan:"Han (red)",needConfirm:"Confirm each move",
+ varOpt:"Game",var_xiangqi:"Xiangqi (Chinese chess)",var_janggi:"Janggi (Korean chess)",varJanggi:"Janggi",
+ pcStyle:"Pieces",pc_ideo:"Characters",pc_sym:"Symbols",
+ st_move:"Touch one of your pieces, then a marked point.",st_check:"Check! Touch a piece, then a marked point.",
+ st_bik:"Generals face to face: part them, or pass to accept bikjang (the points decide).",
+ st_setup:"Choose how to place your horses and elephants.",setNext:"Other setup",
+ passBtn:"Pass",l_pass:"pass",inCheck:"check",pts:"{n} points",
+ boardLbl:"Board of "+XQ_TEXTES.en.nom,
+ rules:XQ_RULES.en
+},es:{
+ title:XQ_TEXTES.es.nom,lede:XQ_TEXTES.es.phrase,by:"Juego tradicional chino; el Janggi, su primo coreano, como opción.",
+ cRed:"Rojas",cBlack:"Negras",cCho:"Cho (azul)",cHan:"Han (rojo)",needConfirm:"Confirmar cada jugada",
+ varOpt:"Juego",var_xiangqi:"Xiangqi (ajedrez chino)",var_janggi:"Janggi (ajedrez coreano)",varJanggi:"Janggi",
+ pcStyle:"Piezas",pc_ideo:"Ideogramas",pc_sym:"Símbolos",
+ st_move:"Toca una de tus piezas y luego un punto marcado.",st_check:"¡Jaque! Toca una pieza y luego un punto marcado.",
+ st_bik:"Generales frente a frente: sepáralos, o pasa para aceptar el bikjang (deciden los puntos).",
+ st_setup:"Elige cómo colocar tus caballos y elefantes.",setNext:"Otra disposición",
+ passBtn:"Pasar",l_pass:"pasa",inCheck:"jaque",pts:"{n} puntos",
+ boardLbl:"Tablero de "+XQ_TEXTES.es.nom,
+ rules:XQ_RULES.es
+}};
+for(const L of ['fr','en','es'])Object.assign(XQ_I18N[L],XQ_TEXTES[L].fins);
+const XQTX=()=>XQ_TEXTES[lang]||XQ_TEXTES.en;
+const NAME=i=>XQ.NAMES[i],SQ=n=>XQ.NAMES.indexOf(n),typ=q=>q&7,own=q=>q>>3;
+const isJ=st=>st&&st.v==='j';
+const setting=st=>!!(st&&st.set&&st.set[st.turn]===null);
+// the move's entry for the texts, from the position it is played in
+function entryOf(mv,st){mv=String(mv);const p=st?st.turn:0;
+  if(mv==='pass')return {p,code:mv,k:'pass'};
+  if(mv[0]==='@')return {p,code:mv,k:'set',s:mv.slice(1)};
+  const [a,b]=mv.split('-'),f=SQ(a),tq=SQ(b);if(f<0||tq<0||!st)return null;
+  let chk=false;try{chk=XQ.play(st,mv).e.chk;}catch(e){}
+  return {p,code:mv,k:'m',pc:typ(st.b[f]),x:st.b[tq]?typ(st.b[tq]):0,chk};}
+const describe=(mv,st)=>{const e=entryOf(mv,st);return e?XQTX().coup(e):String(mv);};
+const logText=e=>XQTX().coup(e);
+// the setup's letters as the player sees them, from their left to their right (Han sits at the top)
+const setLabel=(k,p)=>{const L=(XQ_TEXTES[lang]?lang:'en'),s=p?k.split('').reverse():k.split('');return s.map(c=>XQ_SET[L][c]).join(' ');};
+function logNode(e){const s=document.createElement('span');s.className='xqm';const v=shown&&shown.d&&shown.d.st?shown.d.st.v:(view&&view.variante==='janggi'?'j':'x');
+  const ic=document.createElementNS(NS,'svg');ic.setAttribute('viewBox','-21 -21 42 42');ic.setAttribute('class','mini');
+  const q=e.k==='m'?e.pc+8*e.p:e.k==='set'?XQ.HO+8*e.p:XQ.K+8*e.p;piece(ic,0,0,q,undefined,v,19);s.appendChild(ic);
+  const tx=document.createElement('span');tx.textContent=e.k==='pass'?t('l_pass'):e.k==='set'?setLabel(e.s,e.p):e.code.replace('-',e.x?'×':'–')+(e.chk?'+':'');s.appendChild(tx);
+  s.title=XQTX().coup(e);return s;}
+
+// ---------- game view ----------
+// ui: sel (the piece touched, -1), pending (a move's code awaiting confirmation)
+const newUi=()=>({sel:-1,pending:null,hover:-1});
+const preparing=()=>!!ui.pending||ui.sel>=0;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function xqBoard({r,d,mine,ms}){const live=navAt===null;
+  // Janggi: Han (seat 1) chooses a setup first; on one screen the core starts with seat 0, so the page hands over
+  if(role==='local'&&view&&!view.moves.length&&!r.over&&mySeat!==r.st.turn){mySeat=r.st.turn;setTimeout(renderGame,0);}
+  if(!mine||!live){if(ui.pending||ui.sel>=0)resetUi();}
+  else if(ui.pending&&XQ.legal(ms,ui.pending)===null)resetUi();
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function xqTurnStatus({ms,idle}){
+  let txt,btns=[];
+  if(setting(ms)){txt=t('st_setup');btns=XQ.SETUPS.map(k=>({label:setLabel(k,ms.turn),on:()=>{ui.pending='@'+k;renderGame();}}));}
+  else{const j=isJ(ms),fc=j&&XQ.facing(ms.b);
+    txt=t(fc?'st_bik':XQ.inCheck(ms.b,ms.turn,ms.v)?'st_check':'st_move');
+    if(j&&XQ.legal(ms,'pass'))btns.push({label:t('passBtn'),on:()=>{ui.sel=-1;ui.pending='pass';renderGame();}});}
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',[...btns,...idle]);}
+function pendBtns(mv,ms){if(mv[0]!=='@')return [];const L=XQ.SETUPS,k=L[(L.indexOf(mv.slice(1))+1)%L.length];
+  return [{label:t('setNext'),on:()=>{ui.pending='@'+k;renderGame();}}];}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){}
+// Players' cards: « check » under the player in check; in Janggi, the points
+function playerCard(el,p,d){const st=d.st,x=document.createElement('div');x.className='xqi';
+  if(isJ(st)){const P=XQ.points(st.b)[p];x.textContent=t('pts',{n:fmtN(P)});}
+  if(!d.over&&!setting(st)&&XQ.inCheck(st.b,p,st.v)){const c=document.createElement('b');c.className='chk';c.textContent=t('inCheck');x.appendChild(c);}
+  el.appendChild(x);}
+const fmtN=n=>lang==='en'?String(n):String(n).replace('.',',');
+
+// ---------- input ----------
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=/-(.+)$/.exec(c);if(m)out.set(SQ(m[1]),c);}return out;}
+function onPt(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const ms=meSt(r);if(setting(ms))return;
+  if(i<0){if(preparing()){resetUi();renderGame();}return;}
+  const q=ms.b[i];
+  if(ui.pending&&ui.pending.endsWith('-'+NAME(i))){pendAgain();return;}
+  if(q&&own(q)===ms.turn){ui.pending=null;ui.sel=ui.sel===i?-1:i;renderGame();return;}
+  if(ui.sel>=0){const code=NAME(ui.sel)+'-'+NAME(i);
+    if(XQ.legal(ms,code)===code){if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.pending=code;renderGame();return;}}
+  if(preparing()){resetUi();renderGame();}}
+$('needConfirm').checked=LS.get('xiangqi-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('xiangqi-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onPt(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+// the pieces: characters (images in img/xiangqi/, outlines of Source Han Sans) or symbols drawn by the page
+let pcStyle=LS.get('xiangqi-pieces','ideo')==='sym'?'sym':'ideo';
+$('pcStyle').value=pcStyle;
+$('pcStyle').onchange=e=>{pcStyle=e.target.value==='sym'?'sym':'ideo';LS.set('xiangqi-pieces',pcStyle);drawBoard();if(view)renderGame();};
+
+// ---------- drawing ----------
+// 9 × 10 points, S apart; rank 1 (Red, Cho) at the bottom unless the board is turned
+const NS='http://www.w3.org/2000/svg',S=40;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+const PX=x=>flipped()?(8-x)*S:x*S,PY=y=>flipped()?y*S:(9-y)*S;
+const XY=i=>[PX(i%9),PY((i/9)|0)];
+// the symbols, in a 100 × 100 box: general (crown), advisor or guard (crossed diagonals), elephant, horse, chariot
+// (tower), cannon, soldier
+const SYM=['',
+ '<path d="M24 74h52v9H24z"/><path d="M24 70l-6-33 18 13 14-23 14 23 18-13-6 33z"/><circle cx="18" cy="33" r="5"/><circle cx="50" cy="22" r="5"/><circle cx="82" cy="33" r="5"/>',
+ '<path d="M27 19l54 54-8 8-54-54zM81 27L27 81l-8-8 54-54z"/><circle cx="50" cy="50" r="9"/>',
+ '<path d="M60 22c16 0 28 12 28 26 0 10-6 18-14 22l-4 14h-9l1-10c-4 1-8 1-12 0l-2 10h-9l-1-14c-4-3-7-7-8-12-6 6-8 14-6 22l-8 2c-4-14 2-28 14-36 2-14 14-24 30-24z"/><circle cx="50" cy="40" r="3.5" fill="var(--pc)"/><path d="M64 34c8 0 14 6 14 14" fill="none" stroke="var(--pc)" stroke-width="3"/>',
+ '<path d="M30 84h46c0-14-2-26-6-36-3-9-6-18-12-24l2-9-9 5c-10-2-20 4-26 14l-8 14c-2 4 0 8 4 8l6-2 6-4c4 0 8-2 12-6-2 12-12 20-16 30-2 4-2 6 0 10z"/><circle cx="44" cy="34" r="3.5" fill="var(--pc)"/>',
+ '<path d="M24 84h52v-9h-6l-4-27h6V22h-9v8h-7v-8H44v8h-7v-8h-9v26h6l-4 27h-6z"/>',
+ '<path d="M17 60l52-28 7 12-52 28z"/><path d="M64 29l12-6 7 12-12 6z"/><circle cx="40" cy="68" r="14"/><circle cx="40" cy="68" r="5" fill="var(--pc)"/>',
+ '<circle cx="50" cy="29" r="12"/><path d="M40 43h20l-2 7c6 8 10 18 12 28H30c2-10 6-20 12-28z"/><rect x="27" y="77" width="46" height="9" rx="3"/>'];
+const INK=(v,s)=>v==='j'?(s?'var(--red)':'var(--blu)'):(s?'var(--blk)':'var(--red)');
+const SET=(v,s)=>v==='j'?(s?'jh':'jc'):(s?'xb':'xr');
+// Janggi: octagons, by rank (general the largest, guards and soldiers the smallest)
+const JR=[0,.49,.37,.44,.44,.44,.44,.37];
+function piece(g,x,y,q,op,v,rr){const s=own(q),ty=typ(q),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  const r=rr||(v==='j'?S*JR[ty]:S*.44),ink=INK(v,s);
+  if(v==='j'){const pts=[];for(let k=0;k<8;k++){const a=Math.PI/8+k*Math.PI/4,R=r/Math.cos(Math.PI/8);pts.push((R*Math.cos(a)).toFixed(2)+','+(R*Math.sin(a)).toFixed(2));}
+    el('polygon',{points:pts.join(' '),fill:'var(--pc)',stroke:'var(--pce)','stroke-width':1.5},e);
+    const pi=pts.map(p=>p.split(',').map(z=>(+z*.84).toFixed(2)).join(','));el('polygon',{points:pi.join(' '),fill:'none',stroke:ink,'stroke-width':.9},e);
+    if(s){const p2=pts.map(p=>p.split(',').map(z=>(+z*.74).toFixed(2)).join(','));el('polygon',{points:p2.join(' '),fill:'none',stroke:ink,'stroke-width':.9},e);}}
+  else{el('circle',{r,fill:'var(--pc)',stroke:'var(--pce)','stroke-width':1.5},e);
+    el('circle',{r:r*.84,fill:'none',stroke:ink,'stroke-width':.9},e);
+    if(s)el('circle',{r:r*.74,fill:'none',stroke:ink,'stroke-width':.9},e);}   // Black or Han: a second ring, seen without colour
+  const k=s?.62:.7;
+  if(pcStyle==='sym'){const w=r*2*k;el('g',{transform:`translate(${-w/2} ${-w/2}) scale(${w/100})`,fill:ink},e).innerHTML=SYM[ty];}
+  else{const w=r*2*(s?.6:.66);el('image',{href:`img/xiangqi/${SET(v,s)}-${'kaehrcp'[ty-1]}.svg`,x:-w/2,y:-w/2,width:w,height:w},e);}
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,col,w,dash,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.48,fill:'none',stroke:col,'stroke-width':w||2.4,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.12,fill:col,'pointer-events':'none'},g);};
+// the position shown on the home page: the variant chosen in the form (the Janggi with its first setup)
+function homeSt(){const v=$('fVar')&&$('fVar').value==='janggi'?'janggi':'xiangqi';let st=XQ.init(XQ.rules({variante:v}));
+  if(v==='janggi'){st=XQ.play(st,'@nbbn').st;st=XQ.play(st,'@nbbn').st;}return st;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st0=sh?sh.d.st:homeSt(),v=st0.v;
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const pm=mine?ui.pending:null;
+  // a move awaiting confirmation: the board as it would be after it
+  let st=st0;if(pm&&pm!=='pass'){try{st=XQ.play(ms,pm).st;}catch(e){}}
+  const pad=S*(coordsOn?1.15:.7);
+  const vh=9*S+S*.7+(coordsOn?S*1.4:S*.7);
+  svg.setAttribute('viewBox',[-pad,-S*.7,8*S+pad+S*.7,vh].join(' '));
+  document.documentElement.style.setProperty('--board-ar',`${8*S+pad+S*.7}/${vh}`);
+  el('rect',{x:-S*.62,y:-S*.62,width:8*S+S*1.24,height:9*S+S*1.24,rx:S*.18,fill:'var(--board)',stroke:'var(--board-edge)','stroke-width':2},svg);
+  const gr=el('g',{stroke:'var(--grid)','stroke-width':1.3,'stroke-linecap':'square','pointer-events':'none'},svg);
+  if(v==='x')el('rect',{x:0,y:Math.min(PY(4),PY(5)),width:8*S,height:S,fill:'var(--river)',stroke:'none'},gr);
+  for(let y=0;y<10;y++)el('line',{x1:0,y1:PY(y),x2:8*S,y2:PY(y)},gr);
+  for(let x=0;x<9;x++){if(v==='x'&&x>0&&x<8){el('line',{x1:PX(x),y1:PY(0),x2:PX(x),y2:PY(4)},gr);el('line',{x1:PX(x),y1:PY(5),x2:PX(x),y2:PY(9)},gr);}
+    else el('line',{x1:PX(x),y1:PY(0),x2:PX(x),y2:PY(9)},gr);}
+  el('rect',{x:-4,y:-4,width:8*S+8,height:9*S+8,fill:'none','stroke-width':2.2},gr);
+  for(const y0 of [0,7]){el('line',{x1:PX(3),y1:PY(y0),x2:PX(5),y2:PY(y0+2)},gr);el('line',{x1:PX(5),y1:PY(y0),x2:PX(3),y2:PY(y0+2)},gr);}
+  if(v==='x'){const mk=(x,y)=>{for(const dx of [-1,1])for(const dy of [-1,1]){if(x+dx<0||x+dx>8)continue;const cx=PX(x)+dx*S*.1,cy=PY(y)+dy*S*.1,l=S*.16;
+      el('path',{d:`M${cx+dx*l} ${cy}H${cx}V${cy+dy*l}`,fill:'none','stroke-width':1},gr);}};
+    for(const [x,y] of [[1,2],[7,2],[1,7],[7,7]])mk(x,y);for(let x=0;x<9;x+=2){mk(x,3);mk(x,6);}}
+  if(coordsOn){for(let k=0;k<9;k++)el('text',{class:'coord',x:PX(k),y:9*S+S*.98,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.34},svg).textContent=String.fromCharCode(97+k);
+    for(let k=0;k<10;k++)el('text',{class:'coord',x:-S*.98,y:PY(k),'text-anchor':'middle','dominant-baseline':'central','font-size':S*.32},svg).textContent=String(k+1);}
+  // the points: what the input touches
+  const legal=mine&&!setting(ms)?XQ.legalMoves(ms):[];
+  const from=new Set(legal.filter(m=>m.f!==undefined).map(m=>m.f)),sel=mine&&!pm?ui.sel:-1,tg=new Set(sel>=0?legal.filter(m=>m.f===sel).map(m=>m.t):[]);
+  const pts=el('g',{},svg);
+  for(let i=0;i<90;i++){const [x,y]=XY(i),e=el('circle',{cx:x,cy:y,r:S*.5,fill:'transparent','data-i':i},pts);
+    if(from.has(i)||tg.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  const L=sh&&sh.d.last;
+  if(!pm&&L&&L.cells&&L.cells.length===2){ring(pcs,L.cells[0],'var(--muted)',1.8,true);}
+  if(pm&&pm.includes('-')){const f=SQ(pm.split('-')[0]);ring(pcs,f,'var(--muted)',1.8,true);}
+  for(let i=0;i<90;i++)if(st.b[i])piece(pcs,...XY(i),st.b[i],undefined,v);
+  if(!pm&&L&&L.cells&&L.cells.length===2)ring(pcs,L.cells[1],'var(--accent)',2.2);
+  if(!pm&&L&&L.cells&&L.cells.length===4)for(const i of L.cells)ring(pcs,i,'var(--accent)',1.6,false,S*.44);
+  if(pm&&pm.includes('-'))ring(pcs,SQ(pm.split('-')[1]),'var(--accent)',2.6,true);
+  if(pm&&pm[0]==='@'){const y=ms.turn?9:0;for(const x of [1,2,6,7])ring(pcs,y*9+x,'var(--accent)',2.2,true,S*.46);}
+  // the generals in check
+  if(!setting(st))for(const s of [0,1])if(XQ.inCheck(st.b,s,v)){const k=XQ.kingOf(st.b,s);if(k>=0)ring(pcs,k,'var(--danger)',3,false,S*.5);}
+  if(sel>=0){ring(pcs,sel,'var(--accent)',2.6);for(const i of tg)st.b[i]?ring(pcs,i,'var(--dest)',2.4,false,S*.46):dot(pcs,i,'var(--dest)');}
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.22,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);}
+
+// The end's reason with its points (the core shows t(why); a text that is no key stays as it is), as in Reversi
+const finText=(why,v)=>v?t(why,{a:fmtN(v.a),b:fmtN(v.b)}):t(why);
+function xqGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&XQ_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+const homeRedraw=()=>{if(!view)GAME.home();};
+
+// ---------- the interface with common/core.js ----------
+// No computer for this game yet (decision of 15.12.2026): no levels, no hint; face to face and analysis.
+const GAME={id:'xiangqi',seatCol:s=>{const j=view&&view.variante==='janggi';return j?(s?'cHan':'cCho'):(s?'cBlack':'cRed');},
+  size:'xiangqi',i18n:XQ_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({variante:$(p+'Var')?$(p+'Var').value:'xiangqi'}),
+  replay:xqGameReplay,legal:REGLES.legal,whyText:finText,drawOffer:REGLES.drawOffer,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&mv!=='pass'&&mv[0]!=='@',   // a move awaiting confirmation: a second touch on its point plays it
+  board:xqBoard,turnStatus:xqTurnStatus,pendBtns,
+  playerCard,logNode,logText,
+  rulesTxt:r=>r.variante==='janggi'?t('varJanggi'):'',
+  sgf:{sz:'9:10'},   // no SGF number used here: the moves' codes are the notation (« h3-e3 », « pass », « @nbbn »)
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Var','variante','xiangqi');   // the game, as last chosen
+for(const p of ['c','a','f','t'])if($(p+'Var'))$(p+'Var').addEventListener('change',homeRedraw);
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
