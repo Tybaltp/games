@@ -271,7 +271,7 @@ const slMo=r=>r==='c'?'i':'c';
 const slMa=m=>{const id=m.id||{};if(!id.a)return 'c';return (id.equipes?id.equipes.c===id.a:(id.noms||{}).c===id.a)?'c':'i';};   // the role on side a
 function slMnames(m){const a=slMa(m),N=(m.id&&m.id.noms)||{},J=m.joueurs||{};return [N[a]||J[a]||'',N[slMo(a)]||J[slMo(a)]||''];}
 const slNum=(x,l)=>String(x).replace('.',(l||SLANG)==='en'?'.':',');
-const slMjeu=j=>/^x-/.test(j||'')?j.slice(2).split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '):slGame(j).n;   // a game's name (x-…: a simulated game)
+const slMjeu=j=>/^x-/.test(j||'')?j.slice(2).split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '):codeN(slGame(j));   // a game's name (x-…: a simulated game)
 function slMscore(m,l,nm,first){const a=first||slMa(m),b=slMo(a),s=m.score||{c:0,i:0};let t=slNum(s[a]||0,l)+'–'+slNum(s[b]||0,l);
   const n=m.n||(m.jeux||[]).length,r=m.res&&m.res[n-1];
   if(m.depart&&m.depart.compte===false&&r&&r.w){const p={c:0,i:0};if(r.w==='d')p.c=p.i=.5;else p[r.w]=1;const j=(m.jeux||[])[n-1]||'';
@@ -293,6 +293,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   circleoflife:{k:'circleoflife',fr:"Faites évoluer vos espèces, mangez celles de l’adversaire.",en:"Evolve your species, eat your opponent’s.",es:"Haz evolucionar tus especies, cómete las del adversario."},
   loa:{k:'loa',fr:"Rassemblez tous vos pions en un seul groupe.",en:"Gather all your pieces into a single group.",es:"Reúne todas tus piezas en un solo grupo."},
   dblk:{k:'dblocks',fr:"Posez vos polyominos coin contre coin, couvrez le plus de cases.",en:"Place your polyominoes corner to corner, cover the most squares.",es:"Coloca tus poliominós esquina con esquina y cubre el mayor número de casillas."},
+  echecs:{k:'echecs',fr:"Mettez le roi adverse en échec et mat.",en:"Checkmate your opponent’s king.",es:"Da jaque mate al rey contrario."},
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
   gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
   hex:{k:'hex',fr:"Reliez vos deux bords par une chaîne de pierres.",en:"Link your two edges with a chain of stones.",es:"Une tus dos bordes con una cadena de piedras."},
@@ -328,7 +329,7 @@ function slLine(ul,x){const mk=(tg,cls,par)=>{const e=document.createElement(tg)
   const ac=mk('span','ac',li);for(const y of x.btns||[]){const e=mk(y.href?'a':'button',y.primary?'primary':y.ghost?'ghost':'',ac);e.textContent=y.label;if(y.href)e.href=y.href;else{e.type='button';e.onclick=y.on;}}
   return li;}
 // the game's name, as the title of a line begins: « Volo · »
-function slGameTitle(b,id){const e=document.createElement('em');e.textContent=slGame(id).n;b.appendChild(e);}
+function slGameTitle(b,id){const e=document.createElement('em');e.textContent=codeN(slGame(id));b.appendChild(e);}
 // the lists; d = {salle, invitations}; o = {lang, jeu (a game's page: that game only, its name left out), part ('jouer':
 // invitations, mine, waiting tables · 'observer': games in progress, finished in the hour · none: all), go(quoi, x),
 // inv(op, x), now (the server's time now), rules(x), none (a sentence where an empty list needs one: 'jouer' and
@@ -351,7 +352,7 @@ function salleDessin(box,d,o){o=o||{};const l=o.lang||SLANG,s=d&&d.salle,now=o.n
     // invitations (a signed-in account)
     const inv=P==='rejoindre'?[]:(d&&d.invitations)||[];
     sec('sl_inv',inv,(ul,x)=>slLine(ul,{jeu:x.jeu,cls:'inv',title:b=>{b.textContent=slTx(mo(x)?(x.quoi==='jouer'?'sl_invMatch':'sl_invMatchW'):x.reprise?'sl_invReprise':x.quoi==='jouer'?'sl_invJouer':x.quoi==='analyse'?'sl_invAnalyse':'sl_invRegarder',{n:x.de},l);},
-      sub:[slGame(x.jeu).n,ago(x.a)],
+      sub:[codeN(slGame(x.jeu),l),ago(x.a)],
       btns:[{label:slTx('sl_accept',null,l),primary:true,on:()=>o.inv&&o.inv('oui',x)},{label:slTx('sl_decline',null,l),on:()=>o.inv&&o.inv('non',x)},
        {label:slTx('sl_block',{n:x.de},l),ghost:true,on:()=>{if(confirm(slTx('sl_blockQ',{n:x.de},l))&&o.inv)o.inv('bloquer',x);}}]}));
     if(!s)return N;
