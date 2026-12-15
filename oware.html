@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oware</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Oware: palette (light, dark), the wooden board, its houses and seeds; the shared layout is in common/games.css.
+   South (seat 0) plays the bottom row and starts. */
+:root{
+  --bg:#efe7da;--panel:#f8f3ea;--ink:#2b2118;--muted:#76654f;--line:#ddcdb4;
+  --accent:#a4532a;--accent-ink:#ffffff;--danger:#b3261e;
+  --wood:#d4a670;--wood-e:#b3814c;--pit:#94653a;--pit-in:#74491f;--pit-e:#6a4320;--tray:#a8773f;--tray-in:#86592b;
+  --num:#33200f;--lab:#6d4a26;--seed0:#ddd6c3;--seed1:#c8bfa6;--seed2:#ebe5d4;--seed-e:#6e6553;
+  --mk:#f6c453;--pv:#ffe08a;--cap:#c0392b;--cap-in:#ffffff;
+  --board-ar:404/256;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#191511;--panel:#221d17;--ink:#ece4d6;--muted:#a4978a;--line:#3a3128;
+  --accent:#e0905f;--accent-ink:#22120a;--danger:#ef8579;
+  --wood:#5d4229;--wood-e:#47321e;--pit:#3a2918;--pit-in:#2a1d10;--pit-e:#23180d;--tray:#4a3520;--tray-in:#34251a;
+  --num:#f3e6cf;--lab:#c9ad88;--seed0:#d3ccb8;--seed1:#bdb49b;--seed2:#e3ddcb;--seed-e:#4a4336;
+  --mk:#f0c75a;--pv:#ffe08a;--cap:#ff7d6b;--cap-in:#2a0d08;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#191511;--panel:#221d17;--ink:#ece4d6;--muted:#a4978a;--line:#3a3128;
+  --accent:#e0905f;--accent-ink:#22120a;--danger:#ef8579;
+  --wood:#5d4229;--wood-e:#47321e;--pit:#3a2918;--pit-in:#2a1d10;--pit-e:#23180d;--tray:#4a3520;--tray-in:#34251a;
+  --num:#f3e6cf;--lab:#c9ad88;--seed0:#d3ccb8;--seed1:#bdb49b;--seed2:#e3ddcb;--seed-e:#4a4336;
+  --mk:#f0c75a;--pv:#ffe08a;--cap:#ff7d6b;--cap-in:#2a0d08;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text{font-family:var(--f-mono)}
+/* move list: the mover's initial, then the house and what it captured */
+.mini{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;box-sizing:border-box;flex:none;font-family:var(--f-mono);font-size:.62rem;font-weight:600;line-height:1;background:var(--wood);color:var(--num);border:1px solid var(--wood-e)}
+ol.log li{align-items:center}
+ol.log .owm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .owm .n{color:var(--muted);font-size:.72rem}
+ol.log .owm .c{color:var(--accent);font-size:.72rem;font-weight:600}
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.player .cnt b{font-size:.95rem;color:var(--ink);font-weight:600;font-family:var(--f-mono)}
+.player .cnt.lead b{color:var(--accent)}
+</style>
+<style>
+/* accueil : ce qui est propre à l'Oware ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie. */
+:root{--accImgL:url(../img/accueil/oware.svg);--accImgD:url(../img/accueil/oware-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1.578;--accTintL:#a4532a;--accTintD:#e0905f}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="oware.html"><b id="ttl" style="font-weight:inherit">Oware</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="ow-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxtN">Both sides on this screen: stepping back, variations.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cFirst"><span data-i18n="firstIs">Who plays South</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who plays South</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 404 256" role="img" aria-label="Oware board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <label class="toggle" for="animOn"><input type="checkbox" id="animOn" checked> <span data-i18n="animOpt">Animated sowing</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Oware (abapa) =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/oware-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the sowing shown seed by seed, the input
+// and the texts are written around it. No computer opponent for now (decision of Thibault, 15.12.2026).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Tous les noms de premier niveau de la section commencent par OWA / ow (OW est déjà un nom du socle).
+const OWA=(()=>{
+ const N=12,SEEDS=4;   // cases 0..5 : Sud A..F (siège 0) ; 6..11 : Nord a..f (siège 1) ; le semis va de i à i+1 (mod 12)
+
+ // ---- rules(src) : aucune option.
+ function rules(src){return{};}
+
+ const side=(i)=>i<6?0:1;
+ const codeOf=(i)=>String.fromCharCode((i<6?65:91)+i);   // 0..5 → A..F, 6..11 → a..f
+ function geo(){const cells=[];for(let i=0;i<N;i++)cells.push({i,side:side(i),name:codeOf(i)});return{n:N,cells};}
+ const seeds=(b,p)=>{let s=0;for(let k=0;k<6;k++)s+=b[p*6+k];return s;};
+ const sig=(b,turn)=>turn+':'+Array.from(b).join(',');
+
+ // ---- init : 4 graines par case, rien de pris, Sud au trait. hist : les positions vues depuis la dernière prise.
+ function init(r){
+  const b=new Int8Array(N).fill(SEEDS);
+  return{b,s:[0,0],turn:0,hist:[sig(b,0)]};
+ }
+
+ // le semis de la case i (non vide) par son propriétaire, sur une copie : {b, path (cases semées, dans l'ordre), caps
+ // (cases prises, de la dernière en remontant), cap (graines prises), gs (grand chelem : prise annulée)}
+ function sow(b0,i){
+  const b=b0.slice(),p=side(i),path=[];let n=b[i],j=i;b[i]=0;
+  while(n>0){j=(j+1)%N;if(j===i)continue;b[j]++;path.push(j);n--;}
+  const caps=[];let k=j,cap=0;
+  while(side(k)!==p&&(b[k]===2||b[k]===3)){caps.push(k);cap+=b[k];k=(k+N-1)%N;if(caps.length===6)break;}
+  let gs=false;
+  if(caps.length&&cap===seeds(b,1-p)){gs=true;cap=0;}   // grand chelem : tout serait pris, rien ne l'est
+  else for(const c of caps)b[c]=0;
+  return{b,path,caps:gs?[]:caps,gsCaps:gs?caps:[],cap,gs};
+ }
+
+ // ---- legalMoves : les cases non vides du joueur au trait ; si l'adversaire n'a rien, celles qui le nourrissent.
+ function legalMoves(st){
+  const p=st.turn,out=[],hungry=seeds(st.b,1-p)===0;
+  for(let k=0;k<6;k++){const i=p*6+k;if(!st.b[i])continue;
+   if(hungry&&seeds(sow(st.b,i).b,1-p)===0)continue;
+   out.push({code:codeOf(i),i,n:st.b[i]});}
+  return out;
+ }
+
+ // ---- legal : la lettre d'une case du joueur au trait, en majuscule ou minuscule ; le code canonique ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim();if(!/^[a-fA-F]$/.test(c))return null;
+  const i=st.turn*6+(c.toUpperCase().charCodeAt(0)-65);
+  return legalMoves(st).some(m=>m.i===i)?codeOf(i):null;
+ }
+
+ // la fin où chacun prend les graines de son côté (ne peut pas nourrir, cycle)
+ function split(st,why){const a=st.s[0]+seeds(st.b,0),b=st.s[1]+seeds(st.b,1);return verdict(a,b,why);}
+ function verdict(a,b,why){
+  if(a===b)return{w:-1,why:'w_tie',v:{a,b}};
+  return{w:a>b?0:1,why,v:{a:Math.max(a,b),b:Math.min(a,b)}};
+ }
+
+ // ---- play : le semis, la prise ; la fin à 25 graines, quand le joueur suivant ne peut pas jouer (nourrir), ou à la
+ //      troisième venue d'une même position.
+ function play(st,code){
+  const p=st.turn,i=p*6+(code.toUpperCase().charCodeAt(0)-65),n0=st.b[i],x=sow(st.b,i);
+  const s=st.s.slice();s[p]+=x.cap;
+  const turn=1-p,g=sig(x.b,turn),hist=x.cap?[g]:st.hist.concat(g);
+  const n={b:x.b,s,turn,hist};
+  const e={p,code,n:n0,cap:x.cap};if(x.gs)e.gs=1;
+  const last={from:i,path:x.path,caps:x.caps,gs:x.gs?x.gsCaps:[]};
+  let over=null;
+  if(s[p]>=25)over=verdict(s[0],s[1],'w_25');
+  else if(!legalMoves(n).length)over=split(n,'w_nofeed');
+  else if(hist.filter(h=>h===g).length>=3)over=split(n,'w_cycle');
+  return{st:n,e,last,over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,sow,seeds,codeOf,side,sig};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées
+function owReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>OWA.init(OWA.rules(r)),play:(st,code)=>{const c=OWA.legal(st,code);return c===null?null:OWA.play(st,c);}});
+}
+const REGLES={id:'oware',v:1,rules:OWA.rules,replay:owReplay,legal:(st,code)=>OWA.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (oware-moteur.js), kept as they are
+const OW_TEXTES={
+ fr:{nom:'Oware',phrase:'Semez vos graines et prenez-en plus que l’adversaire.',
+  regles:['Deux rangées de six cases, quatre graines par case. Chacun joue la rangée de son côté ; Sud commence.',
+   'Jouer : prendre toutes les graines d’une de ses cases et les semer une à une dans les cases suivantes, dans le sens inverse des aiguilles d’une montre. Avec 12 graines ou plus, on saute la case de départ.',
+   'Prise : si la dernière graine tombe chez l’adversaire et y fait 2 ou 3 graines, on les prend, ainsi que celles des cases précédentes de l’adversaire qui ont aussi 2 ou 3 graines, en remontant sans interruption.',
+   'Grand chelem : un coup qui prendrait toutes les graines adverses se joue, mais ne prend rien.',
+   'Si l’adversaire n’a plus de graines, il faut jouer un coup qui lui en donne. Si c’est impossible, la partie finit et chacun prend les graines de son côté.',
+   'Qui prend 25 graines gagne ; 24 chacun, partie nulle. Si la même position revient une troisième fois, la partie finit et chacun prend les graines de son côté.'],
+  fins:{w_25:'{a} graines contre {b}',w_nofeed:'plus moyen de nourrir l’adversaire : {a} graines contre {b}',w_cycle:'la partie tourne en rond : {a} graines contre {b}',w_tie:'égalité, {a} graines chacun'},
+  coup:e=>e.code+(e.gs?' (grand chelem, rien n’est pris)':e.cap?' (prend '+e.cap+')':'')},
+ en:{nom:'Oware',phrase:'Sow your seeds and capture more than your opponent.',
+  regles:['Two rows of six houses, four seeds in each. Each player plays the row on their side; South starts.',
+   'A move: take all the seeds of one of your houses and sow them one by one in the following houses, anticlockwise. With 12 seeds or more, the starting house is skipped.',
+   'Capture: if the last seed lands on the opponent’s side and makes 2 or 3 seeds there, they are captured, and so are those of the opponent’s houses just before it that also hold 2 or 3, going back without a break.',
+   'Grand slam: a move that would capture all the opponent’s seeds may be played, but captures nothing.',
+   'If the opponent has no seeds left, you must play a move that gives them some. If none does, the game ends and each player takes the seeds on their side.',
+   'Capturing 25 seeds wins; 24 each is a draw. If the same position comes back a third time, the game ends and each player takes the seeds on their side.'],
+  fins:{w_25:'{a} seeds to {b}',w_nofeed:'the opponent can no longer be fed: {a} seeds to {b}',w_cycle:'the game goes round in circles: {a} seeds to {b}',w_tie:'tie, {a} seeds each'},
+  coup:e=>e.code+(e.gs?' (grand slam, nothing captured)':e.cap?' (captures '+e.cap+')':'')},
+ es:{nom:'Oware',phrase:'Siembra tus semillas y captura más que tu adversario.',
+  regles:['Dos filas de seis casillas, cuatro semillas en cada una. Cada jugador juega la fila de su lado; empieza Sur.',
+   'Jugar: tomar todas las semillas de una de tus casillas y sembrarlas una a una en las casillas siguientes, en sentido contrario a las agujas del reloj. Con 12 semillas o más, se salta la casilla de salida.',
+   'Captura: si la última semilla cae en el lado contrario y deja allí 2 o 3 semillas, se capturan, y también las de las casillas contrarias anteriores que tengan 2 o 3, retrocediendo sin interrupción.',
+   'Gran slam: una jugada que capturaría todas las semillas contrarias se puede jugar, pero no captura nada.',
+   'Si el adversario no tiene semillas, hay que jugar una jugada que le dé alguna. Si ninguna lo hace, la partida termina y cada uno se queda con las semillas de su lado.',
+   'Quien captura 25 semillas gana; 24 cada uno, tablas. Si la misma posición vuelve por tercera vez, la partida termina y cada uno se queda con las semillas de su lado.'],
+  fins:{w_25:'{a} semillas contra {b}',w_nofeed:'ya no se puede alimentar al adversario: {a} semillas contra {b}',w_cycle:'la partida da vueltas en círculo: {a} semillas contra {b}',w_tie:'empate, {a} semillas cada uno'},
+  coup:e=>e.code+(e.gs?' (gran slam, no captura nada)':e.cap?' (captura '+e.cap+')':'')},
+};
+const OW_I18N={fr:{
+ title:OW_TEXTES.fr.nom,lede:OW_TEXTES.fr.phrase,by:"Un jeu traditionnel d’Afrique de l’Ouest, en règle abapa.",
+ cS:"Sud",cN:"Nord",firstIs:"Qui joue Sud (commence)",needConfirm:"Confirmer chaque coup",animOpt:"Semis animé",
+ st_playS:"Jouez une case de votre rangée (en bas).",st_playN:"Jouez une case de votre rangée (en haut).",st_playSv:"Jouez une case de votre rangée (à gauche).",st_playNv:"Jouez une case de votre rangée (à droite).",
+ st_feed:" L’adversaire n’a plus de graines : jouez une case qui lui en donne.",
+ pend:"{c} : {n} graines, la dernière tombe en {d}.",pendCap:"{c} : {n} graines, la dernière tombe en {d} et prend {k}.",pendGs:"{c} : {n} graines, la dernière tombe en {d} ; grand chelem, rien n’est pris.",
+ sowBtn:"Semer",seeds:"{n} graines",seeds1:"1 graine",seeds0:"aucune graine",capT:"prises",gsLbl:"grand chelem",gsLog:"GC",
+ houseLbl:"case {c}, {n}",trayLbl:"{n} graines prises",
+ boardLbl:"Plateau d’Oware",
+ rules:`<summary>Règles</summary><p><a href="https://fr.wikipedia.org/wiki/Aw%C3%A9l%C3%A9" target="_blank" rel="noopener">Les règles de l’Oware sur Wikipédia</a></p><p class="hint">Ici, règle abapa (celle des tournois) :</p><ul><li>le grand chelem se joue, mais ne prend rien ;</li><li>si la même position revient une troisième fois, la partie s’arrête et chacun prend les graines de son côté.</li></ul>`
+},en:{
+ title:OW_TEXTES.en.nom,lede:OW_TEXTES.en.phrase,by:"A traditional game from West Africa, abapa rules.",
+ cS:"South",cN:"North",firstIs:"Who plays South (starts)",needConfirm:"Confirm each move",animOpt:"Animated sowing",
+ st_playS:"Play a house of your row (at the bottom).",st_playN:"Play a house of your row (at the top).",st_playSv:"Play a house of your row (on the left).",st_playNv:"Play a house of your row (on the right).",
+ st_feed:" Your opponent has no seeds left: play a house that gives them some.",
+ pend:"{c}: {n} seeds, the last one lands in {d}.",pendCap:"{c}: {n} seeds, the last one lands in {d} and captures {k}.",pendGs:"{c}: {n} seeds, the last one lands in {d}; grand slam, nothing is captured.",
+ sowBtn:"Sow",seeds:"{n} seeds",seeds1:"1 seed",seeds0:"no seeds",capT:"captured",gsLbl:"grand slam",gsLog:"GS",
+ houseLbl:"house {c}, {n}",trayLbl:"{n} seeds captured",
+ boardLbl:"Oware board",
+ rules:`<summary>Rules</summary><p><a href="https://en.wikipedia.org/wiki/Oware" target="_blank" rel="noopener">The rules of Oware on Wikipedia</a></p><p class="hint">Here, abapa rules (those of tournaments):</p><ul><li>a grand slam may be played, but captures nothing;</li><li>if the same position comes back a third time, the game ends and each player takes the seeds on their side.</li></ul>`
+},es:{
+ title:OW_TEXTES.es.nom,lede:OW_TEXTES.es.phrase,by:"Un juego tradicional de África occidental, con la regla abapa.",
+ cS:"Sur",cN:"Norte",firstIs:"Quién juega Sur (empieza)",needConfirm:"Confirmar cada jugada",animOpt:"Siembra animada",
+ st_playS:"Juega una casilla de tu fila (abajo).",st_playN:"Juega una casilla de tu fila (arriba).",st_playSv:"Juega una casilla de tu fila (a la izquierda).",st_playNv:"Juega una casilla de tu fila (a la derecha).",
+ st_feed:" Tu adversario no tiene semillas: juega una casilla que le dé alguna.",
+ pend:"{c}: {n} semillas, la última cae en {d}.",pendCap:"{c}: {n} semillas, la última cae en {d} y captura {k}.",pendGs:"{c}: {n} semillas, la última cae en {d}; gran slam, no se captura nada.",
+ sowBtn:"Sembrar",seeds:"{n} semillas",seeds1:"1 semilla",seeds0:"ninguna semilla",capT:"capturadas",gsLbl:"gran slam",gsLog:"GS",
+ houseLbl:"casilla {c}, {n}",trayLbl:"{n} semillas capturadas",
+ boardLbl:"Tablero de Oware",
+ rules:`<summary>Reglas</summary><p><a href="https://es.wikipedia.org/wiki/Oware" target="_blank" rel="noopener">Las reglas del Oware en Wikipedia</a></p><p class="hint">Aquí, regla abapa (la de los torneos):</p><ul><li>el gran slam se puede jugar, pero no captura nada (la partida sigue);</li><li>si la misma posición vuelve por tercera vez, la partida termina y cada uno se queda con las semillas de su lado.</li></ul>`
+}};
+for(const L of ['fr','en','es'])Object.assign(OW_I18N[L],OW_TEXTES[L].fins);
+const OWTX=()=>OW_TEXTES[lang]||OW_TEXTES.en;
+const NAME=i=>OWA.codeOf(i);
+// a code's house (the canonical code carries the seat: A–F South, a–f North)
+const houseOf=c=>{c=String(c);const k=c.charCodeAt(0);return k>=65&&k<=70?k-65:k>=97&&k<=102?k-97+6:-1;};
+const nSeeds=n=>n===1?t('seeds1'):n?t('seeds',{n}):t('seeds0');
+// a move from st in words: the house, its seeds, where the last one lands, what it captures
+function moveInfo(mv,st){const i=houseOf(mv);if(i<0||!st||!st.b[i])return null;const x=OWA.sow(st.b,i);
+  return {c:NAME(i),n:st.b[i],d:NAME(x.path[x.path.length-1]),k:x.cap,gs:x.gs,x};}
+const describe=(mv,st)=>{const m=moveInfo(mv,st);return m?t(m.gs?'pendGs':m.k?'pendCap':'pend',m).replace(/\.$/,''):String(mv);};
+function logNode(e){const s=document.createElement('span');s.className='owm';
+  s.innerHTML=`<span class="mini">${t(e.p?'cN':'cS').charAt(0)}</span><span>${e.code}</span><span class="n">${e.n}</span>`+(e.gs?`<span class="c">${t('gsLog')}</span>`:e.cap?`<span class="c">+${e.cap}</span>`:'');
+  s.title=OWTX().coup(e);return s;}
+const logText=e=>OWTX().coup(e);
+
+// ---------- game view ----------
+// ui: pending (a house's code awaiting confirmation), hover (the house under the mouse, -1)
+const newUi=()=>({pending:null,hover:-1});
+const preparing=()=>!!ui.pending;
+function cancelPrep(){ui.pending=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let animOn=LS.get('oware-anim',true)!==false;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, key (the moves that lead to d)}
+function owBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.pending&&OWA.legal(ms,ui.pending)===null)ui.pending=null;
+  const L=ana()?view.moves:live?view.moves:view.moves.slice(0,navAt),key=L.join('');
+  const prev=shown;shown={d,ms,mine:mine&&live,key};
+  // one move forward from what was drawn (played, received, or stepped to): the sowing is shown seed by seed
+  if(prev&&prev.d&&key.length===prev.key.length+1&&key.startsWith(prev.key)&&d.last&&d.last.path&&animOn&&!reduced())animStart(prev.d.st,d.st,d.last);
+  else if(!ANIM||ANIM.key!==key)ANIM=null;
+  if(ANIM)ANIM.key=key;
+  drawBoard();return {};}
+function owTurnStatus({ms,idle}){const p=ms.turn,txt=t((p?'st_playN':'st_playS')+(VERT?'v':''))+(OWA.seeds(ms.b,1-p)?'':t('st_feed'));
+  status(solo()?soloWho(p,txt):txt,'turn',idle);}
+// the move awaiting confirmation: where its last seed lands, what it takes; then « tap again » (the second click plays it)
+function pendText(mv,ms){const m=moveInfo(mv,ms);return [(m?t(m.gs?'pendGs':m.k?'pendCap':'pend',m):String(mv))+' '+t(PA.touch?'pend_againT':'pend_again'),t('sowBtn')];}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the seeds each has captured
+function playerCard(el,p,d){const s=d.st.s,x=document.createElement('div');x.className='cnt'+(s[p]>s[1-p]?' lead':'');
+  x.innerHTML=`<b>${s[p]}</b> ${t('capT')}`;x.title=t('trayLbl',{n:s[p]});el.appendChild(x);}
+
+// ---------- input ----------
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const i=houseOf(c);if(i>=0)out.set(i,c);}return out;}
+// A click (or a tap) on one of my houses: the move awaiting confirmation, its sowing shown (a second click plays it), or
+// played at once with « Confirm each move » off and a mouse. A click during the sowing of the previous move ends it.
+function onCell(i,touch){if(ANIM){animEnd();}
+  if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),code=i>=0?NAME(i):null;
+  if(code===null||OWA.legal(st,code)!==code){if(ui.pending){ui.pending=null;renderGame();}return;}
+  if(ui.pending===code){PA.hit=true;if(!sending&&Date.now()-PA.t>=PA_GAP)send(code);return;}   // the second click plays it
+  if(!confirmOn()&&!touch){ui.pending=null;send(code);return;}
+  ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('oware-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('oware-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.pending=null;send(mv);}};
+$('animOn').checked=animOn;$('animOn').onchange=e=>{animOn=e.target.checked;LS.set('oware-anim',animOn);if(!animOn&&ANIM)animEnd();};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawSeeds();}
+if(window.matchMedia)window.matchMedia('(orientation: portrait) and (max-width: 640px)').addEventListener('change',()=>{if(view)renderGame();else GAME.home();});
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+const reduced=()=>!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// ---------- drawing ----------
+// Two rows of six houses on a wooden board, South's row at the bottom (A to F from the left), North's at the top (a to f
+// from the right); each player's tray of captured seeds beyond their row. The number of seeds by each house, on the
+// player's side. Units: houses every 64, of radius 27.
+const NS='http://www.w3.org/2000/svg',P=64,R=27,BW=404,BH=256,YN=96,YS=160,TN=[10,46],TS=[210,246];
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+// On a phone held upright the board stands in a column (VERT): turned a quarter clockwise, South's houses on the left
+// (A at the top), North's on the right, each tray beyond its column, the texts kept upright. T: a point of the board
+// drawn lying (the units above) to the point drawn.
+let VERT=false;const vertWanted=()=>!!(window.matchMedia&&window.matchMedia('(orientation: portrait) and (max-width: 640px)').matches);
+const T=(x,y)=>VERT?[BH-y,x]:[x,y];
+const colOf=i=>i<6?i:11-i,bx=i=>42+P*colOf(i),by=i=>i<6?YS:YN,HX=i=>T(bx(i),by(i))[0],HY=i=>T(bx(i),by(i))[1];
+// a rectangle of the board lying, drawn
+function rectT(x,y,w,h){return VERT?{x:BH-y-h,y:x,width:h,height:w}:{x,y,width:w,height:h};}
+// where the k-th seed of house i lies: a fixed place for each seed (a spiral, then a second layer), so that the seeds
+// already there never move when others arrive
+function seedXY(i,k){const L=k%26,lay=(k/26)|0,a=L*2.39996+i*1.7+lay*1.2,r=4.1*Math.sqrt(L+.5)*(lay?.8:1);return [HX(i)+r*Math.cos(a),HY(i)+r*Math.sin(a)];}
+// a tray's k-th seed: three rows, from the left
+function traySeedXY(p,k){const Y=p?TN:TS,c=(k/3)|0,rw=k%3,j=((k*37)%7-3)*.35;return T(22+c*11.5+(rw%2)*5.7+j,Y[0]+8+rw*10+((k*53)%5-2)*.3);}
+const TONE=['var(--seed0)','var(--seed1)','var(--seed2)'];
+function seed(g,x,y,k,i,op,fill){const e=el('ellipse',{cx:x.toFixed(1),cy:y.toFixed(1),rx:5,ry:3.8,fill:fill||TONE[(k*7+i*3)%3],stroke:'var(--seed-e)','stroke-width':.8,
+  transform:`rotate(${(k*47+i*29)%180} ${x.toFixed(1)} ${y.toFixed(1)})`},g);if(op!==undefined)e.setAttribute('opacity',op);return e;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  VERT=vertWanted();const vw=VERT?BH:BW,vh=VERT?BW:BH;
+  svg.setAttribute('viewBox',`0 0 ${vw} ${vh}`);document.documentElement.style.setProperty('--board-ar',`${vw}/${vh}`);
+  const defs=el('defs',{},svg),gr=el('radialGradient',{id:'owPit',cx:'50%',cy:'42%',r:'60%'},defs);
+  el('stop',{offset:'0%','stop-color':'var(--pit-in)'},gr);el('stop',{offset:'100%','stop-color':'var(--pit)'},gr);
+  el('rect',{x:0,y:0,width:vw,height:vh,rx:16,fill:'var(--wood)',stroke:'var(--wood-e)','stroke-width':2},svg);
+  for(const Y of [TN,TS])el('rect',{...rectT(10,Y[0],BW-20,Y[1]-Y[0]),rx:(Y[1]-Y[0])/2,fill:'var(--tray-in)',stroke:'var(--tray)','stroke-width':2},svg);
+  {const [x1,y1]=T(14,(YN+YS)/2),[x2,y2]=T(BW-14,(YN+YS)/2);el('line',{x1,y1,x2,y2,stroke:'var(--wood-e)','stroke-width':1.2,opacity:.6},svg);}
+  // the houses; each answers clicks over its whole column half (the house and its number), for fingers
+  const hs=el('g',{},svg);
+  for(let i=0;i<12;i++){const x=HX(i),y=HY(i),g=el('g',{'data-i':i},hs);
+    el('rect',{...rectT(bx(i)-P/2,i<6?(YN+YS)/2:TN[1],P,i<6?TS[0]-(YN+YS)/2:(YN+YS)/2-TN[1]),fill:'transparent'},g);
+    el('circle',{cx:x,cy:y,r:R,fill:'url(#owPit)',stroke:'var(--pit-e)','stroke-width':1.5},g);}
+  el('g',{id:'seeds','pointer-events':'none'},svg);
+  drawSeeds();}
+// what the seeds layer shows: the position (or the sowing in progress), the marks, the move under the mouse or awaiting
+// confirmation
+function drawSeeds(){const g=$('seeds');if(!g)return;g.textContent='';
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:OWA.init({}),mine=!!(sh&&sh.mine),ms=sh&&sh.ms;
+  let A=ANIM?animState(performance.now()):null;
+  const b=A?A.b:st.b,s=A?A.s:st.s;
+  // clickable houses (the pointer): my legal moves, the variations
+  const hs=$('svg').querySelectorAll('[data-i]'),legal=new Set(mine&&!A?OWA.legalMoves(ms).map(m=>m.i):[]),alt=sh?altCells():new Map();
+  hs.forEach(h=>{const i=+h.dataset.i;h.setAttribute('class',legal.has(i)||alt.has(i)?'pt':'');});
+  // the move to show in advance: awaiting confirmation, else under the mouse
+  const pm=mine&&!A?(ui.pending||(ui.hover>=0&&legal.has(ui.hover)&&!busy&&!sending?NAME(ui.hover):null)):null,pv=pm?moveInfo(pm,ms):null;
+  const ring=(i,col,w,dash,op)=>el('circle',{cx:HX(i),cy:HY(i),r:R+2.5,fill:'none',stroke:col,'stroke-width':w||2.4,...(dash?{'stroke-dasharray':dash}:{}),...(op!==undefined?{opacity:op}:{})},g);
+  // under the seeds: the marks of the last move (when nothing else is shown) or of the move shown in advance
+  const last=sh&&!A&&!pv?sh.d.last:null;
+  if(A){if(A.src>=0)ring(A.src,'var(--mk)',2.4,'4 3');if(A.cur>=0)ring(A.cur,'var(--mk)',3);
+    for(const i of A.caps)ring(i,'var(--cap)',3);for(const i of A.gs)ring(i,'var(--cap)',2.4,'5 3');}
+  else if(pv){ring(houseOf(pm),'var(--accent)',2.6,'4 3');
+    for(const i of new Set(pv.x.path))ring(i,'var(--pv)',1.4,null,.7);
+    const lt=pv.x.path[pv.x.path.length-1];ring(lt,'var(--accent)',3.2);
+    for(const i of pv.x.caps)ring(i,'var(--cap)',3);for(const i of pv.x.gsCaps)ring(i,'var(--cap)',2.4,'5 3');}
+  else if(last&&last.path){ring(last.from,'var(--mk)',2,'4 3',.9);ring(last.path[last.path.length-1],'var(--mk)',2.6);
+    for(const i of last.caps)ring(i,'var(--cap)',2.2,'2 3',.8);for(const i of last.gs||[])ring(i,'var(--cap)',2,'5 3',.8);}
+  if(!A&&!pv)for(const i of legal)ring(i,'var(--accent)',1.6,null,.55);   // the houses I may play
+  for(const [i] of alt)el('circle',{cx:HX(i),cy:HY(i),r:R-6,fill:'none',stroke:'var(--accent)','stroke-width':2.2},g);
+  // the seeds, then each house's number, on its player's side
+  for(let i=0;i<12;i++)for(let k=0;k<b[i];k++){const [x,y]=seedXY(i,k);seed(g,x,y,k,i);}
+  for(let p=0;p<2;p++)for(let k=0;k<s[p];k++){const [x,y]=traySeedXY(p,k);seed(g,x,y,k,p+12);}
+  if(A)for(const f of A.fly)seed(g,f.x,f.y,f.k,f.i);
+  // the seed the move would drop last: a light seed at its place
+  if(pv){const lt=pv.x.path[pv.x.path.length-1];let k=ms.b[lt];for(const j of pv.x.path)if(j===lt)k++;const [x,y]=seedXY(lt,Math.max(0,k-1));seed(g,x,y,0,0,.95,'var(--pv)');}
+  const capSet=new Set(A?A.caps:pv?pv.x.caps:last?last.caps:[]);
+  for(let i=0;i<12;i++){const yb=i<6?YS+R+12:YN-R-12,xb=bx(i),n=b[i],at=(dx,dy)=>{const [x,y]=T(xb+dx,yb+(dy||0));return {x,y};};
+    const tx=el('text',{...at(coordsOn?5:0),'text-anchor':'middle','dominant-baseline':'central','font-size':15,'font-weight':600,fill:capSet.has(i)?'var(--cap)':'var(--num)'},g);tx.textContent=n;
+    if(coordsOn){const c=el('text',{...at(VERT?-13:-14),'text-anchor':'middle','dominant-baseline':'central','font-size':10,fill:'var(--lab)'},g);c.textContent=NAME(i);}
+    if(pv&&!A){let add=0;for(const j of pv.x.path)if(j===i)add++;const fin=pv.x.b[i]-n;   // the change the move would make
+      if(i===houseOf(pm)||add){const d=el('text',{...(VERT?at((coordsOn?5:0)+13,0):at((coordsOn?5:0)+(String(n).length*5+9),-1)),'text-anchor':VERT?'middle':'start','dominant-baseline':'central','font-size':10,'font-weight':600,fill:fin<0?'var(--cap)':'var(--accent)'},g);
+        d.textContent=(fin>0?'+':'')+fin;}}}
+  for(let p=0;p<2;p++){const Y=p?TN:TS,[x,y]=T(BW-26,(Y[0]+Y[1])/2),tx=el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':16,'font-weight':600,fill:'var(--num)'},g);tx.textContent=s[p];}
+  // the sowing in progress: the seeds still in hand, over the house reached
+  if(A&&A.hand>0){const i=A.handAt,[x,y]=T(bx(i)+R-4,by(i)+(i<6?-R-3:R+3));
+    el('circle',{cx:x,cy:y,r:10,fill:'var(--accent)',stroke:'var(--panel)','stroke-width':1.5},g);
+    const tx=el('text',{x,y:y+.5,'text-anchor':'middle','dominant-baseline':'central','font-size':11,'font-weight':600,fill:'var(--accent-ink)'},g);tx.textContent=A.hand;}
+  if(A&&A.gsOn){const [x,y]=T(BW/2,(YN+YS)/2),tx=el('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':13,'font-weight':600,fill:'var(--cap)',stroke:'var(--wood)','stroke-width':4,'paint-order':'stroke'},g);tx.textContent=t('gsLbl');}}
+
+// ---------- the sowing, seed by seed ----------
+// ANIM: the move being shown {b0, s0 (before), last, t0, step, n, key}. Times: the house emptied (PICK), then a seed every
+// `step` ms, each one flying from the house before to its own place; then the captured houses marked (MARK) and their
+// seeds carried to the tray (FLY); a grand slam is marked and said, nothing moves. A click or a new move ends it.
+let ANIM=null,animRaf=0;const PICK=260,MARK=380,FLY=520;
+function animStart(st0,st1,last){const n=last.path.length,step=Math.max(80,Math.min(230,2000/n));
+  ANIM={b0:st0.b,s0:st0.s,b1:st1.b,s1:st1.s,last,t0:performance.now(),step,n,p:st0.turn,ticked:0};
+  ANIM.tSow=PICK+n*step;ANIM.tEnd=ANIM.tSow+(last.caps.length?MARK+FLY:last.gs&&last.gs.length?900:0)+60;
+  cancelAnimationFrame(animRaf);animRaf=requestAnimationFrame(animTick);}
+function animEnd(){ANIM=null;cancelAnimationFrame(animRaf);drawSeeds();}
+function animTick(){if(!ANIM)return;const now=performance.now();if(now-ANIM.t0>=ANIM.tEnd){animEnd();return;}drawSeeds();animRaf=requestAnimationFrame(animTick);}
+const ease=x=>x<0?0:x>1?1:x<.5?2*x*x:1-2*(1-x)*(1-x);
+function animState(now){const A=ANIM,el_=now-A.t0,L=A.last,b=Int8Array.from(A.b0),s=A.s0.slice(),out={b,s,src:L.from,cur:-1,caps:[],gs:[],fly:[],hand:0,handAt:L.from,gsOn:false};
+  b[L.from]=0;
+  if(el_<A.tSow){const f=(el_-PICK)/A.step,landed=Math.max(0,Math.min(A.n,Math.floor(f)));
+    for(let k=0;k<landed;k++)b[L.path[k]]++;
+    out.hand=A.n-landed;out.cur=landed?L.path[landed-1]:-1;out.handAt=landed?L.path[landed-1]:L.from;
+    if(landed>A.ticked){A.ticked=landed;tone(520+landed%6*40,.05,.025);}
+    if(landed<A.n&&f>0){const k=landed,fr=f-landed,to=L.path[k],from=k?L.path[k-1]:L.from,[x1,y1]=seedXY(to,b[to]),[x0,y0]=[HX(from),HY(from)],e=ease(Math.min(1,fr/.8));
+      out.fly.push({x:x0+(x1-x0)*e,y:y0+(y1-y0)*e-Math.sin(Math.PI*e)*10,k:b[to],i:to});}
+    return out;}
+  for(let k=0;k<A.n;k++)b[L.path[k]]++;out.cur=L.path[A.n-1];
+  const t2=el_-A.tSow;
+  if(L.caps.length){out.caps=L.caps;
+    if(t2>MARK){const e=ease((t2-MARK)/FLY);let base=s[A.p];
+      for(const i of L.caps){for(let k=0;k<b[i];k++){const [x0,y0]=seedXY(i,k),[x1,y1]=traySeedXY(A.p,base+k);out.fly.push({x:x0+(x1-x0)*e,y:y0+(y1-y0)*e,k:base+k,i:A.p+12});}base+=b[i];b[i]=0;}}}
+  else if(L.gs&&L.gs.length){out.gs=L.gs;out.gsOn=true;}
+  return out;}
+
+// ---------- the interface with common/core.js ----------
+// The end's reason with its counts (core shows t(why); a text that is no key stays as it is), as in Reversi
+const finText=(why,v)=>v?t(why,v):t(why);
+function owGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&OW_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+const GAME={id:'oware',seatCol:s=>s?'cN':'cS',
+  size:'oware',i18n:OW_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({}),
+  replay:owGameReplay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  board:owBoard,turnStatus:owTurnStatus,pendText,
+  playerCard,logNode,logText,
+  home:()=>{shown=null;ANIM=null;drawBoard();}};
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
