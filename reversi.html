@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reversi</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=8">
+<style>
+/* Reversi: palette (light, dark), board and discs; the shared layout is in common/games.css. Black (s0) starts. */
+:root{
+  --bg:#ecefe9;--panel:#f7f9f5;--ink:#1f2620;--muted:#66705f;--line:#d3dbcf;
+  --accent:#2c7a4f;--accent-ink:#ffffff;--danger:#b3261e;
+  --felt:#3d8c5d;--felt-edge:#2f7550;--grid:#245c3e;--lab:#d3e6d9;
+  --s0:#1e1f1d;--s0e:#000000;--s1:#f6f3ea;--s1e:#a9a493;--mk:#f6d36b;--flip:#f6d36b;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171a17;--panel:#1f231f;--ink:#e4e9e1;--muted:#98a393;--line:#343b33;
+  --accent:#6cc193;--accent-ink:#0f2a1b;--danger:#ef8579;
+  --felt:#245640;--felt-edge:#1c4734;--grid:#143426;--lab:#9fbfaa;
+  --s0:#101110;--s0e:#4a4f48;--s1:#e9e5da;--s1e:#8d887a;--mk:#f0c75a;--flip:#f0c75a;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#171a17;--panel:#1f231f;--ink:#e4e9e1;--muted:#98a393;--line:#343b33;
+  --accent:#6cc193;--accent-ink:#0f2a1b;--danger:#ef8579;
+  --felt:#245640;--felt-edge:#1c4734;--grid:#143426;--lab:#9fbfaa;
+  --s0:#101110;--s0e:#4a4f48;--s1:#e9e5da;--s1e:#8d887a;--mk:#f0c75a;--flip:#f0c75a;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:var(--felt-edge);border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small disc of the mover's colour, then the square */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .rvm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .rvm .n{color:var(--muted);font-size:.72rem}
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap}
+</style>
+<style>
+/* accueil : ce qui est propre à Reversi ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (img/accueil/reversi.svg, tiré d'une partie de l'ordinateur contre lui-même) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/reversi.svg);--accImgD:url(../img/accueil/reversi-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2c7a4f;--accTintD:#6cc193}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="reversi.html"><b id="ttl" style="font-weight:inherit">Reversi</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="re-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cDep"><span data-i18n="depOpt">Opening</span><select id="cDep"><option value="croise" data-i18n="dep_croise">Crossed</option><option value="libre" data-i18n="dep_libre">Free</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aDep"><span data-i18n="depOpt">Opening</span><select id="aDep"><option value="croise" data-i18n="dep_croise">Crossed</option><option value="libre" data-i18n="dep_libre">Free</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fDep"><span data-i18n="depOpt">Opening</span><select id="fDep"><option value="croise" data-i18n="dep_croise">Crossed</option><option value="libre" data-i18n="dep_libre">Free</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tDep"><span data-i18n="depOpt">Opening</span><select id="tDep"><option value="croise" data-i18n="dep_croise">Crossed</option><option value="libre" data-i18n="dep_libre">Free</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 500 500" role="img" aria-label="Reversi board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=17"></script>
+<script src="common/salle.js?v=20"></script>
+<script>
+// ===== Reversi =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/reversi-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input, the texts and the computer are
+// written around it.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par RE / re.
+const RE=(()=>{
+ const N=8,EMPTY=-1;   // st.b : -1 vide, 0 pion noir (siège 0), 1 pion blanc (siège 1)
+ const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ const CENTER=['d4','e4','d5','e5'];
+
+ // ---- rules(src) : une option, le départ ('croise' par défaut, 'libre' : le Reversi d'origine).
+ function rules(src){return{depart:src&&src.depart==='libre'?'libre':'croise'};}
+
+ // ---- Géométrie : x de 0 (a) à 7 (h), y de 0 (rangée 1, en haut) à 7 (rangée 8) ; i = y*8 + x.
+ const cells=[],byName={};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+ const centre=CENTER.map(c=>byName[c]);
+ function geo(){return{n:N,cells,byName};}
+
+ // ---- init(r) : départ croisé (Blanc d4 e5, Noir e4 d5) ou plateau vide (départ libre). Noir (siège 0) commence.
+ function init(r){
+  const b=new Int8Array(N*N).fill(EMPTY);
+  if(r.depart!=='libre'){b[byName.d4]=1;b[byName.e5]=1;b[byName.e4]=0;b[byName.d5]=0;}
+  return{b,turn:0,ply:0,libre:r.depart==='libre'};
+ }
+
+ // le départ libre est en cours : moins de quatre pions sur le plateau (rien n'est retourné avant le cinquième)
+ function freePhase(st){if(!st.libre)return false;let n=0;for(let i=0;i<N*N;i++)if(st.b[i]!==EMPTY)n++;return n<4;}
+ // les pions retournés si p pose en i (liste vide : coup interdit)
+ function flips(b,i,p){
+  const out=[];if(b[i]!==EMPTY)return out;const c=cells[i];
+  for(const[dx,dy]of DIRS){let x=c.x+dx,y=c.y+dy;const line=[];
+   while(x>=0&&y>=0&&x<N&&y<N&&b[y*N+x]===1-p){line.push(y*N+x);x+=dx;y+=dy;}
+   if(line.length&&x>=0&&y>=0&&x<N&&y<N&&b[y*N+x]===p)for(const j of line)out.push(j);}
+  return out;
+ }
+ // p a-t-il au moins une case où poser ?
+ function canPlace(b,p){for(let i=0;i<N*N;i++)if(b[i]===EMPTY&&flips(b,i,p).length)return true;return false;}
+
+ // ---- legalMoves(st) : les poses permises ; aucune : le passe seul (la partie finie, rien).
+ function legalMoves(st){
+  const out=[],p=st.turn;
+  if(freePhase(st)){for(const i of centre)if(st.b[i]===EMPTY)out.push({code:cells[i].name,i});return out;}
+  for(let i=0;i<N*N;i++)if(st.b[i]===EMPTY){const f=flips(st.b,i,p);if(f.length)out.push({code:cells[i].name,i,n:f.length});}
+  if(!out.length&&canPlace(st.b,1-p))out.push({code:'pass'});
+  return out;
+ }
+
+ // ---- legal(st, code) : le code canonique (« f5 », « pass ») d'un coup permis en st, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim().toLowerCase();
+  return legalMoves(st).some(m=>m.code===c)?c:null;
+ }
+
+ // ---- play(st, code) : le pion posé et les pions retournés ; la partie finit quand aucun des deux ne peut plus poser.
+ function play(st,code){
+  const p=st.turn,n={b:st.b.slice(),turn:1-p,ply:st.ply+1,libre:st.libre};
+  if(code==='pass')return{st:n,e:{p,code},last:{cells:[],flips:[]},over:null};
+  const i=byName[code],free=freePhase(st),f=free?[]:flips(st.b,i,p);
+  n.b[i]=p;for(const j of f)n.b[j]=p;
+  let over=null;
+  if(!freePhase(n)&&!canPlace(n.b,1-p)&&!canPlace(n.b,p))over=fin(n);
+  return{st:n,e:{p,code,n:f.length},last:{cells:[i],flips:f},over};
+ }
+ // le compte : les pions de chaque couleur ; v : a pour le vainqueur (ou chacun, à égalité), b pour l'autre
+ function count(b){let a=0,c=0;for(const x of b){if(x===0)a++;else if(x===1)c++;}return[a,c];}
+ function fin(st){const[a,c]=count(st.b);
+  return a===c?{w:-1,why:'w_tie',v:{a,b:c}}:{w:a>c?0:1,why:'w_score',v:{a:Math.max(a,c),b:Math.min(a,c)}};}
+
+ return{rules,geo,init,legalMoves,legal,play,flips,canPlace,count,freePhase};
+})();
+function reReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>RE.init(RE.rules(r)),play:(st,code)=>{const c=RE.legal(st,code);return c===null?null:RE.play(st,c);}});
+}
+const REGLES={id:'reversi',v:1,rules:RE.rules,replay:reReplay,legal:(st,code)=>RE.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (reversi-moteur.js), kept as they are: the name, the rules in brief, the end, the moves in words
+const RE_TEXTES={
+ fr:{nom:'Reversi',phrase:'Enfermez les pions adverses pour les retourner : finissez avec le plus de pions.',
+  regles:['Plateau de 8 × 8. Au départ, deux pions de chaque couleur au centre, en diagonale. Noir commence.',
+   'À son tour, on pose un pion de sa couleur de façon à enfermer, en ligne droite ou en diagonale, une file de pions adverses entre ce pion et un des siens. Toutes les files enfermées sont retournées.',
+   'Un coup qui n’enferme rien est interdit. Qui n’a aucun coup passe, obligatoirement ; qui en a un doit jouer.',
+   'La partie finit quand aucun des deux ne peut plus poser. Le plus de pions de sa couleur gagne ; à égalité, partie nulle.'],
+  fins:{w_score:'{a} pions contre {b}',w_tie:'égalité, {a} pions chacun'},
+  coup:e=>e.code==='pass'?'passe':e.code+(e.n?' ('+e.n+(e.n>1?' retournés)':' retourné)'):'')},
+ en:{nom:'Reversi',phrase:'Trap your opponent’s discs to flip them: finish with the most discs.',
+  regles:['8 × 8 board. At the start, two discs of each colour in the centre, diagonally. Black starts.',
+   'In turn, place a disc of your colour so as to trap, in a straight or diagonal line, a row of opposing discs between it and one of yours. Every row trapped is flipped.',
+   'A move that traps nothing is not allowed. A player with no move must pass; a player with a move must play.',
+   'The game ends when neither player can place a disc. The most discs of your colour wins; equal counts are a draw.'],
+  fins:{w_score:'{a} discs to {b}',w_tie:'tie, {a} discs each'},
+  coup:e=>e.code==='pass'?'pass':e.code+(e.n?' ('+e.n+' flipped)':'')},
+ es:{nom:'Reversi',phrase:'Encierra las fichas contrarias para darles la vuelta: termina con más fichas.',
+  regles:['Tablero de 8 × 8. Al empezar, dos fichas de cada color en el centro, en diagonal. Empiezan las negras.',
+   'En tu turno, coloca una ficha de tu color de modo que encierre, en línea recta o diagonal, una fila de fichas contrarias entre ella y una tuya. Todas las filas encerradas se voltean.',
+   'Una jugada que no encierra nada no está permitida. Quien no tiene jugada pasa, obligatoriamente; quien tiene una debe jugar.',
+   'La partida termina cuando ninguno de los dos puede colocar. Gana quien tiene más fichas de su color; con igual número, tablas.'],
+  fins:{w_score:'{a} fichas contra {b}',w_tie:'empate, {a} fichas cada uno'},
+  coup:e=>e.code==='pass'?'pasa':e.code+(e.n?' ('+e.n+(e.n>1?' volteadas)':' volteada)'):'')},
+};
+const ruleLi=(L,lab,note)=>`<ul>${RE_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[RE_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const RE_I18N={fr:{
+ title:RE_TEXTES.fr.nom,lede:RE_TEXTES.fr.phrase,by:"Un jeu de Lewis Waterman et John W. Mollett.",
+ cBlack:"Noir",cWhite:"Blanc",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ depOpt:"Départ",dep_croise:"Croisé",dep_libre:"Libre (Reversi de 1883)",depLibre:"départ libre",
+ st_play:"Posez un pion sur une case marquée.",st_free:"Posez un pion sur une case libre du centre.",st_autoPass:"Aucun coup possible : vous passez.",
+ l_pass:"passe",cnt:"{n} pions",cnt1:"1 pion",
+ lvd_disc:"un coup d’avance, le plus de pions retournés",lvd_pos:"un coup d’avance, selon la valeur des cases",lvd_ab:"alpha-bêta, profondeur {n}, fin calculée à {k} cases vides",
+ boardLbl:"Plateau de "+RE_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Coup','Passe','Fin','Notation'],'un coup s’écrit par la case posée (« f5 ») ; colonnes a à h de gauche à droite, rangées 1 à 8 de haut en bas. Au départ, Blanc est en d4 et e5, Noir en e4 et d5. Avec le départ libre (le Reversi de 1883), le plateau est vide : les quatre premiers pions se posent tour à tour sur les cases du centre, sans rien retourner.')}
+ <p class="hint" style="margin-top:.6em">Reversi — Lewis Waterman et John W. Mollett (Angleterre, vers 1883) ; règles redites ici avec nos mots.</p>`
+},en:{
+ title:RE_TEXTES.en.nom,lede:RE_TEXTES.en.phrase,by:"A game by Lewis Waterman and John W. Mollett.",
+ cBlack:"Black",cWhite:"White",firstIs:"Who starts",needConfirm:"Confirm each move",
+ depOpt:"Opening",dep_croise:"Crossed",dep_libre:"Free (1883 Reversi)",depLibre:"free opening",
+ st_play:"Place a disc on a marked square.",st_free:"Place a disc on a free centre square.",st_autoPass:"No move available: you pass.",
+ l_pass:"pass",cnt:"{n} discs",cnt1:"1 disc",
+ lvd_disc:"one move ahead, the most discs flipped",lvd_pos:"one move ahead, by the value of the squares",lvd_ab:"alpha-beta, depth {n}, the end worked out from {k} empty squares",
+ boardLbl:"Board of "+RE_TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Move','Pass','End','Notation'],'a move is written as the square played (“f5”); files a to h from the left, ranks 1 to 8 from the top. At the start, White stands on d4 and e5, Black on e4 and d5. With the free opening (the 1883 Reversi), the board starts empty: the first four discs are placed in turn on the centre squares, flipping nothing.')}
+ <p class="hint" style="margin-top:.6em">Reversi — Lewis Waterman and John W. Mollett (England, around 1883); rules retold here in our own words.</p>`
+},es:{
+ title:RE_TEXTES.es.nom,lede:RE_TEXTES.es.phrase,by:"Un juego de Lewis Waterman y John W. Mollett.",
+ cBlack:"Negras",cWhite:"Blancas",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ depOpt:"Salida",dep_croise:"Cruzada",dep_libre:"Libre (Reversi de 1883)",depLibre:"salida libre",
+ st_play:"Coloca una ficha en una casilla marcada.",st_free:"Coloca una ficha en una casilla libre del centro.",st_autoPass:"Ninguna jugada posible: pasas.",
+ l_pass:"pasa",cnt:"{n} fichas",cnt1:"1 ficha",
+ lvd_disc:"una jugada de antelación, el mayor número de fichas volteadas",lvd_pos:"una jugada de antelación, según el valor de las casillas",lvd_ab:"alfa-beta, profundidad {n}, final calculado desde {k} casillas vacías",
+ boardLbl:"Tablero de "+RE_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Jugada','Pasar','Final','Notación'],'una jugada se escribe con la casilla ocupada («f5»); columnas a a h desde la izquierda, filas 1 a 8 desde arriba. Al empezar, las blancas están en d4 y e5, las negras en e4 y d5. Con la salida libre (el Reversi de 1883), el tablero empieza vacío: las cuatro primeras fichas se colocan por turno en las casillas del centro, sin voltear nada.')}
+ <p class="hint" style="margin-top:.6em">Reversi — Lewis Waterman y John W. Mollett (Inglaterra, hacia 1883); reglas contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(RE_I18N[L],RE_TEXTES[L].fins);
+const G=RE.geo(),NAME=i=>G.cells[i].name;
+const RETX=()=>RE_TEXTES[lang]||RE_TEXTES.en;
+// a move in words: the square and, from the position it is played in, the discs it flips
+const describe=(mv,st)=>{mv=String(mv);if(mv==='pass')return t('pass');const i=G.byName[mv];
+  return i!==undefined&&st&&st.b?RETX().coup({code:mv,n:RE.freePhase(st)?0:RE.flips(st.b,i,st.turn).length}):mv;};
+// the move list: a small disc of the mover's colour, then the square (and the discs flipped)
+function logNode(e){const s=document.createElement('span');s.className='rvm';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code==='pass'?t('l_pass'):e.code}</span>`+(e.n?`<span class="n">+${e.n}</span>`:'');s.title=RETX().coup(e);return s;}
+const logText=e=>RETX().coup(e);
+
+// ---------- game view ----------
+// ui: pending (a square's code awaiting confirmation), hover (the square under the mouse, -1)
+const newUi=()=>({pending:null,hover:-1});
+const preparing=()=>!!ui.pending;
+function cancelPrep(){ui.pending=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function reBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.pending&&RE.legal(ms,ui.pending)===null)ui.pending=null;
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();
+  const L=mine&&live&&!r.over?RE.legalMoves(ms):[];
+  return {onlyPass:L.length===1&&L[0].code==='pass'};}
+// A forced pass plays itself (as in Volo): half a second after the move that forces it, « No move available: you
+// pass » for a second, then the pass is sent. Returns whether the message is showing.
+let ap=null;   // {n: the position (moves played), shown}
+function autoPass(r){const n=view.moves.length;if(ap&&ap.n===n)return ap.shown;const a=ap={n,shown:false};
+  const still=()=>ap===a&&view&&!view.result&&view.moves.length===n&&navAt===null;
+  const drop=()=>{if(ap===a)ap=null;};
+  setTimeout(()=>{if(!still())return drop();a.shown=true;renderGame();
+    setTimeout(()=>{if(!still())return drop();ap=null;const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+      const L=RE.legalMoves(meSt(r));if(L.length===1&&L[0].code==='pass')send('pass');},1000);},500);
+  return false;}
+function reTurnStatus({r,o,ms,idle,undoB}){
+  if(o&&o.onlyPass){const on=autoPass(r);status(on?(solo()?soloWho(ms.turn,t('st_autoPass')):t('st_autoPass')):'','turn',[undoB]);return;}
+  const txt=t(RE.freePhase(ms)?'st_free':'st_play');status(solo()?soloWho(ms.turn,txt):txt,'turn',idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: the discs of the seat's colour on the board
+function playerCard(el,p,d){let n=0;for(const v of d.st.b)if(v===p)n++;
+  const x=document.createElement('div');x.className='cnt';x.textContent=n===1?t('cnt1'):t('cnt',{n});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const i=G.byName[c];if(i!==undefined)out.set(i,c);}return out;}
+// A click on a square where a disc may go: the disc, awaiting confirmation (a second click on it plays it), or played
+// at once with « Confirm each move » off and a mouse. A click elsewhere drops the disc awaiting confirmation.
+function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r),code=i>=0?NAME(i):null;
+  if(code===null||RE.legal(st,code)!==code||code==='pass'){if(ui.pending){ui.pending=null;renderGame();}return;}
+  if(ui.pending===code){pendAgain();return;}
+  if(!confirmOn()&&!touch){ui.pending=null;send(code);return;}
+  ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('reversi-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('reversi-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.pending=null;send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// An 8 × 8 board of squares of side S, rank 1 at the top (the game's usual notation), the same on every screen.
+const NS='http://www.w3.org/2000/svg',S=40,M=8;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'];
+function XY(i){const c=G.cells[i];return [c.x*S+S/2,c.y*S+S/2];}
+function disc(g,i,c,op){const [x,y]=XY(i),e=el('circle',{cx:x,cy:y,r:S*.41,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.4,'pointer-events':'none'},g);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:S*.46,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r,op)=>{const [x,y]=XY(i);const e=el('circle',{cx:x,cy:y,r:r||S*.1,fill:col||'var(--mk)','pointer-events':'none'},g);if(op!==undefined)e.setAttribute('opacity',op);return e;};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:RE.init(RE.rules({}));
+  const pad=coordsOn?S*.6:S*.12,vb=[-pad,-pad,M*S+pad+S*.12,M*S+pad+S*.12];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // what the input or the suggestion shows: the disc awaiting confirmation (or suggested) and the discs it would flip
+  const pm=mine?(hintOn()&&hintMv&&hintMv!=='pass'?hintMv:ui.pending):null,pi=pm?G.byName[pm]:undefined;
+  const legal=mine&&!pm&&!hintOn()?RE.legalMoves(ms).filter(m=>m.code!=='pass'):[];
+  const click=new Set(legal.map(m=>m.i));if(pi!==undefined)click.add(pi);
+  el('rect',{x:-S*.06,y:-S*.06,width:M*S+S*.12,height:M*S+S*.12,rx:S*.12,fill:'var(--felt)'},svg);
+  const sq=el('g',{},svg);
+  for(let i=0;i<M*M;i++){const [x,y]=XY(i),e=el('g',{'data-i':i},sq);
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:'transparent'},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  const grid=el('g',{stroke:'var(--grid)','stroke-width':1.2,'pointer-events':'none'},svg);
+  for(let k=0;k<=M;k++){el('line',{x1:k*S,y1:0,x2:k*S,y2:M*S},grid);el('line',{x1:0,y1:k*S,x2:M*S,y2:k*S},grid);}
+  for(const [a,b] of [[2,2],[6,2],[2,6],[6,6]])el('circle',{cx:a*S,cy:b*S,r:S*.06,fill:'var(--grid)','pointer-events':'none'},svg);
+  if(coordsOn){for(let k=0;k<M;k++){
+      el('text',{class:'coord',x:k*S+S/2,y:-S*.3,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.34},svg).textContent=String.fromCharCode(97+k);
+      el('text',{class:'coord',x:-S*.3,y:k*S+S/2,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.34},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  for(let i=0;i<M*M;i++){const v=st.b[i];if(v===0||v===1)disc(pcs,i,v);}
+  if(pi!==undefined){   // the disc awaiting confirmation (or suggested), and a mark on each disc it would flip
+    const p=ms.turn;disc(pcs,pi,p,.85);ring(pcs,pi,true,2.2,'var(--mk)');
+    if(!RE.freePhase(ms))for(const j of RE.flips(ms.b,pi,p))dot(pcs,j,FILL[p],S*.17,.9);}
+  else{   // the last move: a mark on the disc played, a smaller one on each disc it flipped
+    const L=sh&&sh.d.last;
+    if(L&&L.cells&&L.cells.length){dot(pcs,L.cells[0],'var(--mk)',S*.1);for(const j of L.flips||[])dot(pcs,j,'var(--mk)',S*.05,.8);}}
+  for(const m of legal)dot(pcs,m.i,FILL[ms.turn],S*.14,.45);   // where a disc may go: a small disc of the colour to move
+  // analysis: the other variations of the move shown, a hollow mark on their square
+  for(const [i] of alt)if(st.b[i]===-1)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.22,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the disc on a square where it may go, and a mark on the discs it would flip
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||hintOn()||busy==='hint'||sending)return;const ms=sh.ms,code=NAME(i);
+  if(RE.legal(ms,code)!==code)return;disc(gh,i,ms.turn,.45);
+  if(!RE.freePhase(ms))for(const j of RE.flips(ms.b,i,ms.turn))dot(gh,j,FILL[ms.turn],S*.13,.6);}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: negamax alpha-beta, iterative deepening, then an exact search to the end of the game once few squares
+// are left (opt.end). Evaluation, from the side to move (opt.ev): 'disc' (the discs count: greedy), 'pos' (a table of
+// square values), 'full' (corners held, squares next to an empty corner, mobility, frontier discs, the table, the
+// discs). Self-contained (the worker gets its text): pos = {b (64 cells: -1 empty, 0 Black, 1 White), c (the side to
+// move), libre (the free opening)}.
+function ReversiAI(){
+'use strict';
+const WALL=3,DIR=[1,-1,10,-10,9,-9,11,-11],WIN=100000;
+const SQ=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)SQ.push((y+1)*10+x+1);
+const IDX=new Int8Array(100).fill(-1);SQ.forEach((m,i)=>{IDX[m]=i;});
+const W=[20,-3,11,8,8,11,-3,20, -3,-7,-4,1,1,-4,-7,-3, 11,-4,2,2,2,2,-4,11, 8,1,2,-3,-3,2,1,8,
+         8,1,2,-3,-3,2,1,8, 11,-4,2,2,2,2,-4,11, -3,-7,-4,1,1,-4,-7,-3, 20,-3,11,8,8,11,-3,20];
+const WM=new Int8Array(100);SQ.forEach((m,i)=>{WM[m]=W[i];});
+// the squares in the order moves are tried when nothing better is known: corners first, X squares last
+const ORD=SQ.slice().sort((a,b)=>WM[b]-WM[a]);
+const CENTRE=[44,45,54,55];
+// the corners and, for each, its C and X squares
+const CORN=[[11,12,21,22],[18,17,28,27],[81,71,82,72],[88,87,78,77]];
+const B=new Int8Array(100);
+let filled=0,libre=false,nodes=0,exact=false,ev='full';
+const FL=new Int16Array(64*64);let sp=0;
+const name=m=>{const i=IDX[m];return String.fromCharCode(97+i%8)+((i>>3)+1);};
+function canFlip(m,p){const o=1-p;
+ for(let d=0;d<8;d++){const D=DIR[d];let k=m+D;if(B[k]!==o)continue;k+=D;while(B[k]===o)k+=D;if(B[k]===p)return true;}
+ return false;}
+const free=()=>libre&&filled<4;
+function gen(p,out){let c=0;
+ if(free()){for(const m of CENTRE)if(B[m]===-1)out[c++]=m;return c;}
+ for(let i=0;i<64;i++){const m=ORD[i];if(B[m]===-1&&canFlip(m,p))out[c++]=m;}return c;}
+function mob(p){let c=0;for(let i=0;i<64;i++){const m=SQ[i];if(B[m]===-1&&canFlip(m,p))c++;}return c;}
+// play m for p (legal): the discs flipped go on FL; returns their count
+function make(m,p){const o=1-p;let n=0;
+ if(!free())for(let d=0;d<8;d++){const D=DIR[d];let k=m+D;if(B[k]!==o)continue;k+=D;while(B[k]===o)k+=D;if(B[k]!==p)continue;
+  for(let j=m+D;j!==k;j+=D){B[j]=p;FL[sp++]=j;n++;}}
+ B[m]=p;filled++;return n;}
+function unmake(m,n,o){B[m]=-1;filled--;for(let i=0;i<n;i++)B[FL[--sp]]=o;}
+function final(p){let a=0,b=0;for(let i=0;i<64;i++){const v=B[SQ[i]];if(v===p)a++;else if(v===1-p)b++;}const d=a-b;return d>0?WIN+d:d<0?-WIN+d:0;}
+function frontier(m){for(let d=0;d<8;d++)if(B[m+DIR[d]]===-1)return true;return false;}
+function evaluate(p){const o=1-p;nodes++;
+ let my=0,op=0,d=0;
+ if(ev==='disc'){for(let i=0;i<64;i++){const v=B[SQ[i]];if(v===p)my++;else if(v===o)op++;}return my-op;}
+ if(ev==='pos'){for(let i=0;i<64;i++){const m=SQ[i],v=B[m];if(v===p)d+=WM[m];else if(v===o)d-=WM[m];}return d;}
+ let mf=0,of=0;
+ for(let i=0;i<64;i++){const m=SQ[i],v=B[m];if(v===-1)continue;
+  if(v===p){my++;d+=WM[m];if(frontier(m))mf++;}else{op++;d-=WM[m];if(frontier(m))of++;}}
+ const P=my>op?100*my/(my+op):my<op?-100*op/(my+op):0;
+ const F=mf>of?-100*mf/(mf+of):mf<of?100*of/(mf+of):0;
+ let c=0,l=0;
+ for(const k of CORN){const v=B[k[0]];if(v===p)c++;else if(v===o)c--;else for(let j=1;j<4;j++){const w=B[k[j]];if(w===p)l++;else if(w===o)l--;}}
+ const mp=mob(p),mo=mob(o),M=mp>mo?100*mp/(mp+mo):mp<mo?-100*mo/(mp+mo):0;
+ return (10*P+801.724*25*c-382.026*12.5*l+78.922*M+74.396*F+10*d)/100;}
+const MV=[];for(let i=0;i<80;i++)MV.push(new Int16Array(40));
+const KEY=[];for(let i=0;i<80;i++)KEY.push(new Float64Array(40));
+// order L[0..n) for p: the opponent's fewest replies first (then the square's value)
+function order(L,n,p,K){const o=1-p;
+ for(let i=0;i<n;i++){const m=L[i],f=make(m,p);K[i]=-mob(o)*64+WM[m];unmake(m,f,o);}
+ for(let i=1;i<n;i++){const m=L[i],k=K[i];let j=i-1;while(j>=0&&K[j]<k){L[j+1]=L[j];K[j+1]=K[j];j--;}L[j+1]=m;K[j+1]=k;}}
+function search(p,depth,alpha,beta,passed,ply){
+ if(depth<=0)return exact?final(p):evaluate(p);
+ if(filled===64)return final(p);
+ const L=MV[ply],n=gen(p,L);
+ if(!n){if(passed)return final(p);return -search(1-p,depth,-beta,-alpha,true,ply+1);}
+ if(n>1&&(exact?depth>6:depth>=3))order(L,n,p,KEY[ply]);
+ let best=-1e9;
+ for(let i=0;i<n;i++){const m=L[i],f=make(m,p);nodes++;
+  const v=-search(1-p,depth-1,-beta,-alpha,false,ply+1);unmake(m,f,1-p);
+  if(v>best){best=v;if(v>alpha){alpha=v;if(alpha>=beta)break;}}}
+ return best;}
+function aiSearch(P,opt){
+ for(let i=0;i<100;i++)B[i]=WALL;filled=0;
+ for(let i=0;i<64;i++){B[SQ[i]]=P.b[i];if(P.b[i]!==-1)filled++;}
+ libre=!!P.libre;nodes=0;sp=0;const p=P.c;
+ const L=Array.from(MV[0].subarray(0,gen(p,MV[0])));
+ if(!L.length)return {move:'pass',score:0,depth:0,forced:true};
+ if(L.length===1)return {move:name(L[0]),score:0,depth:0,forced:true};
+ if(opt.random)return {move:name(L[(Math.random()*L.length)|0]),score:0,depth:0};
+ // equal moves: one of them at random (the order of the root, shuffled), which never weakens a level
+ for(let i=L.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]];}
+ ev=opt.ev||'full';const empties=64-filled,tell=typeof aiBest==='function';
+ let res=null;
+ const root=(depth)=>{const sc=[];let best=-1e9,bm=L[0];
+  for(const m of L){const f=make(m,p);const v=-search(1-p,depth-1,-1e9,-best,false,1);unmake(m,f,1-p);sc.push(v);if(v>best){best=v;bm=m;}}
+  // the next iteration starts with the best moves
+  const ix=L.map((m,i)=>i).sort((a,b)=>sc[b]-sc[a]);const L2=ix.map(i=>L[i]);for(let i=0;i<L.length;i++)L[i]=L2[i];
+  return {move:name(bm),score:best,depth};};
+ if(opt.end&&empties<=opt.end){exact=true;res=root(empties);exact=false;res.depth=empties;res.exact=true;}
+ else{exact=false;const D=Math.min(opt.d||1,empties);
+  for(let d=1;d<=D;d++){res=root(d);if(tell&&D>1)aiBest({move:res.move,score:res.score,depth:d});}}
+ res.nodes=nodes;return res;}
+return {search:aiSearch};
+}
+/*AIEND*/
+// Levels (15.12.2026, PROVISIONAL: neither timed against players nor matched with care). Level 0 plays at random;
+// levels 1 and 2 look one move ahead (the most discs flipped; the value of the squares), beatable by a beginner; from
+// level 3, alpha-beta to a depth, then the end of the game worked out exactly once few squares are left. Measured on
+// the reference Mac under Node (a training loop running beside), from a few random opening moves: each level up to 7
+// beat the one below it in most of 4 to 20 games (level 1 beat random only 13 to 6); level 8 beat level 7 only 3 to 2,
+// one draw, in 6 games. The strongest takes 0.4 to 0.7 s a move on average, nearly 4 s at most. A level is an amount
+// of work, never a time.
+const LEVELS={l0:{random:true},l1:{d:1,ev:'disc'},l2:{d:1,ev:'pos'},l3:{d:2,end:6},l4:{d:3,end:8},l5:{d:4,end:10},l6:{d:6,end:12},l7:{d:8,end:16},l8:{d:9,end:18}};
+const HINT={...LEVELS[Object.keys(LEVELS).pop()]};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
+const levelDesc=o=>o.ev==='disc'?['lvd_disc']:o.ev==='pos'?['lvd_pos']:['lvd_ab',o.d,{k:o.end}];
+const aiPos=st=>({b:Array.from(st.b),c:st.turn,libre:!!st.libre});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>ReversiAI.toString()+'\nconst RA=ReversiAI();function aiSearch(pos,opt){return RA.search(pos,opt);}';
+// The computer's opinion: an exact end (a won or lost game, by any count), else its evaluation, from its side (a corner
+// is worth about 200); nothing for the levels that only look one move ahead
+function evalInfo(r){if(r.forced)return {k:'ai_forced'};const s=r.score;
+  if(s>=50000)return {k:'ai_win'};if(s<=-50000)return {k:'ai_lost'};
+  if(!r.depth||r.depth<2)return null;
+  return {k:Math.abs(s)<=25?'ai_eq':s>0?(s>150?'ai_much':'ai_better'):(s<-150?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// The end's reason with its counts (core shows t(why); a text that is no key stays as it is), as in Splits
+const finText=(why,v)=>v?t(why,v):t(why);
+function reGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&RE_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'reversi',seatCol:s=>s?'cWhite':'cBlack',
+  size:'reversi',i18n:RE_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({depart:$(p+'Dep')?$(p+'Dep').value:'croise'}),
+  replay:reGameReplay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&mv!=='pass',   // a disc awaiting confirmation: a second click on it plays it
+  board:reBoard,turnStatus:reTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>r.depart==='libre'?t('depLibre'):'',
+  sgf:{gm:2,sz:8},   // SGF's number for Othello; B is Black (seat 0), the moves' codes are the notation (« f5 », « pass »)
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||ReversiAI()).search(aiPos(st),opt),
+  evalInfo};
+formKeep('Dep','depart','croise');   // the opening, as last chosen
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
