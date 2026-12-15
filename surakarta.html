@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Surakarta</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=17">
+<style>
+/* Surakarta: palette (light, dark), board, loops and pieces; the shared layout is in common/games.css. Seat 0 (dark) starts. */
+:root{
+  --bg:#ebe7df;--panel:#f7f4ee;--ink:#22201c;--muted:#6c665c;--line:#d7d0c3;
+  --accent:#8a3d2c;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#e4d6b8;--board-edge:#d3c19b;--grid:#a08a64;--lab:#7a6a4c;
+  --c1:#2f6e8e;--c2:#5b8a3a;
+  --s0:#2a2623;--s0e:#0d0b0a;--s0h:#6a625b;--s1:#f6f1e6;--s1e:#7d7464;--s1h:#ffffff;--mk:#22201c;--dest:#8a3d2c;--cap:#c0261b;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1816;--panel:#24211e;--ink:#ece6dc;--muted:#a49c90;--line:#3b362f;
+  --accent:#e59a7f;--accent-ink:#2a120b;--danger:#ef8579;
+  --board:#3b3328;--board-edge:#2d271f;--grid:#6b5c45;--lab:#a8987e;
+  --c1:#6fb4d6;--c2:#94c46c;
+  --s0:#151312;--s0e:#857c72;--s0h:#4c4540;--s1:#ebe6da;--s1e:#1a1816;--s1h:#ffffff;--mk:#ece6dc;--dest:#e59a7f;--cap:#ff7d6e;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1a1816;--panel:#24211e;--ink:#ece6dc;--muted:#a49c90;--line:#3b362f;
+  --accent:#e59a7f;--accent-ink:#2a120b;--danger:#ef8579;
+  --board:#3b3328;--board-edge:#2d271f;--grid:#6b5c45;--lab:#a8987e;
+  --c1:#6fb4d6;--c2:#94c46c;
+  --s0:#151312;--s0e:#857c72;--s0h:#4c4540;--s1:#ebe6da;--s1e:#1a1816;--s1h:#ffffff;--mk:#ece6dc;--dest:#e59a7f;--cap:#ff7d6e;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's colour, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .kom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .grp{font-size:.72rem;color:var(--muted);white-space:nowrap}
+#rules p,#rulesHome p{margin:.5em 0}
+</style>
+<style>
+/* accueil : ce qui est propre au Surakarta ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
+   (img/accueil/surakarta.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/surakarta.svg);--accImgD:url(../img/accueil/surakarta-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#8a3d2c;--accTintD:#e59a7f}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="surakarta.html"><b id="ttl" style="font-weight:inherit">Surakarta</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="su-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Surakarta board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=22"></script>
+<script src="common/salle.js?v=25"></script>
+<script>
+// ===== Surakarta =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/surakarta-moteur.js,
+// 15.12.2026, checked against a second calculation written apart, surakarta-second-calcul.py); its section below is
+// taken as it is, line for line. The board, the input and the texts are written around it. No computer for this game
+// for now (decision of Thibault, 15.12.2026): face to face and analysis only.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par SU / su.
+const SU=(()=>{
+ const N=6,EMPTY=-1,NOCAP=100;   // NOCAP : coups (des deux joueurs) sans prise qui finissent la partie
+ const LOOP=-2;                  // dans un circuit, le passage par une boucle
+
+ // ---- rules(src) : aucune option.
+ function rules(src){return{};}
+
+ // ---- Géométrie : x de 0 (a) à 5, y de 0 (rangée 1) à 5 ; i = y*6 + x.
+ const cells=[],byName={};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+ const id=(x,y)=>y*N+x;
+ // Un circuit : la suite des points parcourus dans un sens, avec LOOP entre la fin d'une ligne et le début de la
+ // suivante ; la suite est circulaire. Ligne k (1 : intérieur, 2 : extérieur) : la rangée k de gauche à droite, la
+ // boucle du coin a1… f1, la colonne 5-k de bas en haut, la boucle du coin f6, la rangée 5-k de droite à gauche, la
+ // boucle du coin a6, la colonne k de haut en bas, la boucle du coin a1.
+ function circuit(k){const o=[],K=N-1-k;
+  for(let x=0;x<N;x++)o.push(id(x,k));o.push(LOOP);
+  for(let y=0;y<N;y++)o.push(id(K,y));o.push(LOOP);
+  for(let x=N-1;x>=0;x--)o.push(id(x,K));o.push(LOOP);
+  for(let y=N-1;y>=0;y--)o.push(id(k,y));o.push(LOOP);
+  return o;}
+ const CIRCUITS=[circuit(1),circuit(2)];
+ const STEPS=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+ const geo=()=>({n:N,cells,byName,CIRCUITS});
+
+ // ---- init(r) : le premier joueur (siège 0) sur les rangées 1 et 2, le second sur les rangées 5 et 6.
+ //      quiet : coups joués depuis la dernière prise ; cnt : les pièces de chaque camp.
+ function init(r){
+  const b=new Int8Array(N*N).fill(EMPTY);
+  for(let i=0;i<N*N;i++){const y=cells[i].y;if(y<2)b[i]=0;else if(y>=N-2)b[i]=1;}
+  return{b,turn:0,quiet:0,cnt:[12,12]};
+ }
+
+ // les pas de la pièce en f : les points voisins vides
+ function steps(st,f){const c=cells[f],out=[];
+  for(const[dx,dy]of STEPS){const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<N&&y<N&&st.b[id(x,y)]===EMPTY)out.push(id(x,y));}
+  return out;}
+ // les prises de la pièce en f : Map(case prise → le chemin le plus court, liste de points et de LOOP, départ compris)
+ function captures(st,f){const p=st.b[f],out=new Map();if(p!==0&&p!==1)return out;
+  for(const C of CIRCUITS){const L=C.length;
+   for(let s=0;s<L;s++){if(C[s]!==f)continue;
+    for(const d of[1,-1]){const path=[f];let loops=0;
+     for(let k=1;k<L;k++){const v=C[(s+d*k+L)%L];path.push(v);
+      if(v===LOOP){loops++;continue;}
+      if(v===f||st.b[v]===EMPTY)continue;          // un point vide, ou le point de départ, laissé vide
+      if(loops>0&&st.b[v]===1-p){const old=out.get(v);if(!old||path.length<old.length)out.set(v,path.slice());}
+      break;}}}}
+  return out;}
+
+ // ---- legalMoves(st) : {code, f, t, x (prise ?), path (prise : le chemin)}
+ function legalMoves(st){const out=[];if(st.over)return out;
+  for(let f=0;f<N*N;f++){if(st.b[f]!==st.turn)continue;
+   for(const t of steps(st,f))out.push({code:cells[f].name+'-'+cells[t].name,f,t,x:false});
+   for(const[t,path]of captures(st,f))out.push({code:cells[f].name+'x'+cells[t].name,f,t,x:true,path});}
+  return out;}
+
+ // ---- legal(st, code) : le code canonique, ou null. « b2-c3 », « b2xe5 » ; « b2:e5 » et « b2*e5 » valent « x ».
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const m=code.trim().toLowerCase().replace(/\s+/g,'').match(/^([a-f][1-6])([-x:*])([a-f][1-6])$/);if(!m)return null;
+  const f=byName[m[1]],t=byName[m[3]],x=m[2]!=='-';
+  if(st.b[f]!==st.turn)return null;
+  if(x?!captures(st,f).has(t):!steps(st,f).includes(t))return null;
+  return m[1]+(x?'x':'-')+m[3];
+ }
+
+ // ---- play(st, code) : over = tout pris (w_all), plus de coup (w_stuck), cent coups sans prise (w_count, w_tie).
+ function play(st,code){
+  const p=st.turn,f=byName[code.slice(0,2)],t=byName[code.slice(3,5)],x=code[2]==='x';
+  const n={b:st.b.slice(),turn:1-p,quiet:x?0:st.quiet+1,cnt:st.cnt.slice()};
+  const path=x?captures(st,f).get(t):[f,t];
+  n.b[f]=EMPTY;n.b[t]=p;if(x)n.cnt[1-p]--;
+  const e={p,code,x:x?1:0},last={cells:[f,t],path,x};
+  let over=null;
+  if(n.cnt[1-p]===0)over={w:p,why:'w_all'};
+  else if(!legalMoves(n).length)over={w:p,why:'w_stuck'};
+  else if(n.quiet>=NOCAP){const[a,b]=n.cnt;over=a===b?{w:-1,why:'w_tie',v:{a,b}}:{w:a>b?0:1,why:'w_count',v:{a:Math.max(a,b),b:Math.min(a,b)}};}
+  return{st:n,e,last,over};
+ }
+
+ return{N,NOCAP,LOOP,rules,geo,cells,byName,CIRCUITS,init,steps,captures,legalMoves,legal,play};
+})();
+function suReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>SU.init(SU.rules(r)),play:(st,code)=>{const c=SU.legal(st,code);return c===null?null:SU.play(st,c);}});
+}
+const REGLES={id:'surakarta',v:1,rules:SU.rules,replay:suReplay,legal:(st,code)=>SU.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (surakarta-moteur.js), kept as they are: the name, the ends, the moves in words
+const SU_TEXTES={
+ fr:{nom:'Surakarta',phrase:'Prenez en faisant le tour des boucles : qui prend toutes les pièces adverses gagne.',
+  fins:{w_all:'toutes les pièces adverses sont prises',w_stuck:'l’adversaire ne peut plus jouer',
+   w_count:'cent coups sans prise : {a} pièces contre {b}',w_tie:'cent coups sans prise, {a} pièces chacun'},
+  coup:e=>e.code.slice(0,2)+(e.x?' prend en ':' va en ')+e.code.slice(3)},
+ en:{nom:'Surakarta',phrase:'Capture by riding the loops: whoever takes all the opponent’s pieces wins.',
+  fins:{w_all:'all the opponent’s pieces are captured',w_stuck:'the opponent can no longer move',
+   w_count:'a hundred moves without a capture: {a} pieces to {b}',w_tie:'a hundred moves without a capture, {a} pieces each'},
+  coup:e=>e.code.slice(0,2)+(e.x?' captures on ':' to ')+e.code.slice(3)},
+ es:{nom:'Surakarta',phrase:'Captura recorriendo los bucles: quien toma todas las piezas contrarias gana.',
+  fins:{w_all:'todas las piezas contrarias han sido capturadas',w_stuck:'el adversario ya no puede mover',
+   w_count:'cien jugadas sin captura: {a} piezas contra {b}',w_tie:'cien jugadas sin captura, {a} piezas cada uno'},
+  coup:e=>e.code.slice(0,2)+(e.x?' captura en ':' va a ')+e.code.slice(3)},
+};
+// The rules (decision of Thibault, 15.12.2026): a link to the game's Wikipedia page in the language shown, then one line
+// only where our rule settles what that page leaves open, then the notation.
+const WIKI={fr:'https://fr.wikipedia.org/wiki/Surakarta_(jeu)',en:'https://en.wikipedia.org/wiki/Surakarta_(game)',es:'https://es.wikipedia.org/wiki/Surakarta_(juego)'};
+const rulesHtml=(L,sum,link,notes)=>`<summary>${sum}</summary><p><a href="${WIKI[L]}" target="_blank" rel="noopener">${link}</a></p>${notes.map(x=>`<p class="hint">${x}</p>`).join('')}`;
+const SU_I18N={fr:{
+ title:SU_TEXTES.fr.nom,lede:SU_TEXTES.fr.phrase,by:"Un jeu traditionnel de Java, en Indonésie.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Noir (commence)",needConfirm:"Confirmer chaque coup",
+ st_pick:"Choisissez une pièce.",st_dest:"Choisissez un point voisin libre, ou une pièce à prendre.",
+ pieces:"{n} pièces",piece1:"1 pièce",
+ boardLbl:"Plateau de Surakarta",
+ rules:rulesHtml('fr','Règles','Les règles du Surakarta sur Wikipédia',[
+  'Ici : Noir commence, depuis les rangées 1 et 2. Pour prendre, une pièce peut repasser par son point de départ.',
+  'Un joueur sans coup permis perd. Après cent coups (cinquante chacun) sans prise, le plus de pièces gagne ; à égalité, partie nulle.',
+  'Un coup s’écrit « b2-c3 » (un pas) ou « b2xe5 » (une prise) ; colonnes depuis la gauche, rangées depuis le bas.'])
+},en:{
+ title:SU_TEXTES.en.nom,lede:SU_TEXTES.en.phrase,by:"A traditional game from Java, Indonesia.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays Black (starts)",needConfirm:"Confirm each move",
+ st_pick:"Choose a piece.",st_dest:"Choose a free neighbouring point, or a piece to capture.",
+ pieces:"{n} pieces",piece1:"1 piece",
+ boardLbl:"Surakarta board",
+ rules:rulesHtml('en','Rules','The rules of Surakarta on Wikipedia',[
+  'Here, Black starts, from ranks 1 and 2. When capturing, a piece may pass through its own starting point.',
+  'A player with no legal move loses. After a hundred moves (fifty each) without a capture, the player with more pieces wins; if equal, the game is drawn.',
+  'A move is written “b2-c3” (a step) or “b2xe5” (a capture); files from the left, ranks from the bottom.'])
+},es:{
+ title:SU_TEXTES.es.nom,lede:SU_TEXTES.es.phrase,by:"Un juego tradicional de Java, en Indonesia.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién lleva Negras (empieza)",needConfirm:"Confirmar cada jugada",
+ st_pick:"Elige una pieza.",st_dest:"Elige un punto vecino libre, o una pieza que capturar.",
+ pieces:"{n} piezas",piece1:"1 pieza",
+ boardLbl:"Tablero de Surakarta",
+ rules:rulesHtml('es','Reglas','Las reglas del Surakarta en Wikipedia',[
+  'Aquí empiezan las Negras, desde las filas 1 y 2. Al capturar, una pieza puede volver a pasar por su punto de salida.',
+  'Quien no tiene jugada legal pierde. Tras cien jugadas (cincuenta cada uno) sin captura, gana quien tiene más piezas; si hay igualdad, tablas.',
+  'Una jugada se escribe «b2-c3» (un paso) o «b2xe5» (una captura); columnas desde la izquierda, filas desde abajo.'])
+}};
+for(const L of ['fr','en','es'])Object.assign(SU_I18N[L],SU_TEXTES[L].fins);
+const SUTX=()=>SU_TEXTES[lang]||SU_TEXTES.en;
+// a move's code, cut in its points (indices): {f, t, x (capture)}; null for an unreadable code
+function parseMv(mv){const m=/^([a-f][1-6])([-x])([a-f][1-6])$/.exec(String(mv||''));if(!m)return null;
+  return {f:SU.byName[m[1]],t:SU.byName[m[3]],x:m[2]==='x'};}
+const describe=mv=>{const m=parseMv(mv);return m?SUTX().coup({code:mv,x:m.x?1:0}):String(mv);};
+// the move list: a small piece of the mover's colour, then the move (× for a capture)
+function logNode(e){const s=document.createElement('span');s.className='kom';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.x?e.code.slice(0,2)+' × '+e.code.slice(3):e.code}</span>`;s.title=SUTX().coup(e);return s;}
+const logText=e=>SUTX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+// The capture just played slides along its path: started when the position shown is the one after it, one move further
+// than the one shown before (a move played, or ▶ in the list); not on opening a game.
+let seen={v:null,n:-1},anim=null;
+function suBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{if(ui.pending&&SU.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&ms.b[ui.sel]!==ms.turn)resetUi();}
+  const n=d.log?d.log.length:0;
+  if(seen.v===view&&n===seen.n+1&&d.last&&d.last.x&&d.last.path&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))
+    anim={path:d.last.path,p:d.log[n-1].p,t0:0,k:n};
+  else if(!anim||anim.k!==n)anim=null;
+  seen={v:view,n};
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();if(anim&&!anim.t0)runAnim();return {};}
+function suTurnStatus({ms,idle,RST}){
+  const txt=t(ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the side's pieces on the board
+function playerCard(el,p,d){const x=document.createElement('div');x.className='grp';x.textContent=d.st.cnt[p]===1?t('piece1'):t('pieces',{n:d.st.cnt[p]});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their point; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!out.has(m.t))out.set(m.t,c);}return out;}
+// Two clicks: one of my pieces (its free neighbours then show a dot, the pieces it can capture a red ring), then one of
+// those points. The move then awaits confirmation (a second click on it plays it), or is played at once with « Confirm
+// each move » off and a mouse. A click on the piece chosen puts it back; on another of my pieces, that one is chosen.
+// What the input lets one play is exactly SU.steps and SU.captures, the engine's own lists (SU.legalMoves is made of
+// them); a point reached by several paths is one move, its shortest path shown.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),N=SU.cells,go=code=>{if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.pending=code;renderGame();};
+  if(ui.pending){const m=parseMv(ui.pending);if(m&&i===m.t){pendAgain();return;}resetUi();}
+  const can=f=>SU.steps(st,f).length>0||SU.captures(st,f).size>0;
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    if(SU.steps(st,ui.sel).includes(i)){const code=N[ui.sel].name+'-'+N[i].name;ui.sel=-1;go(code);return;}
+    if(SU.captures(st,ui.sel).has(i)){const code=N[ui.sel].name+'x'+N[i].name;ui.sel=-1;go(code);return;}
+    resetUi();}
+  if(st.b[i]===st.turn&&can(i))ui.sel=i;renderGame();}
+$('needConfirm').checked=LS.get('surakarta-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('surakarta-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// Points S apart, rank 1 at the bottom (seen from Black's side; from White's over the network). Around the grid, the
+// eight loops: radius S for the inner circuit (lines 2 and 5), 2S for the outer one (lines 3 and 4).
+const NS='http://www.w3.org/2000/svg',S=50,M=S*2.35;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+const P=(gx,gy)=>flipped()?[(5-gx)*S,gy*S]:[gx*S,(5-gy)*S];   // grid → screen (floats allowed)
+const XY=i=>P(SU.cells[i].x,SU.cells[i].y);
+// the loop between two points at distance r of the same corner, the long way round (three quarters of a circle), in
+// grid coordinates, as a list of points (A excluded, B included)
+function arcPts(a,b){const A=SU.cells[a],B=SU.cells[b];
+  const cx=(A.x===0||A.x===5)&&A.y!==0&&A.y!==5?A.x:B.x,cy=(A.y===0||A.y===5)&&A.x!==0&&A.x!==5?A.y:B.y;
+  const r=Math.hypot(A.x-cx,A.y-cy),a0=Math.atan2(A.y-cy,A.x-cx);let dl=Math.atan2(B.y-cy,B.x-cx)-a0;
+  while(dl>Math.PI)dl-=2*Math.PI;while(dl<=-Math.PI)dl+=2*Math.PI;dl-=Math.sign(dl)*2*Math.PI;
+  const out=[];for(let k=1;k<=36;k++){const u=a0+dl*k/36;out.push([cx+r*Math.cos(u),cy+r*Math.sin(u)]);}return out;}
+// a capture's path (points and LOOP marks) as an SVG path
+function pathD(path){const pts=[];let prev=-1,loop=false;
+  for(const v of path){if(v===SU.LOOP){loop=true;continue;}
+    if(loop&&prev>=0)for(const q of arcPts(prev,v))pts.push(P(q[0],q[1]));else pts.push(XY(v));
+    prev=v;loop=false;}
+  return 'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');}
+// a piece: a disc with a light rim on its upper side
+function piece(g,i,c,op,at){const [x,y]=at||XY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  el('circle',{r:S*.34,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.8},e);
+  el('circle',{cx:-S*.07,cy:-S*.09,r:S*.15,fill:HI[c],opacity:.35},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.42,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.12,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const cross=(g,i)=>{const [x,y]=XY(i),k=S*.15;el('path',{d:`M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}`,stroke:'var(--cap)','stroke-width':3,'stroke-linecap':'round','pointer-events':'none'},g);};
+const trail=(g,path,dash,op)=>el('path',{d:pathD(path),fill:'none',stroke:'var(--accent)','stroke-width':S*.09,'stroke-linecap':'round','stroke-linejoin':'round',opacity:op||.75,...(dash?{'stroke-dasharray':`${S*.18} ${S*.12}`}:{}),'pointer-events':'none'},g);
+const capPath=(st,f,t)=>{const p=SU.captures(st,f).get(t);return p||null;};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:SU.init(SU.rules({}));
+  const W=5*S,vb=[-M,-M,W+2*M,W+2*M];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar','1/1');
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // what the input shows: the move under way, the chosen piece's steps and captures
+  const pm=mine?parseMv(ui.pending):null;
+  const from=pm?pm.f:mine?ui.sel:-1;
+  const stepT=mine&&!pm&&ui.sel>=0?SU.steps(ms,ui.sel):[],capT=mine&&!pm&&ui.sel>=0?[...SU.captures(ms,ui.sel).keys()]:[];
+  const click=new Set([...stepT,...capT]);
+  if(mine){if(!pm){for(let i=0;i<36;i++)if(ms.b[i]===ms.turn&&(SU.steps(ms,i).length||SU.captures(ms,i).size))click.add(i);}
+    else click.add(pm.t);}
+  // the lines: edges in the grid colour, the circuits in theirs, with their loops
+  const ln=el('g',{fill:'none','stroke-linecap':'round','pointer-events':'none'},svg);
+  const col=k=>k===1||k===4?'var(--c1)':k===2||k===3?'var(--c2)':'var(--grid)',wid=k=>k===0||k===5?1.6:2.6;
+  for(let k=0;k<6;k++){const[a,b]=[P(0,k),P(5,k)],[c,d]=[P(k,0),P(k,5)];
+    el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:col(k),'stroke-width':wid(k)},ln);
+    el('line',{x1:c[0],y1:c[1],x2:d[0],y2:d[1],stroke:col(k),'stroke-width':wid(k)},ln);}
+  for(const[cx,cy]of[[0,0],[5,0],[0,5],[5,5]])for(const r of[1,2]){const sx=cx?-1:1,sy=cy?-1:1,
+      A=(cy+sy*r)*6+cx,B=cy*6+cx+sx*r,pts=[XY(A),...arcPts(A,B).map(q=>P(q[0],q[1]))];
+    el('path',{d:'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'),stroke:col(r),'stroke-width':2.6},ln);}
+  if(coordsOn){for(let k=0;k<6;k++){const[x]=P(k,0);
+      el('text',{class:'coord',x,y:W+S*.42,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.28},svg).textContent=String.fromCharCode(97+k);
+      const[,y]=P(0,k);el('text',{class:'coord',x:-S*.42,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.28},svg).textContent=String(k+1);}}
+  const sq=el('g',{},svg);
+  for(let i=0;i<36;i++){const[x,y]=XY(i),e=el('g',{'data-i':i},sq);
+    el('circle',{cx:x,cy:y,r:S*.48,fill:'transparent'},e);
+    el('circle',{cx:x,cy:y,r:S*.06,fill:'var(--grid)'},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): its two points ringed, a capture's path along the circuit
+  const L=sh&&sh.d.last,A=anim&&anim.t0>=0?anim:null;
+  if(L&&from<0&&!pm&&!A){if(L.x&&L.path)trail(pcs,L.path,false,.45);ring(pcs,L.cells[0],false,2,'var(--muted)',S*.2);ring(pcs,L.cells[1],false,2.4,'var(--accent)',S*.44);}
+  // the move under way: a step shows the piece at its point, the start faded; a capture its path, the piece taken crossed out
+  const gone=new Set();if(pm)gone.add(pm.f);
+  for(let i=0;i<36;i++){const v=st.b[i];if(v!==0&&v!==1)continue;
+    if(A&&i===L.cells[1]){piece(pcs,i,1-A.p);continue;}   // during the slide, the piece taken is still there
+    piece(pcs,i,v,gone.has(i)?.28:undefined);}
+  if(pm){if(pm.x){const p=capPath(ms,pm.f,pm.t);if(p)trail(pcs,p,true);piece(pcs,pm.t,ms.turn,.85);cross(pcs,pm.t);}
+    else piece(pcs,pm.t,ms.turn);ring(pcs,pm.t,true,2.4,'var(--accent)',S*.44);}
+  else if(from>=0)ring(pcs,from,false,2.6,'var(--accent)');
+  for(const i of stepT)dot(pcs,i);
+  for(const i of capT)ring(pcs,i,false,3,'var(--cap)',S*.43);
+  // analysis: the other variations of the move shown, a hollow mark on their point
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);
+  if(A){const g=el('g',{id:'anim','pointer-events':'none'},svg);A.g=g;A.el=trail(g,A.path,false,.75);A.pc=piece(g,-1,A.p,undefined,XY(A.path[0]));}
+  drawHover();}
+// The slide of a capture: the piece runs along its path, then the board is drawn again with the capture done
+function runAnim(){const a=anim;if(!a||!a.el)return;
+  if(typeof a.el.getTotalLength!=='function'||typeof requestAnimationFrame!=='function'){anim=null;drawBoard();return;}   // no animation where it cannot run
+  a.t0=performance.now();const len=a.el.getTotalLength(),dur=Math.min(1700,300+len/S*110);
+  const step=now=>{if(anim!==a)return;const u=Math.min(1,(now-a.t0)/dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,q=a.el.getPointAtLength(len*e);
+    a.pc.setAttribute('transform',`translate(${q.x} ${q.y})`);
+    if(u<1)requestAnimationFrame(step);else{anim={...a,t0:-1};drawBoard();anim=null;}};
+  requestAnimationFrame(step);}
+// Under the mouse, in transparency: the piece on a free point where it may step; for a capture, the path it takes
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending||ui.sel<0)return;const ms=sh.ms;
+  if(SU.steps(ms,ui.sel).includes(i))piece(gh,i,ms.turn,.45);
+  else{const p=capPath(ms,ui.sel,i);if(p){trail(gh,p,true,.6);cross(gh,i);}}}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'surakarta',seatCol:s=>s?'cWhite':'cBlack',
+  size:'surakarta',i18n:SU_I18N,
+  rules:REGLES.rules,
+  form:()=>REGLES.rules({}),
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second click on its point plays it
+  board:suBoard,turnStatus:suTurnStatus,
+  playerCard,logNode,logText,
+  sgf:{sz:6},   // no SGF number for Surakarta; the moves' codes are the notation (« b2-c3 », « b2xe5 »)
+  home:()=>{shown=null;anim=null;drawBoard();}};
+coreStart();
+</script>
+
+<script src="common/accueil.js?v=6"></script>
+</body></html>
