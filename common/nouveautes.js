@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'baghchal.html',
+    fr: 'Le Bagh Chal, jeu traditionnel du Népal, rejoint les jeux en beta : quatre tigres contre vingt chèvres, à deux sur le même écran, ou en analyse.',
+    en: 'Bagh Chal, a traditional game from Nepal, joins the games in beta: four tigers against twenty goats, two players on the same screen, or analysis.',
+    es: 'El Bagh Chal, juego tradicional de Nepal, se suma a los juegos en beta: cuatro tigres contra veinte cabras, entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',
