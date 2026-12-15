@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'neutron.html',
+    fr: 'Neutron, de Robert A. Kraus, rejoint les jeux en beta : chacun pousse d’abord le neutron, puis un de ses pions, pour l’amener sur sa rangée. À deux sur le même écran.',
+    en: 'Neutron, by Robert A. Kraus, joins the games in beta: each player first pushes the neutron, then one of their pieces, to bring it onto their own row. For two players on the same screen.',
+    es: 'Neutron, de Robert A. Kraus, se suma a los juegos en beta: cada jugador empuja primero el neutrón y luego una de sus piezas, para llevarlo a su fila. Entre dos en la misma pantalla.' },
   { d: '2026-12-15', t: 'jeu', l: 'xiangqi.html',
     fr: 'Le xiangqi, les échecs chinois, rejoint les jeux en beta, avec le janggi coréen en variante : à deux sur le même écran, pièces en idéogrammes ou en symboles.',
     en: 'Xiangqi, Chinese chess, joins the games in beta, with Korean janggi as a variant: two players on the same screen, pieces as characters or symbols.',
