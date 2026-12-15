@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'fanorona.html',
+    fr: 'Le Fanorona rejoint les jeux en beta : le jeu traditionnel de Madagascar, où l’on prend en s’approchant ou en s’éloignant, à deux sur le même écran.',
+    en: 'Fanorona joins the games in beta: the traditional game from Madagascar, where you capture by approaching or withdrawing, for two players on the same screen.',
+    es: 'El Fanorona se suma a los juegos en beta: el juego tradicional de Madagascar, donde se captura acercándose o alejándose, entre dos en la misma pantalla.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',

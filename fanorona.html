@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fanorona</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Fanorona: palette (light, dark), the board of points and lines, the pieces; the shared layout is in common/games.css.
+   White (seat 0) holds the bottom rows and starts. */
+:root{
+  --bg:#eceae2;--panel:#f7f6f1;--ink:#22231f;--muted:#68695e;--line:#d6d3c6;
+  --accent:#3a5f9e;--accent-ink:#ffffff;--danger:#b3261e;
+  --brd:#dcc49a;--brd-e:#b99a66;--grid:#5b4526;--lab:#6d5533;
+  --s0:#f7f3e8;--s0e:#8f8774;--s1:#25221e;--s1e:#000000;
+  --mk:#f2b632;--cap:#c62f22;--to:#3a5f9e;
+  --board-ar:560/320;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171816;--panel:#20211e;--ink:#e6e6df;--muted:#9d9e92;--line:#373831;
+  --accent:#8fb0ec;--accent-ink:#101a2e;--danger:#ef8579;
+  --brd:#4d3f2a;--brd-e:#3a2f1f;--grid:#c9b48c;--lab:#c9b48c;
+  --s0:#ebe6d8;--s0e:#a39b86;--s1:#131210;--s1e:#5c574d;
+  --mk:#f0c75a;--cap:#ff7a6b;--to:#8fb0ec;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#171816;--panel:#20211e;--ink:#e6e6df;--muted:#9d9e92;--line:#373831;
+  --accent:#8fb0ec;--accent-ink:#101a2e;--danger:#ef8579;
+  --brd:#4d3f2a;--brd-e:#3a2f1f;--grid:#c9b48c;--lab:#c9b48c;
+  --s0:#ebe6d8;--s0e:#a39b86;--s1:#131210;--s1e:#5c574d;
+  --mk:#f0c75a;--cap:#ff7a6b;--to:#8fb0ec;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's colour, then the move and the pieces captured */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .fam{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .fam .c{color:var(--accent);font-size:.72rem;font-weight:600}
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<style>
+/* accueil : ce qui est propre au Fanorona ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie. */
+:root{--accImgL:url(../img/accueil/fanorona.svg);--accImgD:url(../img/accueil/fanorona-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1.75;--accTintL:#3a5f9e;--accTintD:#8fb0ec}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="fanorona.html"><b id="ttl" style="font-weight:inherit">Fanorona</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="fa-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxtN">Both sides on this screen: stepping back, variations.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"><option value="9" data-i18n="sz9">9 × 5</option><option value="5" data-i18n="sz5">5 × 5</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who plays White</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"><option value="9" data-i18n="sz9">9 × 5</option><option value="5" data-i18n="sz5">5 × 5</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who plays White</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"><option value="9" data-i18n="sz9">9 × 5</option><option value="5" data-i18n="sz5">5 × 5</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"><option value="9" data-i18n="sz9">9 × 5</option><option value="5" data-i18n="sz5">5 × 5</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 560 320" role="img" aria-label="Fanorona board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Fanorona =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/fanorona-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer opponent for now (decision of Thibault, 15.12.2026).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « v-i-e-w » ;
+//   - les langues : aucun texte affiché ; le hasard : ni Math.random ni l'heure ; l'ordinateur : rien.
+// Tous les noms de premier niveau de la section commencent par FA / fa.
+const FA=(()=>{
+ const SIZES={9:[9,5],5:[5,5]};   // l'option size : le nombre de colonnes ; [colonnes, rangées]
+
+ // ---- rules(src) : une option, size (9 : Fanoron-tsivy, 9 × 5, par défaut ; 5 : Fanoron-dimy, 5 × 5).
+ function rules(src){const s=+(src&&src.size);return{size:SIZES[s]?s:9};}
+
+ // ---- Géométrie : x de 0 (a) à W-1, y de 0 (rangée 1, en bas, côté Blanc) à H-1 ; i = y*W + x.
+ //      Un point est fort (diagonales) quand x + y est pair. dirs[i] : les directions permises depuis i.
+ const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+ const geoCache={};
+ function geoWH(W,H){const k=W+'x'+H;if(geoCache[k])return geoCache[k];
+  const cells=[],byName={},nb=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name,strong:(x+y)%2===0});}
+  // nb[i][d] : le voisin de i dans la direction d (-1 : pas de ligne ou hors du plateau)
+  for(const c of cells){const row=[];DIRS.forEach(([dx,dy],d)=>{const x=c.x+dx,y=c.y+dy;
+    row.push(x>=0&&y>=0&&x<W&&y<H&&(d<4||c.strong)?y*W+x:-1);});nb.push(row);}
+  return geoCache[k]={W,H,cells,byName,nb};}
+ function geo(n){const s=SIZES[n]||SIZES[9];return geoWH(s[0],s[1]);}
+ const OPP=[1,0,3,2,5,4,7,6];   // la direction opposée
+
+ // ---- init(r) : Blanc (siège 0, valeur 0) en bas, Noir (siège 1, valeur 1) en haut ; rangée du milieu : depuis a,
+ //      Noir, Blanc… jusqu'au centre vide, puis l'image de la moitié gauche par un demi-tour, couleurs échangées.
+ function initWH(W,H){const g=geoWH(W,H),b=new Int8Array(W*H).fill(-1),m=(H-1)/2,c=(W-1)/2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v;
+   if(y<m)v=0;else if(y>m)v=1;else if(x===c)v=-1;else if(x<c)v=x%2===0?1:0;else v=(W-1-x)%2===0?0:1;
+   b[y*W+x]=v;}
+  return{W,H,b,turn:0};}
+ function init(r){const s=SIZES[r.size]||SIZES[9];return initWH(s[0],s[1]);}
+
+ // les pions pris par un pas de `from` dans la direction d (arrivée `to`), par approche (k='A') ou éloignement ('W')
+ function caught(g,b,from,to,d,k,p){const o=1-p,out=[];
+  let dd=k==='A'?d:OPP[d],j=k==='A'?g.nb[to][d]:g.nb[from][OPP[d]];
+  while(j>=0&&b[j]===o){out.push(j);j=g.nb[j][dd];}
+  return out;}
+ // les prises d'un pion en `from` : chaque suite (préfixes compris, puisqu'on peut s'arrêter), dans `out`
+ function chains(g,b,from,p,visited,lastD,code,path,caps,out){
+  for(let d=0;d<8;d++){if(d===lastD)continue;const to=g.nb[from][d];if(to<0||b[to]!==-1||visited.includes(to))continue;
+   for(const k of ['A','W']){const c=caught(g,b,from,to,d,k,p);if(!c.length)continue;
+    const nb2=b.slice();nb2[from]=-1;nb2[to]=p;for(const j of c)nb2[j]=-1;
+    const code2=code+'-'+g.cells[to].name+k,path2=path.concat([to]),caps2=caps.concat([c]);
+    out.push({code:code2,path:path2,caps:caps2,n:caps2.reduce((a,x)=>a+x.length,0)});
+    chains(g,nb2,to,p,visited.concat([to]),d,code2,path2,caps2,out);}}}
+ function capturesOf(st,p){const g=geoWH(st.W,st.H),out=[];
+  for(let i=0;i<st.b.length;i++)if(st.b[i]===p)chains(g,st.b,i,p,[i],-1,g.cells[i].name,[i],[],out);
+  return out;}
+ // une prise existe-t-elle pour p ? (le premier pas suffit)
+ function canCapture(st,p){const g=geoWH(st.W,st.H),b=st.b;
+  for(let i=0;i<b.length;i++)if(b[i]===p)for(let d=0;d<8;d++){const to=g.nb[i][d];if(to<0||b[to]!==-1)continue;
+   if(caught(g,b,i,to,d,'A',p).length||caught(g,b,i,to,d,'W',p).length)return true;}
+  return false;}
+ function paikas(st,p){const g=geoWH(st.W,st.H),out=[];
+  for(let i=0;i<st.b.length;i++)if(st.b[i]===p)for(let d=0;d<8;d++){const to=g.nb[i][d];
+   if(to>=0&&st.b[to]===-1)out.push({code:g.cells[i].name+'-'+g.cells[to].name,path:[i,to],caps:[],n:0});}
+  return out;}
+
+ // ---- legalMoves(st) : toutes les prises (chaque suite et chacun de ses débuts) s'il en existe ; sinon les pas.
+ function legalMoves(st){const p=st.turn;return canCapture(st,p)?capturesOf(st,p):paikas(st,p);}
+
+ // ---- legal(st, code) : le code canonique (cases en minuscules, A et W en majuscules), ou null.
+ function norm(code){if(typeof code!=='string')return null;
+  const parts=code.trim().toLowerCase().split('-');if(parts.length<2)return null;
+  for(let k=0;k<parts.length;k++){const m=/^([a-z])(\d{1,2})([aw]?)$/.exec(parts[k]);if(!m||(k===0&&m[3]))return null;
+   parts[k]=m[1]+m[2]+m[3].toUpperCase();}
+  return parts.join('-');}
+ function legal(st,code){const c=norm(code);if(c===null)return null;
+  return legalMoves(st).some(m=>m.code===c)?c:null;}
+
+ // ---- play(st, code) : le coup (code canonique et légal) ; la partie finit quand l'adversaire n'a plus de pion
+ //      (w_all) ou plus de coup permis (w_block).
+ function play(st,code){const g=geoWH(st.W,st.H),p=st.turn,b=st.b.slice(),parts=code.split('-');
+  let at=g.byName[parts[0]];const path=[at],caps=[];
+  for(let k=1;k<parts.length;k++){const kk=parts[k].slice(-1),cap=kk==='A'||kk==='W',to=g.byName[cap?parts[k].slice(0,-1):parts[k]];
+   const d=g.nb[at].indexOf(to),c=cap?caught(g,b,at,to,d,kk,p):[];
+   b[at]=-1;b[to]=p;for(const j of c)b[j]=-1;caps.push(c);path.push(to);at=to;}
+  const n={W:st.W,H:st.H,b,turn:1-p},taken=caps.reduce((a,x)=>a+x.length,0);
+  let over=null;
+  if(!b.includes(1-p))over={w:p,why:'w_all'};
+  else if(!canCapture(n,1-p)&&!paikas(n,1-p).length)over={w:p,why:'w_block'};
+  return{st:n,e:{p,code,n:taken},last:{cells:path,caps:[].concat(...caps)},over};}
+
+ // ---- sig(st) : la position (pions et trait), pour compter les répétitions.
+ function sig(st){let s=st.turn+':';for(const v of st.b)s+=v<0?'.':v;return s;}
+ function count(st,p){let n=0;for(const v of st.b)if(v===p)n++;return n;}
+
+ return{rules,geo,geoWH,init,initWH,legalMoves,legal,play,sig,norm,caught,canCapture,count,DIRS,OPP};
+})();
+function faReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>FA.init(FA.rules(r)),sig:FA.sig,play:(st,code)=>{const c=FA.legal(st,code);return c===null?null:FA.play(st,c);}});
+}
+const REGLES={id:'fanorona',v:1,rules:FA.rules,replay:faReplay,legal:(st,code)=>FA.legal(st,code),drawOffer:true};
+/*REGLES-FIN*/
+
+const faCoup=(e,L)=>{const n=e.n||0;
+ if(!n)return e.code;
+ return e.code+' ('+n+' '+(L==='fr'?(n>1?'pris':'pris'):L==='en'?'captured':(n>1?'capturados':'capturado'))+')';};
+const FA_TEXTES={
+ fr:{nom:'Fanorona',phrase:'Prenez tous les pions adverses, en vous approchant d’eux ou en vous en éloignant.',
+  regles:['Réseau de 9 × 5 points ; 22 pions chacun ; seul le centre est vide. Blanc commence.',
+   'Un pion avance d’un pas le long d’une ligne. Il prend en arrivant devant un pion adverse (approche) ou en s’éloignant d’un pion adverse voisin (éloignement) : ce pion et ceux qui le suivent sur la ligne sont pris.',
+   'La prise est obligatoire. Le même pion peut enchaîner d’autres prises, sans repasser par un point ni répéter la direction du pas précédent ; il peut s’arrêter quand il veut.',
+   'Qui prend tous les pions adverses gagne.'],
+  fins:{w_all:'tous les pions adverses pris',w_block:'l’adversaire ne peut plus jouer'},
+  coup:e=>faCoup(e,'fr')},
+ en:{nom:'Fanorona',phrase:'Capture all your opponent’s pieces, by moving towards them or away from them.',
+  regles:['A grid of 9 × 5 points; 22 pieces each; only the centre is empty. White starts.',
+   'A piece moves one step along a line. It captures by stopping in front of an opposing piece (approach) or by moving away from a neighbouring one (withdrawal): that piece and those following it on the line are captured.',
+   'Capturing is compulsory. The same piece may chain further captures, never returning to a point nor repeating the previous direction; it may stop at any time.',
+   'Whoever captures all opposing pieces wins.'],
+  fins:{w_all:'all opposing pieces captured',w_block:'the opponent cannot move'},
+  coup:e=>faCoup(e,'en')},
+ es:{nom:'Fanorona',phrase:'Captura todas las piezas contrarias, acercándote a ellas o alejándote de ellas.',
+  regles:['Una red de 9 × 5 puntos; 22 piezas cada uno; solo el centro está vacío. Empiezan las blancas.',
+   'Una pieza avanza un paso a lo largo de una línea. Captura al detenerse delante de una pieza contraria (aproximación) o al alejarse de una vecina (alejamiento): esa pieza y las que la siguen en la línea son capturadas.',
+   'Capturar es obligatorio. La misma pieza puede encadenar otras capturas, sin volver a un punto ni repetir la dirección del paso anterior; puede detenerse cuando quiera.',
+   'Gana quien captura todas las piezas contrarias.'],
+  fins:{w_all:'todas las piezas contrarias capturadas',w_block:'el adversario no puede jugar'},
+  coup:e=>faCoup(e,'es')},
+};
+
+
+// ---------- strings ----------
+// TEXTES of the engine (fanorona-moteur.js), kept as they are: the name, the end, the moves in words
+const WIKI={fr:'https://fr.wikipedia.org/wiki/Fanorona',en:'https://en.wikipedia.org/wiki/Fanorona',es:'https://es.wikipedia.org/wiki/Fanorona'};
+const FA_I18N={fr:{
+ title:FA_TEXTES.fr.nom,lede:FA_TEXTES.fr.phrase,by:"Un jeu traditionnel de Madagascar.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Blanc (commence)",needConfirm:"Confirmer chaque coup",
+ sizeOpt:"Plateau",sz9:"9 × 5 (Fanoron-tsivy)",sz5:"5 × 5 (Fanoron-dimy)",sz5s:"5 × 5",
+ st_pick:"Choisissez un pion à déplacer.",st_pickCap:"Prise obligatoire : choisissez un pion qui prend (marqué).",
+ st_to:"Choisissez où aller.",st_toCap:"Choisissez où aller : chaque point marqué prend.",
+ st_more:"{n} pris. Continuez la prise avec le même pion, ou arrêtez-vous.",st_more1:"1 pris. Continuez la prise avec le même pion, ou arrêtez-vous.",
+ st_choose:"Deux prises possibles : choisissez.",
+ chA:"Approche ({n})",chW:"Éloignement ({n})",lblA:"A",lblW:"É",stopBtn:"S’arrêter ici",playBtn:"Jouer",
+ pend:"{m} : {n} pris.",pend1:"{m} : 1 pris.",pend0:"{m}.",
+ cnt:"{n} pions",cnt1:"1 pion",
+ boardLbl:"Plateau de Fanorona",
+ rules:`<summary>Règles</summary><p><a href="${WIKI.fr}" target="_blank" rel="noopener">Les règles du Fanorona sur Wikipédia</a> (le 5 × 5, Fanoron-dimy, y est cité : mêmes règles sur un plus petit plateau)</p><p class="hint">Ici :</p><ul><li>qui ne peut plus jouer perd ;</li><li>nulle par accord, ou quand la même position revient une quatrième fois ;</li><li>pas de « vela » (manche de revanche).</li></ul>`
+},en:{
+ title:FA_TEXTES.en.nom,lede:FA_TEXTES.en.phrase,by:"A traditional game from Madagascar.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays White (starts)",needConfirm:"Confirm each move",
+ sizeOpt:"Board",sz9:"9 × 5 (Fanoron-tsivy)",sz5:"5 × 5 (Fanoron-dimy)",sz5s:"5 × 5",
+ st_pick:"Choose a piece to move.",st_pickCap:"Capturing is compulsory: choose a piece that captures (marked).",
+ st_to:"Choose where to go.",st_toCap:"Choose where to go: each marked point captures.",
+ st_more:"{n} captured. Go on capturing with the same piece, or stop.",st_more1:"1 captured. Go on capturing with the same piece, or stop.",
+ st_choose:"Two captures possible: choose.",
+ chA:"Approach ({n})",chW:"Withdrawal ({n})",lblA:"A",lblW:"W",stopBtn:"Stop here",playBtn:"Play",
+ pend:"{m}: {n} captured.",pend1:"{m}: 1 captured.",pend0:"{m}.",
+ cnt:"{n} pieces",cnt1:"1 piece",
+ boardLbl:"Fanorona board",
+ rules:`<summary>Rules</summary><p><a href="${WIKI.en}" target="_blank" rel="noopener">The rules of Fanorona on Wikipedia</a> (the 5 × 5, Fanoron-dimy, is mentioned there: the same rules on a smaller board)</p><p class="hint">Here:</p><ul><li>a player who cannot move loses;</li><li>a draw by agreement, or when the same position comes back a fourth time;</li><li>no “vela” (revenge game).</li></ul>`
+},es:{
+ title:FA_TEXTES.es.nom,lede:FA_TEXTES.es.phrase,by:"Un juego tradicional de Madagascar.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién juega con blancas (empieza)",needConfirm:"Confirmar cada jugada",
+ sizeOpt:"Tablero",sz9:"9 × 5 (Fanoron-tsivy)",sz5:"5 × 5 (Fanoron-dimy)",sz5s:"5 × 5",
+ st_pick:"Elige una pieza para mover.",st_pickCap:"Capturar es obligatorio: elige una pieza que capture (marcada).",
+ st_to:"Elige adónde ir.",st_toCap:"Elige adónde ir: cada punto marcado captura.",
+ st_more:"{n} capturadas. Sigue capturando con la misma pieza, o detente.",st_more1:"1 capturada. Sigue capturando con la misma pieza, o detente.",
+ st_choose:"Dos capturas posibles: elige.",
+ chA:"Aproximación ({n})",chW:"Alejamiento ({n})",lblA:"Ap",lblW:"Al",stopBtn:"Detenerse aquí",playBtn:"Jugar",
+ pend:"{m}: {n} capturadas.",pend1:"{m}: 1 capturada.",pend0:"{m}.",
+ cnt:"{n} piezas",cnt1:"1 pieza",
+ boardLbl:"Tablero de Fanorona",
+ rules:`<summary>Reglas</summary><p><a href="${WIKI.es}" target="_blank" rel="noopener">Las reglas del Fanorona en Wikipedia</a> (el 5 × 5, Fanoron-dimy, se menciona allí: las mismas reglas en un tablero más pequeño)</p><p class="hint">Aquí:</p><ul><li>quien no puede jugar pierde;</li><li>tablas por acuerdo, o cuando la misma posición vuelve por cuarta vez;</li><li>sin «vela» (partida de revancha).</li></ul>`
+}};
+for(const L of ['fr','en','es'])Object.assign(FA_I18N[L],FA_TEXTES[L].fins);
+const FATX=()=>FA_TEXTES[lang]||FA_TEXTES.en;
+const describe=(mv,st)=>{mv=String(mv);let n=0;try{if(st&&st.b&&FA.legal(st,mv)===mv)n=FA.play(st,mv).e.n;}catch(e){}
+  return FATX().coup({code:mv,n});};
+function logNode(e){const s=document.createElement('span');s.className='fam';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code}</span>`+(e.n?`<span class="c">+${e.n}</span>`:'');s.title=FATX().coup(e);return s;}
+const logText=e=>FATX().coup(e);
+
+// ---------- move preparation ----------
+// ui: sel (the move built so far: the piece's point « f2 », then each step « f2-e3A »…), ch (a step that captures both
+// ways, waiting for the choice: {to, A, W} codes), pending (a whole move awaiting confirmation), hover (point, -1)
+const newUi=()=>({sel:null,ch:null,pending:null,hover:-1});
+const preparing=()=>!!(ui.sel||ui.pending);
+function cancelPrep(){ui.sel=null;ui.ch=null;ui.pending=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+// the legal moves of the position to act on, kept while it stays the same
+let LM={st:null,list:[],codes:new Set()};
+function moves(ms){if(LM.st!==ms){const list=FA.legalMoves(ms);LM={st:ms,list,codes:new Set(list.map(m=>m.code))};}return LM;}
+// the next steps after `pre` (a point, or a move begun): Map point → {letters: Set('', 'A', 'W'), codes}
+function nextSteps(ms,pre){const out=new Map(),G=FA.geoWH(ms.W,ms.H),k=pre.split('-').length;
+  for(const m of moves(ms).list){if(!m.code.startsWith(pre+'-'))continue;const parts=m.code.split('-');if(parts.length!==k+1)continue;
+    const tk=parts[k],let_=/[AW]$/.test(tk)?tk.slice(-1):'',i=G.byName[let_?tk.slice(0,-1):tk];
+    if(!out.has(i))out.set(i,{letters:new Set(),codes:{}});const o=out.get(i);o.letters.add(let_);o.codes[let_]=m.code;}
+  return out;}
+const complete=(ms,pre)=>moves(ms).codes.has(pre)&&![...moves(ms).codes].some(c=>c.startsWith(pre+'-'));
+// the pieces that may move now
+function movable(ms){const G=FA.geoWH(ms.W,ms.H),s=new Set();for(const m of moves(ms).list)s.add(G.byName[m.code.split('-')[0]]);return s;}
+// a step taken: the move goes on, waits for its confirmation, or is played (a mouse, « Confirm each move » off)
+function stepTo(code,touch){ui.ch=null;const ms=shown.ms;
+  if(complete(ms,code)){ui.sel=null;if(!confirmOn()&&!touch){send(code);return;}ui.pending=code;renderGame();return;}
+  ui.sel=code;renderGame();}
+function stopHere(){const c=ui.sel;if(!c||!shown||!moves(shown.ms).codes.has(c))return;ui.sel=null;ui.ch=null;send(c);}
+function boardSt(){return shown?shown.ms:null;}
+
+function faBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!(mine&&live)||r.over){ui.sel=null;ui.ch=null;}
+  if(mine&&live&&ui.pending&&FA.legal(ms,ui.pending)===null)ui.pending=null;
+  if(mine&&live&&ui.sel&&ui.sel.includes('-')&&!moves(ms).codes.has(ui.sel)){ui.sel=null;ui.ch=null;}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function faTurnStatus({ms,idle,RST}){const p=ms.turn,cap=FA.canCapture(ms,p),say=x=>solo()?soloWho(p,x):x;
+  if(ui.ch){const A=FA.play(ms,ui.ch.A).e.n-prevN(ms),W=FA.play(ms,ui.ch.W).e.n-prevN(ms);
+    status(say(t('st_choose')),'turn',[RST,{label:t('chA',{n:A}),on:()=>stepTo(ui.ch.A,true)},{label:t('chW',{n:W}),on:()=>stepTo(ui.ch.W,true)}]);return;}
+  if(ui.sel&&ui.sel.includes('-')){const n=FA.play(ms,ui.sel).e.n;
+    status(say(t(n===1?'st_more1':'st_more',{n})),'turn',[RST,{label:t('stopBtn'),primary:true,on:stopHere}]);return;}
+  if(ui.sel){status(say(t(cap?'st_toCap':'st_to')),'turn',[RST]);return;}
+  status(say(t(cap?'st_pickCap':'st_pick')),'turn',idle);}
+const prevN=ms=>ui.sel&&ui.sel.includes('-')?FA.play(ms,ui.sel).e.n:0;
+function pendText(mv,ms){let n=0;try{n=FA.play(ms,mv).e.n;}catch(e){}return [t(n?n===1?'pend1':'pend':'pend0',{m:mv,n}),t('playBtn')];}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function playerCard(el,p,d){const n=FA.count(d.st,p),x=document.createElement('div');x.className='cnt';x.textContent=n===1?t('cnt1'):t('cnt',{n});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown, marked at the point where their piece ends; a click goes there
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;const G=FA.geo(shown.d.st.W);
+  for(const c of anaAlts()){const pts=String(c).split('-'),last=pts[pts.length-1].replace(/[AW]$/,''),i=G.byName[last];if(i!==undefined&&!out.has(i))out.set(i,c);}return out;}
+// A click on a point. Nothing chosen: a piece that may move is chosen. A piece chosen (or a capture begun): a marked
+// point takes the step (a step that captures both ways asks which); another movable piece is chosen instead, before the
+// first step. A move complete awaits confirmation: a second click on its last point plays it. Elsewhere: dropped.
+function onCell(i,touch){if(!view||navAt!==null||!shown)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;const ms=shown.ms,G=FA.geoWH(ms.W,ms.H);
+  if(ui.pending){const pts=ui.pending.split('-'),last=G.byName[pts[pts.length-1].replace(/[AW]$/,'')];
+    if(i===last){PA.hit=true;if(!sending&&Date.now()-PA.t>=PA_GAP)send(ui.pending);return;}
+    ui.pending=null;renderGame();return;}
+  if(ui.ch){   // the choice by a tap on a piece of one of the two lines
+    for(const k of ['A','W']){const c=chCaps(ms,ui.ch[k]);if(c.includes(i)){stepTo(ui.ch[k],touch);return;}}
+    if(i===ui.ch.to)return;ui.ch=null;renderGame();return;}
+  if(i<0){if(ui.sel&&!ui.sel.includes('-')){ui.sel=null;renderGame();}return;}
+  if(ui.sel){const nx=nextSteps(ms,ui.sel).get(i);
+    if(nx){const L=[...nx.letters];if(L.length===1){stepTo(nx.codes[L[0]],touch);return;}
+      ui.ch={to:i,A:nx.codes.A,W:nx.codes.W};renderGame();return;}
+    if(ui.sel.includes('-'))return;   // a capture begun: only its steps (or Stop, Reset)
+    if(G.cells[i].name===ui.sel){ui.sel=null;renderGame();return;}}
+  if(movable(ms).has(i)){ui.sel=G.cells[i].name;ui.ch=null;renderGame();return;}
+  if(ui.sel){ui.sel=null;renderGame();}}
+// the pieces a step code (the last step of a move begun) would capture
+function chCaps(ms,code){const a=ui.sel&&ui.sel.includes('-')?FA.play(ms,ui.sel).last.caps.length:0;return FA.play(ms,code).last.caps.slice(a);}
+$('needConfirm').checked=LS.get('fanorona-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('fanorona-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.pending=null;send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawBoard();}
+if(window.matchMedia)window.matchMedia('(orientation: portrait) and (max-width: 640px)').addEventListener('change',()=>{if(view)renderGame();else GAME.home();});
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// The points every S, row 1 at the bottom (White's side), a to the left; the lines, the diagonals through the strong
+// points; the pieces. While a move is built: its path, the pieces it captures faded and crossed, the next points marked.
+const NS='http://www.w3.org/2000/svg',S=60;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'];
+let GEO=FA.geo(9);
+// On a phone held upright the 9 × 5 board stands (VERT): turned a quarter clockwise, row 1 (White) on the left, a at the
+// top, so that the points are far enough apart for a finger
+let VERT=false;const vertWanted=()=>!!(window.matchMedia&&window.matchMedia('(orientation: portrait) and (max-width: 640px)').matches);
+function XY(i){const c=GEO.cells[i];return VERT?[c.y*S,c.x*S]:[c.x*S,(GEO.H-1-c.y)*S];}
+function piece(g,i,c,op){const [x,y]=XY(i),e=el('circle',{cx:x,cy:y,r:S*.33,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.6,'pointer-events':'none'},g);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,col,w,dash,r,op)=>{const [x,y]=XY(i),e=el('circle',{cx:x,cy:y,r:r||S*.4,fill:'none',stroke:col,'stroke-width':w||2.4,...(dash?{'stroke-dasharray':dash}:{}),'pointer-events':'none'},g);if(op!==undefined)e.setAttribute('opacity',op);return e;};
+const dot=(g,i,col,r,op)=>{const [x,y]=XY(i),e=el('circle',{cx:x,cy:y,r:r||S*.1,fill:col,'pointer-events':'none'},g);if(op!==undefined)e.setAttribute('opacity',op);return e;};
+const cross=(g,i,col,w)=>{const [x,y]=XY(i),k=S*.17;el('path',{d:`M${x-k} ${y-k}L${x+k} ${y+k}M${x+k} ${y-k}L${x-k} ${y+k}`,stroke:col,'stroke-width':w||3,'stroke-linecap':'round','pointer-events':'none'},g);};
+const pathLine=(g,pts,col,w,op)=>{if(pts.length<2)return;el('polyline',{points:pts.map(i=>XY(i).join(',')).join(' '),fill:'none',stroke:col,'stroke-width':w||3,'stroke-linejoin':'round','stroke-linecap':'round',opacity:op===undefined?1:op,'pointer-events':'none'},g);};
+function homeSize(){const s=$('fSize')||$('tSize');return FA.rules({size:s?s.value:9}).size;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:FA.init(FA.rules({size:homeSize()}));
+  GEO=FA.geoWH(st.W,st.H);VERT=vertWanted()&&st.W>st.H;const W=VERT?st.H:st.W,H=VERT?st.W:st.H;   // W × H: as drawn
+  const pad=coordsOn?S*.75:S*.5,vb=[-pad,-S*.5,(W-1)*S+pad+S*.5,(H-1)*S+S*.5+(coordsOn?S*.95:S*.5)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  el('rect',{x:-S*.42,y:-S*.42,width:(W-1)*S+S*.84,height:(H-1)*S+S*.84,rx:S*.22,fill:'var(--brd)',stroke:'var(--brd-e)','stroke-width':2},svg);
+  // the lines: each one drawn once, from a point to its neighbour (right, up, and the two diagonals up)
+  const lines=el('g',{stroke:'var(--grid)','stroke-width':1.6,'stroke-linecap':'round','pointer-events':'none'},svg);
+  for(let i=0;i<GEO.cells.length;i++)for(const d of [0,2,4,7]){const j=GEO.nb[i][d];if(j<0)continue;const [x1,y1]=XY(i),[x2,y2]=XY(j);el('line',{x1,y1,x2,y2},lines);}
+  // the coordinates: under the board the columns (a…), to its left the rows (1… from the bottom); turned: under it the
+  // rows (1… from the left), to its left the columns (a… from the top)
+  const lab=(x,y,s)=>{el('text',{class:'coord',x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=s;};
+  if(coordsOn)for(let k=0;k<W;k++)lab(k*S,(H-1)*S+S*.68,VERT?String(k+1):String.fromCharCode(97+k));
+  if(coordsOn)for(let k=0;k<H;k++)lab(-S*.66,VERT?k*S:(H-1-k)*S,VERT?String.fromCharCode(97+k):String(k+1));
+  // the click targets: one disc per point
+  const pts=el('g',{},svg),mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const click=new Set();
+  // what the board shows: the position, or the move being built (or awaiting confirmation) played on it
+  const built=mine&&(ui.pending||(ui.sel&&ui.sel.includes('-')?ui.sel:null));
+  let b=st.b,path=[],caps=[],capCol=-1;
+  if(built){const x=FA.play(ms,built);b=x.st.b;path=x.last.cells;caps=x.last.caps;capCol=1-ms.turn;}
+  let next=new Map(),mv=new Set();
+  if(mine&&!ui.pending){if(ui.sel)next=nextSteps(ms,ui.sel);if(!ui.sel||!ui.sel.includes('-'))mv=movable(ms);}
+  for(const i of next.keys())click.add(i);for(const i of mv)click.add(i);for(const i of alt.keys())click.add(i);
+  if(ui.ch)for(const k of ['A','W'])for(const j of chCaps(ms,ui.ch[k]))click.add(j);
+  if(ui.pending&&path.length)click.add(path[path.length-1]);
+  for(let i=0;i<GEO.cells.length;i++){const [x,y]=XY(i),e=el('g',{'data-i':i},pts);el('circle',{cx:x,cy:y,r:S*.49,fill:'transparent'},e);if(click.has(i))e.setAttribute('class','pt');}
+  const g=el('g',{'pointer-events':'none'},svg);
+  // the last move (nothing being built): its path and the points emptied by its captures
+  const L=!built&&sh&&sh.d.last;
+  if(L&&L.cells&&L.cells.length>1){pathLine(g,L.cells,'var(--mk)',S*.09,.75);for(const j of L.caps||[])cross(g,j,'var(--cap)',2.2);}
+  if(built)pathLine(g,path,'var(--to)',S*.09,.8);
+  for(let i=0;i<b.length;i++)if(b[i]===0||b[i]===1)piece(g,i,b[i]);
+  for(const j of caps){piece(g,j,capCol,.35);cross(g,j,'var(--cap)',3);}   // captured by the move being built: shown before it is played
+  if(L&&L.cells&&L.cells.length)ring(g,L.cells[L.cells.length-1],'var(--mk)',2.4,null,S*.39,.9);
+  if(mine){
+    if(ui.sel&&!ui.sel.includes('-'))ring(g,GEO.byName[ui.sel],'var(--to)',3.2);
+    else if(built)ring(g,path[path.length-1],'var(--to)',3.2,ui.pending?'5 3':null);
+    if(!ui.sel&&!ui.pending&&!hintOn()){const cap=FA.canCapture(ms,ms.turn);for(const i of mv)ring(g,i,cap?'var(--cap)':'var(--to)',1.6,cap?null:'3 3',S*.39,.7);}
+    if(ui.ch){ring(g,ui.ch.to,'var(--to)',2.6,'4 3',S*.24);
+      for(const k of ['A','W']){const c=chCaps(ms,ui.ch[k]);for(const j of c)ring(g,j,'var(--cap)',3,k==='A'?null:'5 3');
+        if(c.length){const [x,y]=XY(c[0]),lx=x,ly=y-S*.42;const tx=el('text',{x:lx,y:ly,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.26,'font-weight':700,fill:'var(--cap)',stroke:'var(--brd)','stroke-width':3,'paint-order':'stroke'},g);tx.textContent=t(k==='A'?'lblA':'lblW');}}}
+    else for(const [i,o] of next){dot(g,i,o.letters.has('A')||o.letters.has('W')?'var(--cap)':'var(--to)',S*.12,.85);
+      if(ui.hover===i&&o.letters.size===1){const k=[...o.letters][0];if(k)for(const j of chCaps(ms,o.codes[k]))ring(g,j,'var(--cap)',2.4,null,null,.8);}}}
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.6},g);}
+
+// ---------- the interface with common/core.js ----------
+const finText=(why,v)=>v?t(why,v):t(why);
+const GAME={id:'fanorona',seatCol:s=>s?'cBlack':'cWhite',
+  size:'fanorona',i18n:FA_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({size:$(p+'Size')?$(p+'Size').value:9}),
+  replay:REGLES.replay,legal:REGLES.legal,whyText:finText,drawOffer:true,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  board:faBoard,turnStatus:faTurnStatus,pendText,
+  playerCard,logNode,logText,
+  rulesTxt:r=>r.size===5?t('sz5s'):'',
+  sgf:{sz:v=>FA.rules(v).size===5?'5:5':'9:5'},   // one node per move, B for seat 0 (White, who starts), W for seat 1; the moves' codes are the notation
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Size','size','9');   // the board, as last chosen
+for(const p of ['c','a','f','t'])if($(p+'Size'))$(p+'Size').addEventListener('change',()=>{if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
