@@ -8,9 +8,9 @@
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
   { d: '2026-12-15', t: 'jeu', l: 'echecs.html',
-    fr: 'Les Échecs rejoignent les jeux en beta, avec trois variantes : Échecs 960, sans roque et Crazyhouse. On y joue à deux sur le même écran, ou en analyse.',
-    en: 'Chess joins the games in beta, with three variants: Chess960, no castling and Crazyhouse. You can play it with two players on the same screen, or analyse.',
-    es: 'El Ajedrez se suma a los juegos en beta, con tres variantes: Ajedrez 960, sin enroque y Crazyhouse. Se juega entre dos en la misma pantalla, o en análisis.' },
+    fr: 'Les Échecs rejoignent les jeux en beta, avec quatre variantes : Échecs 960, sans roque, Crazyhouse et le Makruk, les échecs thaïlandais. On y joue à deux sur le même écran, ou en analyse.',
+    en: 'Chess joins the games in beta, with four variants: Chess960, no castling, Crazyhouse and Makruk, Thai chess. You can play it with two players on the same screen, or analyse.',
+    es: 'El Ajedrez se suma a los juegos en beta, con cuatro variantes: Ajedrez 960, sin enroque, Crazyhouse y el Makruk, el ajedrez tailandés. Se juega entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',
