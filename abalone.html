@@ -94,27 +94,23 @@ ol.log .abm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-vari
       </div>
       <form class="form" id="createForm" hidden>
         <label for="cStart"><span data-i18n="startOpt">Starting position</span><select id="cStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
-        <label for="cLimit"><span data-i18n="limitOpt">Move limit</span><select id="cLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
         <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
         <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
         <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
       </form>
       <form class="form" id="aiForm" hidden>
         <label for="aStart"><span data-i18n="startOpt">Starting position</span><select id="aStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
-        <label for="aLimit"><span data-i18n="limitOpt">Move limit</span><select id="aLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
         <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
         <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="faceForm" hidden>
         <label for="fStart"><span data-i18n="startOpt">Starting position</span><select id="fStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
-        <label for="fLimit"><span data-i18n="limitOpt">Move limit</span><select id="fLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
         <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="testForm" hidden>
         <label for="tStart"><span data-i18n="startOpt">Starting position</span><select id="tStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
-        <label for="tLimit"><span data-i18n="limitOpt">Move limit</span><select id="tLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="loadForm" hidden>
@@ -201,12 +197,12 @@ const AB=(()=>{
  const EMPTY=-1,WIN=6,ROWS='abcdefghi';
  // les six directions, en (rangée, diagonale) : 0 E, 1 O, 2 NE, 3 SO, 4 NO, 5 SE ; d^1 est l'opposée
  const DIRS=[[0,1],[0,-1],[1,1],[-1,-1],[1,0],[-1,0]];
- const STARTS=['classic','belgian','german'],LIMITS=[0,200];
+ const STARTS=['classic','belgian','german'];
 
- // ---- rules(src) : start (position de départ), limit (nombre de coups, 0 : aucune limite).
+ // ---- rules(src) : start (position de départ).
  function rules(src){
-  const s=src&&src.start,l=+(src&&src.limit);
-  return{start:STARTS.includes(s)?s:'classic',limit:LIMITS.includes(l)?l:0};
+  const s=src&&src.start;
+  return{start:STARTS.includes(s)?s:'classic'};
  }
 
  // ---- Géométrie : r rangée 0 (a) à 8 (i), c diagonale 0 (1) à 8 (9), case valide si |r - c| <= 4 ; 61 cases.
@@ -229,7 +225,7 @@ const AB=(()=>{
  function init(r){
   const b=new Int8Array(NC).fill(EMPTY);
   for(let p=0;p<2;p++)for(const n of SETUP[r.start][p])b[byName[n]]=p;
-  return{b,turn:0,ply:0,out:[0,0],limit:r.limit};
+  return{b,turn:0,ply:0,out:[0,0]};
  }
 
  // Tous les coups du camp p sur b : {code, g (cases de la file, dans l'ordre du code), d (direction), k (billes
@@ -286,11 +282,10 @@ const AB=(()=>{
   return null;
  }
 
- // ---- play(st, code) : over : w_six (six billes éjectées), w_limit (la limite de coups : le plus d'éjections),
- //      w_limit_tie (la limite, à égalité : nulle), w_stuck (l'adversaire n'a aucun coup : il perd).
+ // ---- play(st, code) : over : w_six (six billes éjectées), w_stuck (l'adversaire n'a aucun coup : il perd).
  function play(st,code){
   const p=st.turn,mv=gen(st.b,p,false).find(m=>m.code===code);
-  const n={b:st.b.slice(),turn:1-p,ply:st.ply+1,out:st.out.slice(),limit:st.limit};
+  const n={b:st.b.slice(),turn:1-p,ply:st.ply+1,out:st.out.slice()};
   const{g,d,k}=mv,from=g.slice(),to=g.map(c=>NB[c*6+d]),push=[];
   if(k>0){   // la file adverse avance d'une case, de la plus lointaine à la plus proche ; la dernière sort peut-être
    let c=NB[g[g.length-1]*6+d];const opp=[];for(let s=0;s<k;s++){opp.push(c);c=NB[c*6+d];}
@@ -303,7 +298,6 @@ const AB=(()=>{
   let over=null;
   if(n.out[1-p]>=WIN)over={w:p,why:'w_six',v:{a:n.out[1],b:n.out[0]}};
   else if(!gen(n.b,1-p,true).length)over={w:p,why:'w_stuck'};
-  else if(n.limit&&n.ply>=n.limit){const a=n.out[1],b=n.out[0];over=a===b?{w:-1,why:'w_limit_tie',v:{a,b}}:{w:a>b?0:1,why:'w_limit',v:{a,b}};}
   return{st:n,e,last:{from,to,push},over};
  }
 
@@ -326,21 +320,21 @@ const AB_TEXTES={
    'À son tour, on déplace d’une case une bille, ou une file de deux ou trois de ses billes alignées et voisines, toutes dans la même direction : en ligne, dans l’axe de la file, ou de côté, vers des cases vides.',
    'En ligne, une file plus nombreuse pousse les billes adverses qui lui font face : deux contre une, trois contre une ou deux. Il faut derrière elles une case vide ou le bord. À nombre égal, ou si une de vos billes ferme la file adverse, on ne pousse pas. Un déplacement de côté ne pousse jamais.',
    'Une bille poussée hors du plateau est éjectée ; on ne sort jamais une de ses propres billes. Gagne qui éjecte six billes adverses.'],
-  fins:{w_six:'six billes adverses éjectées',w_limit:'la limite de coups : Noir a éjecté {a} billes, Blanc {b}',w_limit_tie:'la limite de coups, {a} billes éjectées chacun',w_stuck:'l’adversaire n’a plus aucun coup'},
+  fins:{w_six:'six billes adverses éjectées',w_stuck:'l’adversaire n’a plus aucun coup'},
   coup:e=>e.code+(e.x?' (éjecte une bille)':e.k?' (pousse)':'')},
  en:{nom:'Abalone',phrase:'Push six of your opponent’s marbles off the board.',
   regles:['Each player has fourteen marbles. Black starts.',
    'In turn, move one marble, or a line of two or three of your marbles side by side, one space, all in the same direction: in line, along the line’s own axis, or sideways, into empty spaces.',
    'In line, a larger line pushes the opposing marbles in front of it: two against one, three against one or two. There must be an empty space or the edge behind them. With equal numbers, or if one of your marbles closes the opposing line, there is no push. A sideways move never pushes.',
    'A marble pushed off the board is out; you never push one of your own off. The first to push out six opposing marbles wins.'],
-  fins:{w_six:'six opposing marbles pushed off',w_limit:'the move limit: Black pushed off {a} marbles, White {b}',w_limit_tie:'the move limit, {a} marbles pushed off each',w_stuck:'the opponent has no move left'},
+  fins:{w_six:'six opposing marbles pushed off',w_stuck:'the opponent has no move left'},
   coup:e=>e.code+(e.x?' (pushes a marble off)':e.k?' (pushes)':'')},
  es:{nom:'Abalone',phrase:'Empuja seis canicas del adversario fuera del tablero.',
   regles:['Cada jugador tiene catorce canicas. Empiezan las negras.',
    'En tu turno, mueve una casilla una canica, o una fila de dos o tres de tus canicas alineadas y vecinas, todas en la misma dirección: en línea, en el eje de la fila, o de lado, hacia casillas vacías.',
    'En línea, una fila más numerosa empuja las canicas contrarias que tiene delante: dos contra una, tres contra una o dos. Detrás de ellas debe haber una casilla vacía o el borde. Con igual número, o si una canica tuya cierra la fila contraria, no se empuja. Un movimiento de lado nunca empuja.',
    'Una canica empujada fuera del tablero queda eliminada; nunca se saca una canica propia. Gana quien elimina seis canicas contrarias.'],
-  fins:{w_six:'seis canicas contrarias eliminadas',w_limit:'el límite de jugadas: las negras eliminaron {a} canicas, las blancas {b}',w_limit_tie:'el límite de jugadas, {a} canicas eliminadas cada uno',w_stuck:'el adversario ya no tiene jugada'},
+  fins:{w_six:'seis canicas contrarias eliminadas',w_stuck:'el adversario ya no tiene jugada'},
   coup:e=>e.code+(e.x?' (elimina una canica)':e.k?' (empuja)':'')},
 };
 const ruleLi=(L,lab,note)=>`<ul>${AB_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[AB_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
@@ -348,34 +342,31 @@ const AB_I18N={fr:{
  title:AB_TEXTES.fr.nom,lede:AB_TEXTES.fr.phrase,by:"Un jeu de Michel Lalet et Laurent Lévi, édité par Asmodée.",
  cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
  startOpt:"Position de départ",st_classic:"Classique",st_belgian:"Marguerite belge",st_german:"Marguerite allemande",
- limitOpt:"Limite de coups",lim_0:"Aucune",lim_200:"200 coups",limTxt:"limite de 200 coups",
  st_pick:"Choisissez une, deux ou trois de vos billes alignées.",st_dir:"Touchez une flèche : la direction du coup.",st_none:"Ces billes ne peuvent pas bouger : choisissez-en d’autres.",
  outN:"{n} éjectée(s) sur 6",out0:"aucune éjectée",
  lvd_ab:"recherche alpha-bêta, profondeur {n}",
  boardLbl:"Plateau d’"+AB_TEXTES.fr.nom,
- rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Déplacement','Poussée (sumito)','Fin','Notation'],'les rangées a à i partent du côté de Noir, les diagonales 1 à 9 de la gauche. Un coup s’écrit : les billes déplacées (les deux bouts de la file), puis l’arrivée de la dernière écrite. « c3-d4 » : une bille ; « a1a3-a4 » : la file a1-a3 avance d’une case ; « c3c5-d6 » : la file c3-c5 monte de côté. Positions de départ : classique, ou les marguerites belge (celle des tournois) et allemande. Choix du site : une position revenue pour la quatrième fois fait la partie nulle ; avec la limite de 200 coups, gagne au bout qui a éjecté le plus de billes.')}
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Déplacement','Poussée (sumito)','Fin','Notation'],'les rangées a à i partent du côté de Noir, les diagonales 1 à 9 de la gauche. Un coup s’écrit : les billes déplacées (les deux bouts de la file), puis l’arrivée de la dernière écrite. « c3-d4 » : une bille ; « a1a3-a4 » : la file a1-a3 avance d’une case ; « c3c5-d6 » : la file c3-c5 monte de côté. Positions de départ : classique, ou les marguerites belge (celle des tournois) et allemande. Choix du site : une position revenue pour la quatrième fois fait la partie nulle.')}
  <p class="hint" style="margin-top:.6em">Abalone — Michel Lalet et Laurent Lévi (1987), édité par Asmodée, présenté ici avec leur accord ; règles redites avec nos mots, plateau et billes dessinés par le site.</p>`
 },en:{
  title:AB_TEXTES.en.nom,lede:AB_TEXTES.en.phrase,by:"A game by Michel Lalet and Laurent Lévi, published by Asmodee.",
  cWhite:"White",cBlack:"Black",firstIs:"Who starts",needConfirm:"Confirm each move",
  startOpt:"Starting position",st_classic:"Standard",st_belgian:"Belgian daisy",st_german:"German daisy",
- limitOpt:"Move limit",lim_0:"None",lim_200:"200 moves",limTxt:"200-move limit",
  st_pick:"Choose one, two or three of your marbles in a line.",st_dir:"Touch an arrow: the direction of the move.",st_none:"These marbles cannot move: choose others.",
  outN:"{n} pushed off out of 6",out0:"none pushed off",
  lvd_ab:"alpha-beta search, depth {n}",
  boardLbl:AB_TEXTES.en.nom+" board",
- rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Move','Push (sumito)','End','Notation'],'rows a to i start from Black’s side, diagonals 1 to 9 from the left. A move is written as the marbles moved (the two ends of the line), then the arrival of the last one written. “c3-d4”: one marble; “a1a3-a4”: the line a1-a3 moves on one space; “c3c5-d6”: the line c3-c5 steps sideways. Starting positions: standard, or the Belgian daisy (the tournament one) and the German daisy. The site’s choices: a position that comes back a fourth time draws the game; with the 200-move limit, the player who has pushed off more marbles wins at the end.')}
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Move','Push (sumito)','End','Notation'],'rows a to i start from Black’s side, diagonals 1 to 9 from the left. A move is written as the marbles moved (the two ends of the line), then the arrival of the last one written. “c3-d4”: one marble; “a1a3-a4”: the line a1-a3 moves on one space; “c3c5-d6”: the line c3-c5 steps sideways. Starting positions: standard, or the Belgian daisy (the tournament one) and the German daisy. The site’s choice: a position that comes back a fourth time draws the game.')}
  <p class="hint" style="margin-top:.6em">Abalone — Michel Lalet and Laurent Lévi (1987), published by Asmodee, shown here with their agreement; rules retold in our own words, board and marbles drawn by the site.</p>`
 },es:{
  title:AB_TEXTES.es.nom,lede:AB_TEXTES.es.phrase,by:"Un juego de Michel Lalet y Laurent Lévi, editado por Asmodee.",
  cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
  startOpt:"Posición inicial",st_classic:"Clásica",st_belgian:"Margarita belga",st_german:"Margarita alemana",
- limitOpt:"Límite de jugadas",lim_0:"Ninguno",lim_200:"200 jugadas",limTxt:"límite de 200 jugadas",
  st_pick:"Elige una, dos o tres de tus canicas alineadas.",st_dir:"Toca una flecha: la dirección de la jugada.",st_none:"Estas canicas no pueden moverse: elige otras.",
  outN:"{n} eliminada(s) de 6",out0:"ninguna eliminada",
  lvd_ab:"búsqueda alfa-beta, profundidad {n}",
  boardLbl:"Tablero de "+AB_TEXTES.es.nom,
- rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Movimiento','Empuje (sumito)','Final','Notación'],'las filas a a i empiezan del lado de las negras, las diagonales 1 a 9 por la izquierda. Una jugada se escribe con las canicas movidas (los dos extremos de la fila) y luego la llegada de la última escrita. «c3-d4»: una canica; «a1a3-a4»: la fila a1-a3 avanza una casilla; «c3c5-d6»: la fila c3-c5 se desplaza de lado. Posiciones iniciales: clásica, o las margaritas belga (la de los torneos) y alemana. Elecciones del sitio: una posición que vuelve por cuarta vez hace tablas; con el límite de 200 jugadas, al final gana quien ha eliminado más canicas.')}
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Movimiento','Empuje (sumito)','Final','Notación'],'las filas a a i empiezan del lado de las negras, las diagonales 1 a 9 por la izquierda. Una jugada se escribe con las canicas movidas (los dos extremos de la fila) y luego la llegada de la última escrita. «c3-d4»: una canica; «a1a3-a4»: la fila a1-a3 avanza una casilla; «c3c5-d6»: la fila c3-c5 se desplaza de lado. Posiciones iniciales: clásica, o las margaritas belga (la de los torneos) y alemana. Elección del sitio: una posición que vuelve por cuarta vez hace tablas.')}
  <p class="hint" style="margin-top:.6em">Abalone — Michel Lalet y Laurent Lévi (1987), editado por Asmodee, presentado aquí con su acuerdo; reglas contadas con nuestras palabras, tablero y canicas dibujados por el sitio.</p>`
 }};
 for(const L of ['fr','en','es'])Object.assign(AB_I18N[L],AB_TEXTES[L].fins);
@@ -689,20 +680,19 @@ const homeStart=()=>AB.rules({start:LS.get('abalone-start','classic')}).start;
 const GAME={id:'abalone',seatCol:s=>s?'cWhite':'cBlack',
   size:'abalone',i18n:AB_I18N,
   rules:REGLES.rules,
-  form:p=>REGLES.rules({start:$(p+'Start')?$(p+'Start').value:'classic',limit:$(p+'Limit')?+$(p+'Limit').value:0}),
+  form:p=>REGLES.rules({start:$(p+'Start')?$(p+'Start').value:'classic'}),
   replay:abGameReplay,legal:REGLES.legal,whyText:finText,
   enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
   again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second touch on its arrow plays it
   board:abBoard,turnStatus:abTurnStatus,
   playerCard,logNode,logText,
-  rulesTxt:r=>[r.start!=='classic'?t('st_'+r.start):'',r.limit?t('limTxt'):''].filter(Boolean).join(', '),
+  rulesTxt:r=>r.start!=='classic'?t('st_'+r.start):'',
   sgf:{},   // no SGF number for Abalone: the moves' codes are the notation (« a1a3-a4 »), the rules in XR
   home:()=>{shown=null;drawBoard();},
   levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
   aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||AbaloneAI()).search(aiPos(st),opt),
   evalInfo};
 formKeep('Start','start','classic');   // the starting position, as last chosen
-formKeep('Limit','limit','0');   // the move limit, as last chosen
 for(const p of ['c','a','f','t'])if($(p+'Start'))$(p+'Start').addEventListener('change',()=>{if(!view)GAME.home();});
 coreStart();
 </script>
