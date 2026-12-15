@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gomoku</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Gomoku: palette (light, dark), the board and its stones; the shared layout is in common/games.css */
+:root{
+  --bg:#e6e1d4;--panel:#f3efe5;--ink:#1d2024;--muted:#5d6168;--line:#d2cbb9;
+  --accent:#2f5d8a;--accent-ink:#ffffff;--danger:#b3261e;
+  --ring-b:transparent;--ring-w:rgba(0,0,0,.55);
+  --board-ar:1/1;color-scheme:light;
+  --gboard:#dcb878;--lab:rgba(60,42,18,.75);--ggrid:rgba(60,42,18,.78);--gstar:rgba(60,42,18,.88);
+  --gb:#1b1d20;--gbe:#000;--gw:#f8f7f2;--gwe:rgba(0,0,0,.8);--mk:#c0392b;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15181c;--panel:#1d2126;--ink:#e4e7ea;--muted:#9aa1a9;--line:#2c3239;
+  --accent:#7fb0e0;--accent-ink:#0d1a26;--danger:#f2867d;
+  --ring-b:rgba(255,255,255,.6);--ring-w:transparent;color-scheme:dark;
+  --gboard:#b8965c;--lab:rgba(40,26,10,.85);--ggrid:rgba(40,26,10,.8);--gstar:rgba(40,26,10,.9);--gw:#f3f1ea;--gwe:rgba(0,0,0,.8);--mk:#c0392b;}}
+:root[data-theme="dark"]{
+  --bg:#15181c;--panel:#1d2126;--ink:#e4e7ea;--muted:#9aa1a9;--line:#2c3239;
+  --accent:#7fb0e0;--accent-ink:#0d1a26;--danger:#f2867d;
+  --ring-b:rgba(255,255,255,.6);--ring-w:transparent;color-scheme:dark;
+  --gboard:#b8965c;--lab:rgba(40,26,10,.85);--ggrid:rgba(40,26,10,.8);--gstar:rgba(40,26,10,.9);--gw:#f3f1ea;--gwe:rgba(0,0,0,.8);--mk:#c0392b;}
+/* the wooden board, edge to edge in its frame, on every screen */
+.board,html.ingame:not(.wide) .board{--bp:0px;padding:0;background:var(--gboard);border:0;border-radius:6px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.08),0 14px 34px -18px rgba(40,25,10,.55)}
+.board .pt{cursor:pointer}
+.board .coord{fill:var(--lab);font-family:var(--f-mono)}
+/* the seat's colour on the players' cards (unknown until the swap choice), in the bar's choice buttons */
+.dot.gst{width:16px;height:16px;border-radius:50%;box-sizing:border-box}
+.player .who{padding:2px 0 2px 2px}
+.gst.b{background:var(--gb);border:1px solid #000;box-shadow:0 0 0 1px var(--ring-b)}
+.gst.w{background:var(--gw);border:1px solid rgba(0,0,0,.6)}
+.gst.u{background:none;border:1.5px dashed var(--muted)}
+.notice button .gst{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.notice.choose .btns{flex-wrap:wrap;justify-content:center;row-gap:4px}
+@media (max-width:560px){.notice.choose{height:auto;min-height:var(--barH);align-items:stretch}}
+.notice.choose button{padding:4px 9px}
+@media (max-width:560px){.notice.choose{gap:3px}.notice.choose .msg{-webkit-line-clamp:1;line-clamp:1}}
+</style>
+<style>
+/* accueil : ce qui est propre au Gomoku ; le reste dans common/accueil.css. Le fond : le plateau en fin de partie. */
+:root{--accImgL:url(../img/accueil/gomoku.svg);--accImgD:url(../img/accueil/gomoku-dark.svg);--accWoodL:#dcb878;--accWoodD:#b8965c;--accR:1;--accTintL:#2f5d8a;--accTintD:#7fb0e0}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="gomoku.html"><b id="ttl" style="font-weight:inherit">Gomoku</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="gm-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxtN">Both sides on this screen: stepping back, variations.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cReg"><span data-i18n="regOpt">Rule</span><select id="cReg"><option value="std" data-i18n="reg_std">Standard</option><option value="libre" data-i18n="reg_libre">Freestyle</option></select></label>
+        <label for="cOuv"><span data-i18n="ouvOpt">Opening</span><select id="cOuv"><option value="swap2" data-i18n="ouv_swap2">Swap2</option><option value="swap" data-i18n="ouv_swap">Swap</option><option value="aucune" data-i18n="ouv_aucune">None</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aReg"><span data-i18n="regOpt">Rule</span><select id="aReg"><option value="std" data-i18n="reg_std">Standard</option><option value="libre" data-i18n="reg_libre">Freestyle</option></select></label>
+        <label for="aOuv"><span data-i18n="ouvOpt">Opening</span><select id="aOuv"><option value="swap2" data-i18n="ouv_swap2">Swap2</option><option value="swap" data-i18n="ouv_swap">Swap</option><option value="aucune" data-i18n="ouv_aucune">None</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fReg"><span data-i18n="regOpt">Rule</span><select id="fReg"><option value="std" data-i18n="reg_std">Standard</option><option value="libre" data-i18n="reg_libre">Freestyle</option></select></label>
+        <label for="fOuv"><span data-i18n="ouvOpt">Opening</span><select id="fOuv"><option value="swap2" data-i18n="ouv_swap2">Swap2</option><option value="swap" data-i18n="ouv_swap">Swap</option><option value="aucune" data-i18n="ouv_aucune">None</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tReg"><span data-i18n="regOpt">Rule</span><select id="tReg"><option value="std" data-i18n="reg_std">Standard</option><option value="libre" data-i18n="reg_libre">Freestyle</option></select></label>
+        <label for="tOuv"><span data-i18n="ouvOpt">Opening</span><select id="tOuv"><option value="swap2" data-i18n="ouv_swap2">Swap2</option><option value="swap" data-i18n="ouv_swap">Swap</option><option value="aucune" data-i18n="ouv_aucune">None</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 660 660" role="img" aria-label="Gomoku board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Gomoku =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/gomoku-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written around
+// it. No computer opponent for now (decision of Thibault, 15.12.2026). Seats: 0 = the first player (who places the swap
+// opening; with no opening, Black); colours are chosen in the opening (st.col[seat]: 0 not yet, 1 black, 2 white).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Tous les noms de premier niveau de la section commencent par GMK / gm.
+const GMK=(()=>{
+ const N=15,NN=N*N,DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+ const BLACK=1,WHITE=2;
+ // l'ordre des couleurs des pierres d'ouverture : les trois premières, puis les deux de plus du swap2
+ const OPEN=[BLACK,WHITE,BLACK],ADD=[WHITE,BLACK];
+
+ // ---- rules(src) : regle 'std' (exactement cinq) ou 'libre' (cinq ou plus) ; ouverture 'swap2', 'swap' ou 'aucune'.
+ function rules(src){
+  const r=src&&src.regle,o=src&&src.ouverture;
+  return{regle:r==='libre'?'libre':'std',ouverture:o==='swap'||o==='aucune'?o:'swap2'};
+ }
+
+ const nameOf=i=>String.fromCharCode(97+i%N)+(N-((i/N)|0));
+ const byName={};for(let i=0;i<NN;i++)byName[nameOf(i)]=i;
+ function geo(){const cells=[];for(let i=0;i<NN;i++)cells.push({i,x:i%N,y:(i/N)|0,name:nameOf(i)});return{n:N,cells,byName};}
+
+ // ---- init : le plateau vide. ph : 'open' (les trois pierres), 'choose' (le second choisit), 'add' (les deux de
+ //      plus), 'choose1' (le premier choisit), 'play'. k : pierres déjà posées dans la phase. col : la couleur de chaque
+ //      siège (0 tant qu'elle n'est pas choisie). mv : la couleur à poser en jeu. n : pierres sur le plateau.
+ function init(r){
+  const st={b:new Int8Array(NN),ph:'open',k:0,col:[0,0],turn:0,mv:BLACK,n:0,std:r.regle!=='libre',sw2:r.ouverture==='swap2'};
+  if(r.ouverture==='aucune'){st.ph='play';st.col=[BLACK,WHITE];}
+  return st;
+ }
+ const clone=st=>({...st,b:st.b.slice(),col:st.col.slice()});
+
+ // la couleur de la pierre que la phase demande (0 : aucune pierre, un choix de couleur)
+ function stoneCol(st){
+  if(st.ph==='open')return OPEN[st.k];
+  if(st.ph==='add'||st.ph==='choose'&&st.sw2)return ADD[st.ph==='add'?st.k:0];
+  if(st.ph==='play')return st.mv;
+  return 0;
+ }
+
+ // ---- legalMoves : les intersections libres quand une pierre est à poser ; « black » et « white » quand une couleur
+ //      est à choisir (et, au premier choix du swap2, les intersections libres : les deux pierres de plus).
+ function legalMoves(st){
+  const out=[];
+  if(st.ph==='choose'||st.ph==='choose1')out.push({code:'black'},{code:'white'});
+  if(stoneCol(st))for(let i=0;i<NN;i++)if(!st.b[i])out.push({code:nameOf(i),i});
+  return out;
+ }
+
+ // ---- legal : tolérant (majuscules, espaces, « H8 »), le code canonique ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim().toLowerCase();
+  if(c==='black'||c==='white')return st.ph==='choose'||st.ph==='choose1'?c:null;
+  const i=byName[c];
+  if(i===undefined||st.b[i]||!stoneCol(st))return null;
+  return c;
+ }
+
+ // les lignes gagnantes passant par i (couleur c) : chaque ligne, la liste de ses cases ; règle standard : longueur
+ // exactement cinq, règle libre : cinq ou plus
+ function linesAt(b,i,c,std){
+  const x=i%N,y=(i/N)|0,out=[];
+  for(const [dx,dy] of DIRS){const cells=[i];
+   for(const s of [1,-1]){let nx=x+dx*s,ny=y+dy*s;while(nx>=0&&nx<N&&ny>=0&&ny<N&&b[ny*N+nx]===c){cells.push(ny*N+nx);nx+=dx*s;ny+=dy*s;}}
+   if(std?cells.length===5:cells.length>=5)out.push(cells.sort((p,q)=>p-q));}
+  return out;
+ }
+
+ // ---- play : la pierre posée (ou le choix), la phase suivante ; la fin quand une ligne gagne ou que le plateau est plein.
+ function play(st,code){
+  const n=clone(st),p=st.turn;
+  if(code==='black'||code==='white'){
+   const c=code==='black'?BLACK:WHITE;
+   n.col[p]=c;n.col[1-p]=3-c;n.ph='play';n.k=0;n.mv=WHITE;n.turn=n.col[0]===WHITE?0:1;
+   return{st:n,e:{p,code,c},last:{cells:[]},over:null};
+  }
+  const i=byName[code],c=stoneCol(st);
+  n.b[i]=c;n.n++;
+  const e={p,code,c};
+  let over=null,lines=[];
+  if(st.ph==='open'){n.k++;if(n.k===3){n.ph='choose';n.k=0;n.turn=1;}}
+  else if(st.ph==='choose'){n.ph='add';n.k=1;}
+  else if(st.ph==='add'){n.ph='choose1';n.k=0;n.turn=0;}
+  else{
+   lines=linesAt(n.b,i,c,st.std);
+   if(lines.length){over={w:p,why:'w_five',v:{n:lines.length}};}
+   else if(n.n===NN)over={w:-1,why:'w_full'};
+   else{n.mv=3-c;n.turn=1-p;}
+  }
+  return{st:n,e,last:{cells:[i],lines},over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,linesAt,stoneCol,nameOf,N,NN,BLACK,WHITE};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées
+function gmReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>GMK.init(GMK.rules(r)),play:(st,code)=>{const c=GMK.legal(st,code);return c===null?null:GMK.play(st,c);}});
+}
+const REGLES={id:'gomoku',v:1,drawOffer:true,rules:GMK.rules,replay:gmReplay,legal:(st,code)=>GMK.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (gomoku-moteur.js), kept as they are
+const GM_TEXTES={
+ fr:{nom:'Gomoku',phrase:'Alignez cinq pierres.',
+  fins:{w_five:'cinq alignées',w_full:'plateau plein'},
+  coup:e=>e.code==='black'?'prend Noir':e.code==='white'?'prend Blanc':(e.c===1?'noire ':'blanche ')+e.code},
+ en:{nom:'Gomoku',phrase:'Line up five stones.',
+  fins:{w_five:'five in a row',w_full:'board full'},
+  coup:e=>e.code==='black'?'takes Black':e.code==='white'?'takes White':(e.c===1?'black ':'white ')+e.code},
+ es:{nom:'Gomoku',phrase:'Alinea cinco piedras.',
+  fins:{w_five:'cinco en línea',w_full:'tablero lleno'},
+  coup:e=>e.code==='black'?'toma Negras':e.code==='white'?'toma Blancas':(e.c===1?'negra ':'blanca ')+e.code},
+};
+const GM_I18N={fr:{
+ title:GM_TEXTES.fr.nom,lede:GM_TEXTES.fr.phrase,by:"Un jeu traditionnel d’Asie de l’Est, sur un plateau de 15 × 15.",
+ regOpt:"Règle",reg_std:"Standard : exactement cinq",reg_libre:"Libre : cinq ou plus",ouvOpt:"Ouverture",ouv_swap2:"Swap2",ouv_swap:"Swap",ouv_aucune:"Aucune : Noir commence",
+ rt_std:"standard",rt_libre:"libre",rt_swap2:"swap2",rt_swap:"swap",rt_aucune:"sans ouverture",
+ firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ black:"Noir",white:"Blanc",colw_1:"noire",colw_2:"blanche",
+ n_open:"Posez l’ouverture : pierre {k} sur 3 ({col}).",
+ n_choose:"Choisissez : Noir, Blanc, ou 2 pierres de plus.",n_chooseS:"Choisissez votre couleur : Noir ou Blanc.",
+ n_add:"Posez la pierre {col} ({k} sur 2) ; {name} choisira ensuite sa couleur.",n_choose1:"Deux pierres de plus ont été posées : choisissez votre couleur.",
+ st_play:"À vous de jouer ({color}).",
+ st_openOther:"{name} pose l’ouverture.",st_chooseOther:"{name} choisit sa couleur, ou 2 pierres de plus.",st_chooseSOther:"{name} choisit sa couleur.",
+ st_addOther:"{name} pose 2 pierres de plus.",st_turnC:"Au tour de {name} ({color}).",
+ pend:"Pierre {col} en {c}.",confirm1:"Poser",
+ bBlack:"Noir",bWhite:"Blanc",bAdd:"+2 pierres",takeBlack:"Prendre Noir",takeBlackSub:"Blanc joue le prochain coup.",takeWhite:"Prendre Blanc",takeWhiteSub:"Le prendre, c’est jouer le prochain coup.",
+ add2:"Ajouter 2 pierres",add2Sub:"1 blanche puis 1 noire ; l’autre joueur choisit ensuite sa couleur.",
+ d_B:"Prendre Noir",d_W:"Prendre Blanc",l_B:"prend Noir",l_W:"prend Blanc",
+ w_five2:"deux lignes de cinq d’un coup",
+ boardLbl:"Plateau de Gomoku 15 par 15",
+ rules:`<summary>Règles</summary><p><a href="https://fr.wikipedia.org/wiki/Gomoku" target="_blank" rel="noopener">Les règles du Gomoku sur Wikipédia</a></p><p class="hint">Ici, plateau de 15 × 15 et règles de la fédération internationale (RIF) :</p><ul>
+ <li>règle standard : il faut exactement cinq pierres ; six ou plus ne gagnent pas, pour Noir comme pour Blanc, et la partie continue. Un coup qui fait cinq dans une direction gagne, même s’il fait six dans une autre. Règle libre : cinq ou plus ;</li>
+ <li>swap2 : le premier joueur pose deux noires et une blanche ; le second prend Noir ou Blanc, ou pose une blanche et une noire de plus et laisse le premier choisir. Blanc joue ensuite. Swap : sans les deux pierres de plus ;</li>
+ <li>plateau plein : nulle. La nulle peut aussi se conclure d’un commun accord.</li></ul>`
+},en:{
+ title:GM_TEXTES.en.nom,lede:GM_TEXTES.en.phrase,by:"A traditional game from East Asia, on a 15 × 15 board.",
+ regOpt:"Rule",reg_std:"Standard: exactly five",reg_libre:"Freestyle: five or more",ouvOpt:"Opening",ouv_swap2:"Swap2",ouv_swap:"Swap",ouv_aucune:"None: Black starts",
+ rt_std:"standard",rt_libre:"freestyle",rt_swap2:"swap2",rt_swap:"swap",rt_aucune:"no opening",
+ firstIs:"Who starts",needConfirm:"Confirm each move",
+ black:"Black",white:"White",colw_1:"black",colw_2:"white",
+ n_open:"Place the opening: stone {k} of 3 ({col}).",
+ n_choose:"Your choice: Black, White, or 2 more stones.",n_chooseS:"Choose your colour: Black or White.",
+ n_add:"Place the {col} stone ({k} of 2); {name} then chooses a colour.",n_choose1:"Two more stones were placed: choose your colour.",
+ st_play:"Your move ({color}).",
+ st_openOther:"{name} is placing the opening.",st_chooseOther:"{name} is choosing a colour, or 2 more stones.",st_chooseSOther:"{name} is choosing a colour.",
+ st_addOther:"{name} is placing 2 more stones.",st_turnC:"{name} to move ({color}).",
+ pend:"{col} stone at {c}.",confirm1:"Place",
+ bBlack:"Black",bWhite:"White",bAdd:"+2 stones",takeBlack:"Take Black",takeBlackSub:"White plays the next move.",takeWhite:"Take White",takeWhiteSub:"Taking it means playing the next move.",
+ add2:"Add 2 stones",add2Sub:"1 white, then 1 black; the other player then chooses a colour.",
+ d_B:"Take Black",d_W:"Take White",l_B:"takes Black",l_W:"takes White",
+ w_five2:"two lines of five at once",
+ boardLbl:"15 by 15 Gomoku board",
+ rules:`<summary>Rules</summary><p><a href="https://en.wikipedia.org/wiki/Gomoku" target="_blank" rel="noopener">The rules of Gomoku on Wikipedia</a></p><p class="hint">Here, a 15 × 15 board and the rules of the international federation (RIF):</p><ul>
+ <li>standard rule: exactly five stones are needed; six or more do not win, for Black and White alike, and the game goes on. A move that makes five in one direction wins, even if it makes six in another. Freestyle: five or more;</li>
+ <li>swap2: the first player places two black stones and one white; the second takes Black or White, or places one more white and one more black and lets the first choose. White then moves. Swap: without the two extra stones;</li>
+ <li>board full: a draw. A draw may also be agreed.</li></ul>`
+},es:{
+ title:GM_TEXTES.es.nom,lede:GM_TEXTES.es.phrase,by:"Un juego tradicional de Asia oriental, en un tablero de 15 × 15.",
+ regOpt:"Regla",reg_std:"Estándar: exactamente cinco",reg_libre:"Libre: cinco o más",ouvOpt:"Apertura",ouv_swap2:"Swap2",ouv_swap:"Swap",ouv_aucune:"Ninguna: empiezan Negras",
+ rt_std:"estándar",rt_libre:"libre",rt_swap2:"swap2",rt_swap:"swap",rt_aucune:"sin apertura",
+ firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ black:"Negras",white:"Blancas",colw_1:"negra",colw_2:"blanca",
+ n_open:"Coloca la apertura: piedra {k} de 3 ({col}).",
+ n_choose:"Te toca elegir: Negras, Blancas o 2 piedras más.",n_chooseS:"Elige tu color: Negras o Blancas.",
+ n_add:"Coloca la piedra {col} ({k} de 2); {name} elegirá luego su color.",n_choose1:"Se han colocado dos piedras más: elige tu color.",
+ st_play:"Te toca jugar ({color}).",
+ st_openOther:"{name} coloca la apertura.",st_chooseOther:"{name} elige su color, o 2 piedras más.",st_chooseSOther:"{name} elige su color.",
+ st_addOther:"{name} coloca 2 piedras más.",st_turnC:"Le toca a {name} ({color}).",
+ pend:"Piedra {col} en {c}.",confirm1:"Colocar",
+ bBlack:"Negras",bWhite:"Blancas",bAdd:"+2 piedras",takeBlack:"Tomar Negras",takeBlackSub:"Blancas hacen la siguiente jugada.",takeWhite:"Tomar Blancas",takeWhiteSub:"Tomarlas es hacer la siguiente jugada.",
+ add2:"Añadir 2 piedras",add2Sub:"1 blanca y luego 1 negra; el otro jugador elige después su color.",
+ d_B:"Tomar Negras",d_W:"Tomar Blancas",l_B:"toma Negras",l_W:"toma Blancas",
+ w_five2:"dos líneas de cinco a la vez",
+ boardLbl:"Tablero de Gomoku de 15 por 15",
+ rules:`<summary>Reglas</summary><p><a href="https://es.wikipedia.org/wiki/Go-moku" target="_blank" rel="noopener">Las reglas del Gomoku en Wikipedia</a></p><p class="hint">Aquí, tablero de 15 × 15 y reglas de la federación internacional (RIF):</p><ul>
+ <li>regla estándar: hacen falta exactamente cinco piedras; seis o más no ganan, ni para Negras ni para Blancas, y la partida sigue. Una jugada que hace cinco en una dirección gana, aunque haga seis en otra. Regla libre: cinco o más;</li>
+ <li>swap2: el primer jugador coloca dos negras y una blanca; el segundo toma Negras o Blancas, o coloca una blanca y una negra más y deja elegir al primero. Después juegan Blancas. Swap: sin las dos piedras de más;</li>
+ <li>tablero lleno: tablas. También se pueden acordar tablas.</li></ul>`
+}};
+for(const L of ['fr','en','es'])Object.assign(GM_I18N[L],GM_TEXTES[L].fins);
+const N=GMK.N,NN=GMK.NN,LET='ABCDEFGHIJKLMNO';
+const coord=i=>LET[i%N]+(N-((i/N)|0));
+const cellOf=c=>{const g=GMK.geo().byName[String(c).toLowerCase()];return g===undefined?-1:g;};
+const CN=c=>c===1?t('black'):c===2?t('white'):'';
+function describe(mv){mv=String(mv);if(mv==='black')return t('d_B');if(mv==='white')return t('d_W');const i=cellOf(mv);return i<0?mv:coord(i);}
+const ST=c=>c===1?'●':'○';
+function logText(e){if(e.code==='black')return t('l_B');if(e.code==='white')return t('l_W');return ST(e.c)+coord(cellOf(e.code));}
+
+// ---------- game view ----------
+// ui: pending (a stone's code awaiting confirmation), add2 (the swap2 « +2 stones » choice is engaged), hover
+const newUi=()=>({pending:null,add2:false,hover:-1});
+const preparing=()=>!!ui.pending||ui.add2;
+function cancelPrep(){ui.pending=null;ui.add2=false;ui.hover=-1;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+// the colour of the stone I would place in st now (0: none; the swap2 choice places a stone only after « +2 stones »)
+const placeCol=st=>!st?0:st.ph==='choose'&&!ui.add2?0:GMK.stoneCol(st);
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine}
+function gmBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.pending&&GMK.legal(ms,ui.pending)===null)ui.pending=null;
+  shown={d,ms,mine:mine&&live};drawBoard();return {};}
+// The bar for my turn: the opening's stones, the colour choice (Black / White / +2 stones), the 2 more stones, a move
+function gmTurnStatus({r,ms,prep,idle,RST}){const st=ms,p=st.turn,S=x=>soloWho(p,x),other=seatName(1-p);
+  if(st.ph==='open'){status(S(t('n_open',{k:st.k+1,col:t('colw_'+GMK.stoneCol(st))})),'turn',prep?[RST]:idle);return;}
+  if(st.ph==='add'||st.ph==='choose'&&ui.add2){const k=st.ph==='add'?2:1;
+    status(S(t('n_add',{k,col:t('colw_'+GMK.stoneCol({...st,ph:'add',k:k-1})),name:other})),'turn',st.ph==='choose'?[RST]:prep?[RST]:idle);return;}
+  if(st.ph==='choose'||st.ph==='choose1'){
+    const B={id:'bBlack',label:t('bBlack'),on:()=>pick('black')},W={id:'bWhite',label:t('bWhite'),on:()=>pick('white')},
+      A=st.ph==='choose'&&st.sw2?{id:'bAdd',label:t('bAdd'),on:()=>{ui.add2=true;ui.pending=null;renderGame();}}:null;
+    const msg=st.ph==='choose1'?t('n_choose1'):st.sw2?t('n_choose'):t('n_chooseS');
+    status(S(msg),'turn choose',[B,W,A,...(idle||[])]);
+    const tip=(id,txt,c)=>{const e=$(id);if(!e)return;e.title=txt;e.setAttribute('aria-label',txt);if(c&&e.insertBefore){const s=document.createElement('span');s.className='gst '+c;e.insertBefore(s,e.firstChild);}};
+    tip('bBlack',t('takeBlack')+' — '+t('takeBlackSub'),'b');tip('bWhite',t('takeWhite')+' — '+t('takeWhiteSub'),'w');
+    if(A)tip('bAdd',t('add2')+' — '+t('add2Sub'),'');
+    return;}
+  status(S(seatName(p)===CN(st.mv)?t('st_yourTurn'):t('st_play',{color:CN(st.mv)})),'turn',prep?[RST]:idle);}   // a seat named by its colour: said once
+// The opponent's turn (a game over the network)
+function gmWaitStatus({r}){const st=r.st,n=seatName(st.turn);
+  status(st.ph==='open'?t('st_openOther',{name:n}):st.ph==='choose'?t(st.sw2?'st_chooseOther':'st_chooseSOther',{name:n}):st.ph==='choose1'?t('st_chooseSOther',{name:n}):st.ph==='add'?t('st_addOther',{name:n}):t('st_turnC',{name:n,color:CN(st.mv)}));return true;}
+// Black or White: played at the click, never confirmed (as in Pente)
+function pick(c){const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;const st=meSt(r);
+  if(st.ph!=='choose'&&st.ph!=='choose1')return;ui.add2=false;ui.pending=null;send(c);}
+function pendText(mv,ms){const i=cellOf(mv);if(i<0)return [describe(mv),t('confirm1')];
+  return [t('pend',{col:t('colw_'+placeCol(ms)),c:coord(i)}).replace(/^./,x=>x.toUpperCase())+' '+t(PA.touch?'pend_againT':'pend_again'),t('confirm1')];}
+// Players' cards: the seat's colour (a dashed circle until it is chosen)
+function playerCard(el,p,d){const col=d.st.col[p],dot=el.querySelector&&el.querySelector('.dot');
+  if(dot){dot.className='dot gst '+(col===1?'b':col===2?'w':'u');dot.title=col?CN(col):'';}}
+
+// ---------- input ----------
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const i=cellOf(c);if(i>=0)out.set(i,c);}return out;}
+// A click (or a tap) on an intersection: the stone awaits confirmation (a second click places it), or is placed at once
+// with « Confirm each move » off and a mouse. A tap always waits for confirmation.
+function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),code=i>=0?GMK.nameOf(i):null;
+  if(code===null||!placeCol(st)||GMK.legal(st,code)!==code){if(ui.pending){ui.pending=null;renderGame();}return;}
+  if(ui.pending===code){pendAgain();return;}   // the second click places it
+  if(!confirmOn()&&!touch){ui.pending=null;ui.add2=false;send(code);return;}
+  ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('gomoku-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('gomoku-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view){const r=replay(view,view.moves,view.result);if(isMyTurn(r)){const mv=ui.pending;ui.pending=null;ui.add2=false;send(mv);}}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// The board in SVG units: 40 per cell, 1.25 cell of margin all round (the coordinates in the bottom and left margins);
+// without the coordinates the margins shrink to 0.75 cell. Flat stones, go-diagram style.
+const NS='http://www.w3.org/2000/svg',CELL=40,PAD=CELL*1.25,SZ=CELL*(N-1+2.5),MK='var(--mk)',SR=CELL*.47;
+const P=k=>PAD+k*CELL,PX=i=>P(i%N),PY=i=>P((i/N)|0);
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function stone(g,i,c,op){const e=el('circle',{cx:PX(i),cy:PY(i),r:SR,fill:c===1?'var(--gb)':'var(--gw)',stroke:c===1?'var(--gbe)':'var(--gwe)','stroke-width':Math.max(1,SR*.07)},g);if(op!==undefined)e.setAttribute('opacity',op);return e;}
+// marks, as in the other games: a ring inside the stone, dashed on a stone awaiting confirmation, solid on the last one
+function ring(g,i,dashed){el('circle',{cx:PX(i),cy:PY(i),r:SR*.6,fill:'none',stroke:MK,'stroke-width':2.8,...(dashed?{'stroke-dasharray':'4 3'}:{})},g);}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const m=coordsOn?PAD:CELL*.75,x0=PAD-m,w=SZ-2*(PAD-m);
+  svg.setAttribute('viewBox',`${x0} ${x0} ${w} ${w}`);
+  el('rect',{x:x0,y:x0,width:w,height:w,fill:'var(--gboard)'},svg);
+  let d='';for(let k=0;k<N;k++)d+=`M${P(0)} ${P(k)}H${P(N-1)}M${P(k)} ${P(0)}V${P(N-1)}`;
+  el('path',{d,stroke:'var(--ggrid)','stroke-width':1,fill:'none','vector-effect':'non-scaling-stroke'},svg);
+  el('rect',{x:P(0),y:P(0),width:P(N-1)-P(0),height:P(N-1)-P(0),fill:'none',stroke:'var(--ggrid)','stroke-width':1.6,'vector-effect':'non-scaling-stroke'},svg);
+  for(const a of [3,7,11])for(const b of [3,7,11])if((a===7)===(b===7))el('circle',{cx:P(a),cy:P(b),r:CELL*.11,fill:'var(--gstar)'},svg);
+  if(coordsOn){const lab=(x,y,s)=>{const e=el('text',{class:'coord',x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':CELL*.32},svg);e.textContent=s;};
+    for(let k=0;k<N;k++){lab(P(k),SZ-PAD*.45,LET[k]);lab(PAD*.45,P(k),String(N-k));}}
+  const sh=shown&&view?shown:null;
+  if(sh){const st=sh.d.st,g=el('g',{},svg),last=sh.d.last;
+    for(let i=0;i<NN;i++)if(st.b[i])stone(g,i,st.b[i]);
+    if(last&&last.cells)for(const i of last.cells)if(st.b[i])ring(g,i,false);
+    // analysis: the other variations of the last stone, a hollow mark (a click switches to one)
+    for(const i of altCells().keys())if(!st.b[i])el('circle',{cx:PX(i),cy:PY(i),r:SR*.3,fill:'none',stroke:MK,'stroke-width':2.4},g);
+    // the stone awaiting confirmation
+    if(sh.mine&&ui.pending){const i=cellOf(ui.pending);if(i>=0){stone(g,i,placeCol(sh.ms),.85);ring(g,i,true);}}
+    // the winning lines
+    if(last&&last.lines)for(const L of last.lines){const a=L[0],b=L[L.length-1];el('line',{x1:PX(a),y1:PY(a),x2:PX(b),y2:PY(b),stroke:MK,opacity:.85,'stroke-width':Math.max(3,CELL*.16),'stroke-linecap':'round'},g);}}
+  el('g',{id:'hov','pointer-events':'none'},svg);
+  // the intersections, for the clicks; a pointer only where a click acts
+  const hit=el('g',{fill:'transparent'},svg),col=sh&&sh.mine?placeCol(sh.ms):0,alt=sh?altCells():new Map();
+  for(let i=0;i<NN;i++){const e=el('rect',{x:PX(i)-CELL/2,y:PY(i)-CELL/2,width:CELL,height:CELL,'data-i':i},hit);if(col&&!sh.ms.b[i]||alt.has(i))e.setAttribute('class','pt');}
+  drawHover();}
+// the stone to place, under the mouse
+function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||sending)return;const c=placeCol(sh.ms);if(!c||sh.ms.b[i]||cellOf(ui.pending)===i)return;
+  stone(g,i,c,.5);}
+
+// ---------- SGF ----------
+// Gomoku notation (GM[4], SZ[15]): a stone is B[xy] or W[xy], x the column and y the row from the top-left corner, letters
+// a-o; the colour choice of a swap opening is a node of its own with the private property XS (as in Pente). PB is the
+// player who ends up with Black. A file from elsewhere (no XG) is read as a game with no opening, standard rule.
+const sgfPt=i=>String.fromCharCode(97+i%N)+String.fromCharCode(97+((i/N)|0));
+function sgfCell(v){if(!/^[a-o]{2}$/.test(v||''))throw 0;return (v.charCodeAt(1)-97)*N+(v.charCodeAt(0)-97);}
+const gmSgf={gm:4,sz:N,
+  black:st=>st.col[1]===1?1:0,
+  nodes(r){return r.log.map(e=>e.code==='black'||e.code==='white'?{XS:e.code}:{[e.c===1?'B':'W']:sgfPt(cellOf(e.code))});},
+  codes(nodes){return nodes.filter(n=>n.B||n.W||n.XS).map(n=>n.XS?(()=>{const v=n.XS[0];if(v!=='black'&&v!=='white')throw 0;return v;})():GMK.nameOf(sgfCell((n.B||n.W)[0])));},
+  rulesOf:()=>({regle:'std',ouverture:'aucune'})};
+
+// ---------- the interface with common/core.js ----------
+// The end's reason: two lines of five at once are said so
+const finText=(why,v)=>why==='w_five'&&v&&v.n>1?t('w_five2'):t(why);
+function gmGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.why==='w_five'&&r.over.v&&r.over.v.n>1)return {...r,over:{...r.over,why:'w_five2'}};return r;}
+const GAME={id:'gomoku',seatCol:s=>{if(!view)return null;const c=replay(view,view.moves,view.result).st.col[s];return c===1?'black':c===2?'white':null;},
+  size:N,i18n:GM_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({regle:$(p+'Reg')?$(p+'Reg').value:'std',ouverture:$(p+'Ouv')?$(p+'Ouv').value:'swap2'}),
+  rulesTxt:r=>t('rt_'+r.regle)+' · '+t('rt_'+r.ouverture),
+  replay:gmGameReplay,legal:REGLES.legal,whyText:finText,drawOffer:true,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  sgf:gmSgf,
+  board:gmBoard,turnStatus:gmTurnStatus,waitStatus:gmWaitStatus,pendText,
+  again:mv=>cellOf(mv)>=0,
+  playerCard,logText,
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Reg','regle','std');formKeep('Ouv','ouverture','swap2');
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
