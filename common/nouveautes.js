@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'konane.html',
+    fr: 'Le Kōnane rejoint les jeux en beta : le jeu de sauts traditionnel d’Hawaï, à deux sur le même écran, sur six tailles de plateau.',
+    en: 'Kōnane joins the games in beta: the traditional jumping game of Hawaii, for two players on the same screen, on six board sizes.',
+    es: 'El Kōnane se suma a los juegos en beta: el juego de saltos tradicional de Hawái, entre dos en la misma pantalla, en seis tamaños de tablero.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',
