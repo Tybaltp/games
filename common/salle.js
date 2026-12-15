@@ -295,6 +295,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   dblk:{k:'dblocks',fr:"Posez vos polyominos coin contre coin, couvrez le plus de cases.",en:"Place your polyominoes corner to corner, cover the most squares.",es:"Coloca tus poliominós esquina con esquina y cubre el mayor número de casillas."},
   echecs:{k:'echecs',fr:"Mettez le roi adverse en échec et mat.",en:"Checkmate your opponent’s king.",es:"Da jaque mate al rey contrario."},
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
+  fanorona:{k:'fanorona',fr:"Prenez tous les pions adverses, en vous approchant d’eux ou en vous en éloignant.",en:"Capture all your opponent’s pieces, by moving towards them or away from them.",es:"Captura todas las piezas contrarias, acercándote a ellas o alejándote de ellas."},
   gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
   hex:{k:'hex',fr:"Reliez vos deux bords par une chaîne de pierres.",en:"Link your two edges with a chain of stones.",es:"Une tus dos bordes con una cadena de piedras."},
   fendo:{k:'fendo',fr:"Clôturez le plus grand territoire, un pion par enclos.",en:"Fence in the largest territory, one piece per enclosure.",es:"Cerca el mayor territorio, una pieza por recinto."},
