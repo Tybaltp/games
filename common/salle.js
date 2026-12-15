@@ -295,6 +295,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   dblk:{k:'dblocks',fr:"Posez vos polyominos coin contre coin, couvrez le plus de cases.",en:"Place your polyominoes corner to corner, cover the most squares.",es:"Coloca tus poliominós esquina con esquina y cubre el mayor número de casillas."},
   echecs:{k:'echecs',fr:"Mettez le roi adverse en échec et mat.",en:"Checkmate your opponent’s king.",es:"Da jaque mate al rey contrario."},
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
+  neutreeko:{k:'neutreeko',fr:"Alignez vos trois pions, qui glissent jusqu’au bout de leur course.",en:"Line up your three pieces, which slide as far as they can go.",es:"Alinea tus tres piezas, que se deslizan hasta el final de su recorrido."},
   fanorona:{k:'fanorona',fr:"Prenez tous les pions adverses, en vous approchant d’eux ou en vous en éloignant.",en:"Capture all your opponent’s pieces, by moving towards them or away from them.",es:"Captura todas las piezas contrarias, acercándote a ellas o alejándote de ellas."},
   gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
   hnefatafl:{k:'hnefatafl',fr:"Menez le roi à un coin, ou prenez-le.",en:"Lead the king to a corner, or capture him.",es:"Lleva al rey a una esquina, o captúralo."},

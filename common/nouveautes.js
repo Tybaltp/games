@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'neutreeko.html',
+    fr: 'Le Neutreeko, de Jan Kristian Haugland, rejoint les jeux en beta : trois pions chacun sur un plateau de 5 × 5, qui glissent jusqu’à l’obstacle ; le premier qui aligne les siens gagne. À deux sur le même écran, ou en analyse.',
+    en: 'Neutreeko, by Jan Kristian Haugland, joins the games in beta: three pieces each on a 5 × 5 board, sliding until they hit something; the first to line theirs up wins. For two players on the same screen, or in analysis.',
+    es: 'El Neutreeko, de Jan Kristian Haugland, se suma a los juegos en beta: tres piezas cada uno en un tablero de 5 × 5, que se deslizan hasta el obstáculo; gana quien primero alinea las suyas. Entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'xiangqi.html',
     fr: 'Le xiangqi, les échecs chinois, rejoint les jeux en beta, avec le janggi coréen en variante : à deux sur le même écran, pièces en idéogrammes ou en symboles.',
     en: 'Xiangqi, Chinese chess, joins the games in beta, with Korean janggi as a variant: two players on the same screen, pieces as characters or symbols.',
