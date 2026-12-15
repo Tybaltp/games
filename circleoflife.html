@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Circle of Life</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Circle of Life: palette (light, dark), board, stones and the circle of life around the board; the shared layout is in
+   common/games.css. Black (s0) starts. */
+:root{
+  --bg:#efeae4;--panel:#f9f6f2;--ink:#26211f;--muted:#766b64;--line:#ddd2c9;
+  --accent:#b4513e;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#e9e0d6;--board-edge:#dbcfc2;--hex:#fbf7f2;--hex-edge:#d2c4b4;--hex-off:#e4d9cd;--lab:#8a7d70;
+  --s0:#262220;--s0e:#000000;--s1:#fbfaf7;--s1e:#8f877d;--sp:#e8979b;--spe:#c46d73;--arr:#8a7d70;--mk:#b4513e;--mk-on:#ffffff;--eat:#d0342c;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1918;--panel:#242120;--ink:#ece6e1;--muted:#a69a91;--line:#3b3532;
+  --accent:#f08f78;--accent-ink:#2a120c;--danger:#ef8579;
+  --board:#2b2725;--board-edge:#221f1d;--hex:#3b3532;--hex-edge:#574f4a;--hex-off:#2f2a28;--lab:#a69a91;
+  --s0:#121110;--s0e:#6a635d;--s1:#ece8e1;--s1e:#9b958c;--sp:#c9737a;--spe:#f2a9ae;--arr:#a69a91;--mk:#f08f78;--mk-on:#1b1918;--eat:#ff6b5e;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1b1918;--panel:#242120;--ink:#ece6e1;--muted:#a69a91;--line:#3b3532;
+  --accent:#f08f78;--accent-ink:#2a120c;--danger:#ef8579;
+  --board:#2b2725;--board-edge:#221f1d;--hex:#3b3532;--hex-edge:#574f4a;--hex-off:#2f2a28;--lab:#a69a91;
+  --s0:#121110;--s0e:#6a635d;--s1:#ece8e1;--s1e:#9b958c;--sp:#c9737a;--spe:#f2a9ae;--arr:#a69a91;--mk:#f08f78;--mk-on:#1b1918;--eat:#ff6b5e;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(90% 90% at 50% 50%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* players' cards: the stones eaten, out of the goal */
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* move list: a small stone, then the cell, then the stones eaten */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .clm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .clm .n{color:var(--eat);font-size:.72rem}
+</style>
+<style>
+/* accueil : ce qui est propre à Circle of Life ; le reste dans common/accueil.css. Le fond : le plateau et son cercle en
+   cours de partie (img/accueil/circleoflife.svg, tiré d'une partie de l'ordinateur contre lui-même) ; cadres de mode à la
+   couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/circleoflife.svg);--accImgD:url(../img/accueil/circleoflife-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#b4513e;--accTintD:#f08f78}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="circleoflife.html"><b id="ttl" style="font-weight:inherit">Circle of Life</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="cl-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cGoal"><span data-i18n="goalOpt">Win at</span><select id="cGoal"><option value="20" data-i18n="goal20">20 stones eaten</option><option value="25" data-i18n="goal25">25 stones eaten</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aGoal"><span data-i18n="goalOpt">Win at</span><select id="aGoal"><option value="20" data-i18n="goal20">20 stones eaten</option><option value="25" data-i18n="goal25">25 stones eaten</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fGoal"><span data-i18n="goalOpt">Win at</span><select id="fGoal"><option value="20" data-i18n="goal20">20 stones eaten</option><option value="25" data-i18n="goal25">25 stones eaten</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tGoal"><span data-i18n="goalOpt">Win at</span><select id="tGoal"><option value="20" data-i18n="goal20">20 stones eaten</option><option value="25" data-i18n="goal25">25 stones eaten</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 500" role="img" aria-label="Circle of Life board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Circle of Life =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/circleoflife-moteur.js,
+// 15.12.2026), from Nick Bentley's rules (his site, archived copy of 15.11.2019) and the picture of the circle given by
+// Thibault; its section below is taken as it is, line for line. The board, the circle of life around it, the input, the
+// texts and the computer are written around it.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par CL / cl.
+const CL=(()=>{
+ const R=4,GOALS=[20,25];
+ // les six directions en coordonnées axiales (q, r), dans l'ordre du tour : chacune est la précédente tournée de 60°
+ const D=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+
+ // ---- rules(src) : options normalisées ; rules({}) donne les valeurs par défaut.
+ function rules(src){
+  const g=+(src&&src.goal);
+  return{goal:GOALS.includes(g)?g:20};
+ }
+
+ // ---- Géométrie : 61 cases (|q|, |r|, |q + r| ≤ 4), rangées a (en haut) à i, rang depuis la gauche ; voisins.
+ let G=null;
+ function geo(){
+  if(G)return G;
+  const cells=[],byName={},at={};
+  for(let r=-R;r<=R;r++){let k=0;for(let q=-R;q<=R;q++){if(Math.abs(q+r)>R)continue;k++;
+   const name=String.fromCharCode(97+r+R)+k;at[q+','+r]=cells.length;byName[name]=cells.length;cells.push({q,r,name});}}
+  const nb=cells.map(c=>D.map(([dq,dr])=>at[(c.q+dq)+','+(c.r+dr)]).filter(x=>x!==undefined));
+  return G={cells,byName,nb,N:cells.length};
+ }
+
+ // ---- Les espèces : la forme d'un groupe, ramenée à une clé (six rotations, reflet, translation). SPECIES[k] mange
+ //      SPECIES[(k + 1) % 12]. Chaque forme est décrite par ses cases en coordonnées axiales.
+ function chainShape(turns){let q=0,r=0,d=0;const out=[[0,0]];q+=D[0][0];r+=D[0][1];out.push([q,r]);
+  for(const t of turns){d=(d+t+6)%6;q+=D[d][0];r+=D[d][1];out.push([q,r]);}return out;}
+ const SHAPES=[
+  [[0,0]],                                  // 0 pierre seule
+  chainShape([0,0]),                        // 1 barre de 4
+  [[0,0],D[0],D[2],D[4]],                   // 2 hélice
+  [[0,0],[1,0],[0,1],[1,1]],                // 3 losange
+  chainShape([1,-1]),                       // 4 vague
+  chainShape([1,1]),                        // 5 arche
+  chainShape([0,1]),                        // 6 crochet
+  [[0,0],[1,0],[0,1],[2,0]],                // 7 pistolet (triangle et une queue)
+  chainShape([2]),                          // 8 triangle
+  chainShape([0]),                          // 9 ligne de 3
+  chainShape([1]),                          // 10 coude de 3
+  [[0,0],[1,0]],                            // 11 paire
+ ];
+ const rot=([q,r])=>[-r,q+r],refl=([q,r])=>[r,q];
+ function shapeKey(pts){let best=null;let cur=pts;
+  for(let f=0;f<2;f++){for(let k=0;k<6;k++){
+    const mq=Math.min(...cur.map(p=>p[0])),mr=Math.min(...cur.map(p=>p[1]));
+    const s=cur.map(([q,r])=>(q-mq)+':'+(r-mr)).sort().join(' ');if(best===null||s<best)best=s;
+    cur=cur.map(rot);}
+   cur=pts.map(refl);}
+  return best;}
+ const SPECIES={};SHAPES.forEach((s,k)=>{SPECIES[shapeKey(s)]=k;});
+ const NSP=SHAPES.length;
+ const prey=k=>(k+1)%NSP;
+
+ // ---- init(r)
+ function init(r){
+  return{goal:r.goal,b:new Int8Array(geo().N).fill(-1),turn:0,ate:[0,0],ply:0};
+ }
+
+ // ---- group(b, i) : les cases de la créature qui occupe i (b[i] ≥ 0)
+ function group(b,i){
+  const g=geo(),c=b[i],seen=new Uint8Array(g.N),stack=[i],out=[];seen[i]=1;
+  while(stack.length){const k=stack.pop();out.push(k);for(const j of g.nb[k])if(!seen[j]&&b[j]===c){seen[j]=1;stack.push(j);}}
+  return out;
+ }
+ // ---- species(cells) : l'espèce d'une créature (0 à 11), -1 si elle a plus de 4 pierres
+ function species(cells){
+  if(cells.length>4)return -1;const g=geo();
+  const k=SPECIES[shapeKey(cells.map(i=>[g.cells[i].q,g.cells[i].r]))];return k===undefined?-1:k;
+ }
+ // ---- la taille de la créature que formerait une pierre de c posée en i (vide)
+ function grownSize(b,i,c){
+  const g=geo(),seen=[];let n=1;
+  for(const j of g.nb[i])if(b[j]===c&&!seen.some(s=>s.includes(j))){const gr=group(b,j);seen.push(gr);n+=gr.length;}
+  return n;
+ }
+
+ // ---- legalMoves(st) : les cases vides où la pierre ne forme pas une créature de plus de 4 pierres
+ function legalMoves(st){
+  const g=geo(),out=[],c=st.turn;
+  for(let i=0;i<g.N;i++)if(st.b[i]===-1&&grownSize(st.b,i,c)<=4)out.push({code:g.cells[i].name,i});
+  return out;
+ }
+
+ // ---- legal(st, code)
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  code=code.trim().toLowerCase();
+  const i=geo().byName[code];
+  return i!==undefined&&st.b[i]===-1&&grownSize(st.b,i,st.turn)<=4?code:null;
+ }
+
+ // ---- play(st, code) : poser, puis manger les créatures adverses voisines de l'espèce proie.
+ //      e = {p, code, sp: espèce formée, ate: pierres mangées} ; last = {cells: [la case], eaten: [cases vidées]}
+ function play(st,code){
+  const g=geo(),p=st.turn,i=g.byName[code];
+  const n={goal:st.goal,b:st.b.slice(),turn:1-p,ate:st.ate.slice(),ply:st.ply+1};
+  n.b[i]=p;
+  const me=group(n.b,i),sp=species(me),pr=prey(sp),eaten=[],done=new Uint8Array(g.N);
+  for(const k of me)for(const j of g.nb[k]){
+   if(n.b[j]!==1-p||done[j])continue;
+   const gr=group(n.b,j);for(const x of gr)done[x]=1;
+   if(species(gr)===pr)eaten.push(...gr);
+  }
+  for(const x of eaten)n.b[x]=-1;
+  n.ate[p]+=eaten.length;
+  let over=null;
+  if(n.ate[p]>=n.goal)over={w:p,why:'w_goal',v:{a:n.ate[p],b:n.ate[1-p]}};
+  else if(!legalMoves(n).length)over={w:1-p,why:'w_full'};
+  return{st:n,e:{p,code,sp,ate:eaten.length},last:{cells:[i],eaten:eaten.sort((a,b)=>a-b)},over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,group,species,prey,shapeKey,SHAPES,NSP};
+})();
+function clReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>CL.init(CL.rules(r)),play:(st,code)=>{const c=CL.legal(st,code);return c===null?null:CL.play(st,c);}});
+}
+const REGLES={id:'circleoflife',v:1,rules:CL.rules,replay:clReplay,legal:(st,code)=>CL.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (circleoflife-moteur.js), kept as they are: the name, the rules in brief, the end, the moves in words
+const CL_TEXTES={
+ fr:{nom:'Circle of Life',phrase:'Faites évoluer vos espèces et mangez celles de l’adversaire, selon le cercle de la vie.',
+  regles:['Un plateau de 61 cases. Une créature est un groupe de pierres voisines d’une même couleur ; une pierre seule en est une. Sa forme est son espèce : il y en a douze, de 1 à 4 pierres (une forme et son reflet sont la même espèce).',
+   'Le cercle de la vie, autour du plateau, dit qui mange qui : chaque espèce mange la suivante dans le sens des flèches, et la plus grande boucle le cercle en mangeant la pierre seule.',
+   'À son tour, on pose une pierre sur une case vide, sans former de créature de plus de 4 pierres. Puis la créature qui contient cette pierre mange toutes les créatures adverses qui la touchent et dont l’espèce est sa proie : elles quittent le plateau. Seule cette créature mange.',
+   'On gagne en ayant mangé 20 pierres adverses (ou 25, selon l’option), ou quand, à son tour, on ne peut plus poser : on a rempli l’écosystème.'],
+  fins:{w_goal:'{a} pierres mangées',w_full:'plus aucune pose possible, l’écosystème est plein'},
+  coup:e=>e.code+(e.ate?' (mange '+e.ate+')':'')},
+ en:{nom:'Circle of Life',phrase:'Evolve your species and eat your opponent’s, following the circle of life.',
+  regles:['A board of 61 cells. A critter is a group of adjacent stones of one colour; a single stone is one too. Its shape is its species: there are twelve, from 1 to 4 stones (a shape and its mirror image are the same species).',
+   'The circle of life, around the board, tells who eats whom: each species eats the next one along the arrows, and the largest closes the circle by eating the single stone.',
+   'On your turn, place a stone on an empty cell without making a critter of more than 4 stones. Then the critter holding that stone eats every enemy critter touching it whose species is its prey: they leave the board. Only that critter eats.',
+   'You win once you have eaten 20 enemy stones (or 25, as chosen), or when on your turn you cannot place a stone: you have filled the ecosystem.'],
+  fins:{w_goal:'{a} stones eaten',w_full:'no stone can be placed, the ecosystem is full'},
+  coup:e=>e.code+(e.ate?' (eats '+e.ate+')':'')},
+ es:{nom:'Circle of Life',phrase:'Haz evolucionar tus especies y cómete las del adversario, según el círculo de la vida.',
+  regles:['Un tablero de 61 casillas. Una criatura es un grupo de piedras vecinas de un mismo color; una piedra sola también lo es. Su forma es su especie: hay doce, de 1 a 4 piedras (una forma y su reflejo son la misma especie).',
+   'El círculo de la vida, alrededor del tablero, dice quién come a quién: cada especie come a la siguiente en el sentido de las flechas, y la mayor cierra el círculo comiéndose la piedra sola.',
+   'En tu turno, coloca una piedra en una casilla vacía sin formar una criatura de más de 4 piedras. Después, la criatura que contiene esa piedra se come todas las criaturas adversarias que la tocan y cuya especie es su presa: salen del tablero. Solo esa criatura come.',
+   'Ganas al haber comido 20 piedras adversarias (o 25, según la opción), o cuando en tu turno no puedes colocar: has llenado el ecosistema.'],
+  fins:{w_goal:'{a} piedras comidas',w_full:'ya no se puede colocar, el ecosistema está lleno'},
+  coup:e=>e.code+(e.ate?' (come '+e.ate+')':'')},
+};
+const ruleLi=(L,lab,note)=>`<ul>${CL_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[CL_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const CL_I18N={fr:{
+ title:CL_TEXTES.fr.nom,lede:CL_TEXTES.fr.phrase,by:"Un jeu de Nick Bentley.",
+ cBlack:"Noir",cWhite:"Blanc",cBlackL:"noire",cWhiteL:"blanche",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ goalOpt:"Victoire à",goal20:"20 pierres mangées",goal25:"25 pierres mangées",goalTxt:"victoire à {n}",
+ st_play:"Posez une pierre {c}.",cnt:"{n} / {g} mangées",
+ d_eat:"{m}, mange {n}",
+ lvd_mc:"recherche Monte-Carlo, {n} simulations par coup",
+ boardLbl:"Plateau de "+CL_TEXTES.fr.nom+" et cercle de la vie",
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Créatures','Le cercle','Un tour','Fin','Notation'],'une case se nomme par sa rangée, une lettre de a (en haut) à i, et son rang dans la rangée depuis la gauche (« e5 » est le centre). Les cases grisées sont celles où la pierre ferait une créature de plus de 4 pierres.')}
+ <p class="hint" style="margin-top:.6em">Circle of Life — Nick Bentley (2015), publié ici avec son accord ; règles redites ici avec nos mots.</p>`
+},en:{
+ title:CL_TEXTES.en.nom,lede:CL_TEXTES.en.phrase,by:"A game by Nick Bentley.",
+ cBlack:"Black",cWhite:"White",cBlackL:"black",cWhiteL:"white",firstIs:"Who starts",needConfirm:"Confirm each move",
+ goalOpt:"Win at",goal20:"20 stones eaten",goal25:"25 stones eaten",goalTxt:"win at {n}",
+ st_play:"Place a {c} stone.",cnt:"{n} / {g} eaten",
+ d_eat:"{m}, eats {n}",
+ lvd_mc:"Monte Carlo search, {n} simulations a move",
+ boardLbl:"Board of "+CL_TEXTES.en.nom+" and the circle of life",
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Critters','The circle','A turn','End','Notation'],'a cell is named by its row, a letter from a (top) to i, and its rank in the row from the left (“e5” is the centre). Greyed cells are those where a stone would make a critter of more than 4 stones.')}
+ <p class="hint" style="margin-top:.6em">Circle of Life — Nick Bentley (2015), published here with his permission; rules retold here in our own words.</p>`
+},es:{
+ title:CL_TEXTES.es.nom,lede:CL_TEXTES.es.phrase,by:"Un juego de Nick Bentley.",
+ cBlack:"Negras",cWhite:"Blancas",cBlackL:"negra",cWhiteL:"blanca",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ goalOpt:"Victoria con",goal20:"20 piedras comidas",goal25:"25 piedras comidas",goalTxt:"victoria con {n}",
+ st_play:"Coloca una piedra {c}.",cnt:"{n} / {g} comidas",
+ d_eat:"{m}, come {n}",
+ lvd_mc:"búsqueda Monte Carlo, {n} simulaciones por jugada",
+ boardLbl:"Tablero de "+CL_TEXTES.es.nom+" y círculo de la vida",
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Criaturas','El círculo','Un turno','Final','Notación'],'una casilla se nombra por su fila, una letra de a (arriba) a i, y su posición en la fila desde la izquierda («e5» es el centro). Las casillas en gris son aquellas donde la piedra formaría una criatura de más de 4 piedras.')}
+ <p class="hint" style="margin-top:.6em">Circle of Life — Nick Bentley (2015), publicado aquí con su permiso; reglas contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(CL_I18N[L],CL_TEXTES[L].fins);
+const G=CL.geo(),NAME=i=>G.cells[i].name;
+const CLTX=()=>CL_TEXTES[lang]||CL_TEXTES.en;
+const CNL=c=>t(c?'cWhiteL':'cBlackL');
+// what a move would do from st: the species it makes, its prey, the cells it empties
+function preview(st,code){const c=CL.legal(st,code);if(c===null)return null;const x=CL.play(st,c);return {p:st.turn,sp:x.e.sp,eaten:x.last.eaten};}
+// a move in words: the cell and the stones it eats
+const describe=(mv,st)=>{mv=String(mv);const f=st&&st.b?preview(st,mv):null;if(!f)return mv;
+  return f.eaten.length?t('d_eat',{m:mv,n:f.eaten.length}):mv;};
+// the move list: a small stone of the mover's colour, the cell, and the stones eaten
+function logNode(e){const s=document.createElement('span');s.className='clm';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code}</span>`+(e.ate?`<span class="n">−${e.ate}</span>`:'');s.title=CLTX().coup(e);return s;}
+const logText=e=>CLTX().coup(e);
+
+// ---------- game view ----------
+// ui: pending (a cell's code awaiting confirmation), hover (the cell under the mouse, -1)
+const newUi=()=>({pending:null,hover:-1});
+const preparing=()=>!!ui.pending;
+function cancelPrep(){ui.pending=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function clBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.pending&&CL.legal(ms,ui.pending)===null)ui.pending=null;
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function clTurnStatus({r,ms,idle}){const txt=t('st_play',{c:CNL(ms.turn)});status(solo()?soloWho(ms.turn,txt):txt,'turn',idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: the stones eaten, out of the goal
+function playerCard(el,p,d){const x=document.createElement('div');x.className='cnt';x.textContent=t('cnt',{n:d.st.ate[p],g:d.st.goal});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const i=G.byName[c];if(i!==undefined)out.set(i,c);}return out;}
+// A click on a cell where a stone may go: the stone, awaiting confirmation (a second click on it plays it), or played at
+// once with « Confirm each move » off and a mouse. A click elsewhere drops the stone awaiting confirmation.
+function onCell(i,touch){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r),code=i>=0?NAME(i):null;
+  if(code===null||CL.legal(st,code)!==code){if(ui.pending){ui.pending=null;renderGame();}return;}
+  if(ui.pending===code){pendAgain();return;}
+  if(!confirmOn()&&!touch){ui.pending=null;send(code);return;}
+  ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('circleoflife-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('circleoflife-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.pending=null;send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// The board: 61 pointy-top hexagons of radius S, cell (q, r) at S·√3·(q + r/2), 1.5·S·r, the centre at 0, 0. Around it,
+// the circle of life (Thibault's request, 15.12.2026: always on view, part of the board): the twelve species at radius
+// RR, the single stone at the top and then clockwise, each one eating the next, as the arrows go (from the eater to its
+// prey). Each species is drawn in small cells, turned so that it lies across the circle as little as possible. The
+// species of the move shown (prepared, suggested, under the mouse, or the last one played) is drawn in the mover's colour,
+// its prey ringed; the critters it eats are crossed out on the board.
+const NS='http://www.w3.org/2000/svg',S=20,SQ3=Math.sqrt(3),SR=S*.74,RR=S*10.5,MS=S*.42;
+const XY=i=>{const c=G.cells[i];return [S*SQ3*(c.q+c.r/2),S*1.5*c.r];};
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const corner=(k,s)=>{const an=Math.PI/180*(60*k-90);return [s*Math.cos(an),s*Math.sin(an)];};
+const hexPts=(s,x,y)=>[0,1,2,3,4,5].map(k=>{const [a,b]=corner(k,s);return (x+a).toFixed(2)+','+(y+b).toFixed(2);}).join(' ');
+const HEXPTS=hexPts(S-1,0,0);
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'];
+function stone(g,i,c,op){const [x,y]=XY(i),e=el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:SR,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.5,'pointer-events':'none'},g);if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col)=>{const [x,y]=XY(i);return el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.9,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+// a stone to be eaten (or just eaten): a cross of the eater's warning colour
+function cross(g,i,op){const [x,y]=XY(i),d=S*.42,e=el('g',{stroke:'var(--eat)','stroke-width':3,'stroke-linecap':'round','pointer-events':'none'},g);
+  el('line',{x1:(x-d).toFixed(2),y1:(y-d).toFixed(2),x2:(x+d).toFixed(2),y2:(y+d).toFixed(2)},e);el('line',{x1:(x+d).toFixed(2),y1:(y-d).toFixed(2),x2:(x-d).toFixed(2),y2:(y+d).toFixed(2)},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+// the circle: for each species, its small cells (centred on its own middle) and its place
+const RING=(()=>{const out=[];
+  for(let k=0;k<CL.NSP;k++){const an=(-90+30*k)*Math.PI/180,cx=RR*Math.cos(an),cy=RR*Math.sin(an),ux=Math.cos(an),uy=Math.sin(an);
+    let best=null,pts=CL.SHAPES[k];
+    for(let rot=0;rot<6;rot++){const P=pts.map(([q,r])=>[MS*SQ3*(q+r/2),MS*1.5*r]);const mx=P.reduce((a,p)=>a+p[0],0)/P.length,my=P.reduce((a,p)=>a+p[1],0)/P.length;
+      const Q=P.map(([x,y])=>[x-mx,y-my]),rad=Math.max(...Q.map(([x,y])=>Math.abs(x*ux+y*uy)));
+      if(!best||rad<best.rad-1e-6)best={rad,Q};pts=pts.map(([q,r])=>[-r,q+r]);}
+    out.push({x:cx,y:cy,cells:best.Q,an});}
+  return out;})();
+function ringShape(g,k,fill,stroke,w){const R=RING[k],e=el('g',{'pointer-events':'none'},g);
+  for(const [x,y] of R.cells)el('polygon',{points:hexPts(MS*.97,R.x+x,R.y+y),fill,stroke,'stroke-width':w||1},e);return e;}
+function drawRing(svg,focus){const g=el('g',{class:'ring'},svg);
+  // the arrows, from each species to its prey (clockwise), on the circle between them
+  const ag=el('g',{fill:'none',stroke:'var(--arr)','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'},g);
+  for(let k=0;k<CL.NSP;k++){const a0=(-90+30*k+10.5)*Math.PI/180,a1=(-90+30*k+19.5)*Math.PI/180;
+    const p0=[RR*Math.cos(a0),RR*Math.sin(a0)],p1=[RR*Math.cos(a1),RR*Math.sin(a1)];
+    el('path',{d:`M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}A${RR} ${RR} 0 0 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`},ag);
+    const tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1),h=S*.38;   // the head: tangent t, normal n
+    el('path',{d:`M${(p1[0]-h*tx+h*.6*nx).toFixed(2)} ${(p1[1]-h*ty+h*.6*ny).toFixed(2)}L${p1[0].toFixed(2)} ${p1[1].toFixed(2)}L${(p1[0]-h*tx-h*.6*nx).toFixed(2)} ${(p1[1]-h*ty-h*.6*ny).toFixed(2)}`},ag);}
+  for(let k=0;k<CL.NSP;k++)ringShape(g,k,'var(--sp)','var(--spe)');
+  if(focus)ringFocus(g,focus);
+  return g;}
+// the species of a move (f: {p, sp}) in the mover's colour, a ring round its prey
+function ringFocus(g,f,op){const e=el('g',{'pointer-events':'none'},g);if(op!==undefined)e.setAttribute('opacity',op);
+  const R=RING[f.sp];el('circle',{cx:R.x.toFixed(2),cy:R.y.toFixed(2),r:S*1.75,fill:'none',stroke:'var(--mk)','stroke-width':2.2},e);
+  ringShape(e,f.sp,FILL[f.p],EDGE[f.p],1.4);
+  const P=RING[CL.prey(f.sp)];el('circle',{cx:P.x.toFixed(2),cy:P.y.toFixed(2),r:S*1.75,fill:'none',stroke:'var(--eat)','stroke-width':2,'stroke-dasharray':'5 4'},e);
+  return e;}
+const HALF=RR+S*2.05;
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:CL.init(CL.rules({})),N=G.N;
+  const vb=[-HALF,-HALF,2*HALF,2*HALF].map(v=>+v.toFixed(2));svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar','1/1');
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // the move to show: prepared or suggested (from ms), else the last one played
+  const pm=mine?(hintOn()&&hintMv?String(hintMv):ui.pending):null,pf=pm?preview(ms,pm):null,pi=pf?G.byName[pm]:undefined;
+  const le=sh&&sh.d.log&&sh.d.log.length?sh.d.log[sh.d.log.length-1]:null,lf=!pf&&le?{p:le.p,sp:le.sp}:null;
+  const can=mine?new Set(CL.legalMoves(ms).map(m=>m.i)):null;
+  const hexes=el('g',{},svg);
+  for(let i=0;i<N;i++){const [x,y]=XY(i),e=el('g',{'data-i':i,transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},hexes);
+    const off=mine&&ms.b[i]===-1&&!can.has(i);   // empty, but a stone there would make a critter of more than 4
+    el('polygon',{points:HEXPTS,fill:off?'var(--hex-off)':'var(--hex)',stroke:'var(--hex-edge)','stroke-width':1.2},e);
+    if(mine&&can.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn)for(let i=0;i<N;i++)if(st.b[i]<0){const [x,y]=XY(i);el('text',{class:'coord',x:x.toFixed(2),y:y.toFixed(2),'text-anchor':'middle','dominant-baseline':'central','font-size':S*.5,'pointer-events':'none'},svg).textContent=NAME(i);}
+  drawRing(svg,pf||lf);
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  for(let i=0;i<N;i++)if(st.b[i]>=0)stone(pcs,i,st.b[i]);
+  if(pf){stone(pcs,pi,ms.turn,.9);ring(pcs,pi,true);for(const j of pf.eaten)cross(pcs,j);}
+  else if(sh&&sh.d.last&&sh.d.last.cells){const L=sh.d.last,i=L.cells[0];
+    // the last move: a dot on its stone; the stones it ate, a hollow mark of their colour where they stood
+    if(i>=0&&st.b[i]>=0){const [x,y]=XY(i);el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.2,fill:st.b[i]?'var(--s0)':'var(--s1)'},pcs);}
+    for(const j of L.eaten||[]){if(st.b[j]>=0)continue;const [x,y]=XY(j),c=le?1-le.p:0;
+      el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:SR*.8,fill:'none',stroke:EDGE[c],'stroke-width':1.6,'stroke-dasharray':'3 3',opacity:.8},pcs);}}
+  // analysis: the other variations of the move shown, a hollow mark
+  for(const [i] of alt){const [x,y]=XY(i);if(st.b[i]<0)el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.3,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);}
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the stone, the stones it would eat, its species and prey on the circle
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||hintOn()||busy==='hint'||sending)return;const ms=sh.ms;
+  if(altCells().has(i))return;const f=preview(ms,NAME(i));if(!f)return;
+  stone(gh,i,ms.turn,.5);for(const j of f.eaten)cross(gh,j,.7);
+  const bg=el('circle',{cx:RING[f.sp].x.toFixed(2),cy:RING[f.sp].y.toFixed(2),r:S*1.75,fill:'var(--board)'},gh);bg.setAttribute('opacity',.85);
+  ringFocus(gh,f);}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: UCT (Monte Carlo tree search), random playouts to the end of the game (the goal reached, or a player
+// with no cell left who wins). First a move that reaches the goal at once. A level is its number of simulations, never
+// a time. Self-contained (the worker gets its text): pos = {b (61 cells: -1 empty, 0 Black, 1 White), c (the side to
+// move), ate ([stones eaten by 0, by 1]), goal}. The species are found by a hash of the cells of each critter.
+function CircleAI(){
+'use strict';
+// the board: 61 cells (axial q, r with |q|, |r|, |q + r| ≤ 4), rows a (top) to i, rank from the left; neighbours
+const R=4,D=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]],CQ=[],CR=[],NAME=[],at={};
+for(let r=-R;r<=R;r++){let k=0;for(let q=-R;q<=R;q++){if(Math.abs(q+r)>R)continue;k++;at[q+','+r]=CQ.length;CQ.push(q);CR.push(r);NAME.push(String.fromCharCode(97+r+R)+k);}}
+const N=CQ.length,NB=new Int8Array(6*N).fill(-1),DEG=new Uint8Array(N);
+for(let i=0;i<N;i++)for(const [dq,dr] of D){const j=at[(CQ[i]+dq)+','+(CR[i]+dr)];if(j!==undefined)NB[6*i+DEG[i]++]=j;}
+// the species: a shape's key (rotations, mirror, translation) → 0..11 (k eats k + 1 mod 12); then every connected set of
+// 1 to 4 cells of the board gets its species, found by a hash (sum of random 30-bit values of its cells)
+function chain(turns){let q=1,r=0,d=0;const o=[[0,0],[1,0]];for(const t of turns){d=(d+t+6)%6;q+=D[d][0];r+=D[d][1];o.push([q,r]);}return o;}
+const SH=[[[0,0]],chain([0,0]),[[0,0],D[0],D[2],D[4]],[[0,0],[1,0],[0,1],[1,1]],chain([1,-1]),chain([1,1]),chain([0,1]),[[0,0],[1,0],[0,1],[2,0]],chain([2]),chain([0]),chain([1]),[[0,0],[1,0]]];
+const rot=([q,r])=>[-r,q+r],refl=([q,r])=>[r,q];
+function key(pts){let best=null,cur=pts;for(let f=0;f<2;f++){for(let k=0;k<6;k++){const mq=Math.min(...cur.map(p=>p[0])),mr=Math.min(...cur.map(p=>p[1]));
+  const s=cur.map(([q,r])=>(q-mq)+':'+(r-mr)).sort().join(' ');if(best===null||s<best)best=s;cur=cur.map(rot);}cur=pts.map(refl);}return best;}
+const SPK={};SH.forEach((s,k)=>{SPK[key(s)]=k;});
+let seed=987654321;const rnd30=()=>(seed=(seed*1103515245+12345)&0x3fffffff);
+const ZH=new Int32Array(N);for(let i=0;i<N;i++)ZH[i]=rnd30()|1;
+const SPEC=new Map();
+{const seen=new Set();let fr=[];for(let i=0;i<N;i++)fr.push([i]);
+ for(let s=1;s<=4;s++){const nx=[];for(const set of fr){const k=set.slice().sort((a,b)=>a-b).join(',');if(seen.has(k))continue;seen.add(k);
+   let h=0;for(const i of set)h=(h+ZH[i])|0;SPEC.set(h,SPK[key(set.map(i=>[CQ[i],CR[i]]))]);
+   if(s<4)for(const i of set)for(let k2=0;k2<DEG[i];k2++){const j=NB[6*i+k2];if(!set.includes(j))nx.push([...set,j]);}}fr=nx;}}
+// the groups of a board: gid[i] (-1 empty), gsz/gh (size, hash) per group; returns the number of groups
+const GID=new Int8Array(N),GSZ=new Int8Array(N),GH=new Int32Array(N),STK=new Int8Array(N);
+function label(b){GID.fill(-1);let g=0;
+  for(let i=0;i<N;i++){if(b[i]<0||GID[i]>=0)continue;const c=b[i];let sp=0,n=0,h=0;STK[sp++]=i;GID[i]=g;
+    while(sp){const k=STK[--sp];n++;h=(h+ZH[k])|0;for(let t=0;t<DEG[k];t++){const j=NB[6*k+t];if(b[j]===c&&GID[j]<0){GID[j]=g;STK[sp++]=j;}}}
+    GSZ[g]=n;GH[g]=h;g++;}
+  return g;}
+// with the labels of b: can colour c put a stone on empty cell i (the critter it makes has 4 stones at most)?
+const SEENG=new Int8Array(8);
+function okAt(b,i,c){let n=1,m=0;
+  for(let t=0;t<DEG[i];t++){const j=NB[6*i+t];if(b[j]!==c)continue;const g=GID[j];let dup=false;for(let u=0;u<m;u++)if(SEENG[u]===g){dup=true;break;}
+    if(dup)continue;SEENG[m++]=g;n+=GSZ[g];if(n>4)return false;}
+  return true;}
+function moves(b,c,out){let n=0;for(let i=0;i<N;i++)if(b[i]<0&&okAt(b,i,c))out[n++]=i;return n;}
+function anyMove(b,c){for(let i=0;i<N;i++)if(b[i]<0&&okAt(b,i,c))return true;return false;}
+// play i for c on b (labels of b current, i legal): the stones eaten; b changed in place
+const EAT=new Int8Array(8);
+function play(b,i,c){const o=1-c;
+  // the new critter: the groups of c next to i, and i
+  let h=ZH[i],m=0;
+  for(let t=0;t<DEG[i];t++){const j=NB[6*i+t];if(b[j]!==c)continue;const g=GID[j];let dup=false;for(let u=0;u<m;u++)if(SEENG[u]===g){dup=true;break;}
+    if(dup)continue;SEENG[m++]=g;h=(h+GH[g])|0;}
+  b[i]=c;const sp=SPEC.get(h),prey=(sp+1)%12;
+  // the enemy groups touching it (the labels of the enemy are unchanged)
+  let ne=0;
+  const touch=(k)=>{for(let t=0;t<DEG[k];t++){const j=NB[6*k+t];if(b[j]!==o)continue;const g=GID[j];let dup=false;for(let u=0;u<ne;u++)if(EAT[u]===g){dup=true;break;}
+      if(!dup)EAT[ne++]=g;}};
+  touch(i);for(let u=0;u<m;u++){const g=SEENG[u];for(let k=0;k<N;k++)if(GID[k]===g&&b[k]===c)touch(k);}
+  let eaten=0;
+  for(let u=0;u<ne;u++){const g=EAT[u];if(SPEC.get(GH[g])!==prey)continue;for(let k=0;k<N;k++)if(GID[k]===g&&b[k]===o){b[k]=-1;eaten++;}}
+  return eaten;}
+// a playout from b (a copy, c to move, ate = [ate0, ate1], goal): random legal moves to the end; the winner
+const ML=new Int8Array(N),ATE=[0,0];
+function playout(b,c,ate0,ate1,goal){ATE[0]=ate0;ATE[1]=ate1;
+  for(;;){label(b);const n=moves(b,c,ML);if(!n)return c;   // no move: c has filled the ecosystem and wins
+    const i=ML[(Math.random()*n)|0];ATE[c]+=play(b,i,c);if(ATE[c]>=goal)return c;c^=1;}}
+// UCT
+function node(b,c){label(b);const L=new Int8Array(N),n=moves(b,c,L);const mv=L.slice(0,n);
+  return {mv,n:new Int32Array(n),w:new Float32Array(n),kids:new Array(n).fill(null),t:0,term:-1};}
+const CX=0.9;
+function pick(nd){let best=0,bv=-1;const lt=Math.log(nd.t+1);
+  for(let i=0;i<nd.mv.length;i++){const n=nd.n[i];const v=n?nd.w[i]/n+CX*Math.sqrt(lt/n):1e9+Math.random();if(v>bv){bv=v;best=i;}}
+  return best;}
+function search(P,opt){
+  const b0=Int8Array.from(P.b),c0=P.c,goal=P.goal;
+  const root=node(b0,c0);
+  if(!root.mv.length)return {move:null,score:0,depth:0};
+  const name=i=>NAME[i];
+  if(root.mv.length===1)return {move:name(root.mv[0]),score:0,depth:0,forced:true};
+  if(opt.random)return {move:name(root.mv[(Math.random()*root.mv.length)|0]),score:0,depth:0};
+  // a move that wins at once (the goal reached)
+  {const b=new Int8Array(N);for(const i of root.mv){b.set(b0);label(b);const e=play(b,i,c0);if(P.ate[c0]+e>=goal)return {move:name(i),score:1000,depth:1};}}
+  const sims=opt.sims||1000,b=new Int8Array(N),path=[],at=[],cs=[];
+  const tell=typeof aiBest==='function';
+  for(let s=0;s<sims;s++){b.set(b0);let nd=root,c=c0,a0=P.ate[0],a1=P.ate[1],w=-1;path.length=at.length=cs.length=0;
+    for(;;){if(nd.term>=0){w=nd.term;break;}
+      const i=pick(nd);path.push(nd);at.push(i);cs.push(c);label(b);const e=play(b,nd.mv[i],c);if(c)a1+=e;else a0+=e;
+      if((c?a1:a0)>=goal){w=c;break;}
+      c^=1;
+      if(nd.kids[i]){nd=nd.kids[i];continue;}
+      if(nd.n[i]>=1){const k=node(b,c);if(!k.mv.length)k.term=c;nd.kids[i]=k;nd=k;if(k.term>=0){w=c;break;}continue;}
+      w=playout(b,c,a0,a1,goal);break;}
+    for(let k=0;k<path.length;k++){const nd2=path[k],i=at[k];nd2.t++;nd2.n[i]++;if(w===cs[k])nd2.w[i]++;}
+    if(tell&&(s&255)===255){let bi=0;for(let i=1;i<root.mv.length;i++)if(root.n[i]>root.n[bi])bi=i;aiBest({move:name(root.mv[bi]),score:sc(root,bi),depth:1});}}
+  let bi=0;for(let i=1;i<root.mv.length;i++)if(root.n[i]>root.n[bi])bi=i;
+  let d=0;for(let x=root;x&&x.mv.length;){d++;let j=0;for(let i=1;i<x.mv.length;i++)if(x.n[i]>x.n[j])j=i;x=x.kids[j];}
+  return {move:name(root.mv[bi]),score:sc(root,bi),q:root.w[bi]/Math.max(1,root.n[bi]),depth:d};}
+function sc(r,i){const q=r.w[i]/Math.max(1,r.n[i]);return 3*Math.log(Math.max(1e-3,q)/Math.max(1e-3,1-q));}
+return {search,NAME,label,play,moves,N};
+}
+/*AIEND*/
+// Levels (15.12.2026, PROVISIONAL: neither timed against players nor matched with care): simulations a move, about three
+// times more from one level to the next. Measured on the reference Mac under Node, a training loop running beside: 300
+// beat random 6 games out of 6, 1 000 beat 300 5 out of 8, 3 000 beat 1 000 7 out of 8, 8 000 beat 3 000 4 out
+// of 6, 25 000 beat 8 000 3 out of 4; 25 000 ≈ 2 s a move in
+// the opening. A level is an amount of work, never a time.
+const LEVELS={l0:{random:true},l1:{sims:300},l2:{sims:1000},l3:{sims:3000},l4:{sims:8000},l5:{sims:25000}};
+const HINT={...LEVELS[Object.keys(LEVELS).pop()]};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche Monte-Carlo (UCT)",en:"Monte Carlo search (UCT)",es:"búsqueda Monte Carlo (UCT)"};
+const levelDesc=o=>['lvd_mc',o.sims.toLocaleString(lang)];
+const aiPos=st=>({b:Array.from(st.b),c:st.turn,ate:st.ate.slice(),goal:st.goal});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>CircleAI.toString()+'\nconst CA=CircleAI();function aiSearch(pos,opt){return CA.search(pos,opt);}';
+// The computer's opinion: its score is a logit of its winning chances (×3)
+function evalInfo(r){if(r.forced)return {k:'ai_forced'};const s=r.score;if(s>=1000)return {k:'ai_win'};if(!r.depth)return null;
+  return {k:Math.abs(s)<=.6?'ai_eq':s>0?(s>2.1?'ai_much':'ai_better'):(s<-2.1?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// The end's reason with its counts (core shows t(why); a text that is no key stays as it is), as in Reversi
+const finText=(why,v)=>v?t(why,v):t(why);
+function clGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&CL_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'circleoflife',seatCol:s=>s?'cWhite':'cBlack',
+  size:'circleoflife',i18n:CL_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({goal:$(p+'Goal')?+$(p+'Goal').value:20}),
+  replay:clGameReplay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv,   // a stone awaiting confirmation: a second click on it plays it
+  board:clBoard,turnStatus:clTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>r.goal!==20?t('goalTxt',{n:r.goal}):'',
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||CircleAI()).search(aiPos(st),opt),
+  evalInfo};
+formKeep('Goal','goal','20');   // the goal, as last chosen
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
