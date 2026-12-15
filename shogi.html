@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shogi</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Shogi: palette (light, dark), board, pieces and stands; the shared layout is in common/games.css. Sente (s0) starts, at the bottom.
+   The pieces are wood in both themes, as real ones: ink black, promoted pieces red. */
+:root{
+  --bg:#efe8dc;--panel:#f9f5ee;--ink:#2a231b;--muted:#6f6557;--line:#ddd2c0;
+  --accent:#b23a2a;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#e4c287;--board-edge:#b58d52;--grid:#5d4526;--stand:#d9b57a;--lab:#6f6557;--last:#f5e08a;--mk:#2a231b;
+  --pc1:#f8e7c2;--pc2:#e9c98d;--pcE:#7a5a2e;--pcInk:#1d1712;--pcRed:#b8231a;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1714;--panel:#24201b;--ink:#ece5da;--muted:#a59b8c;--line:#3b352d;
+  --accent:#e0745f;--accent-ink:#2a0d08;--danger:#ef8579;
+  --board:#8a6a3c;--board-edge:#5e4626;--grid:#2c2013;--stand:#6d5330;--lab:#a59b8c;--last:#c9a850;--mk:#f3ead9;
+  --pc1:#eedcb4;--pc2:#d7b47a;--pcE:#3d2c14;--pcInk:#1d1712;--pcRed:#b0251b;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#1a1714;--panel:#24201b;--ink:#ece5da;--muted:#a59b8c;--line:#3b352d;
+  --accent:#e0745f;--accent-ink:#2a0d08;--danger:#ef8579;
+  --board:#8a6a3c;--board-edge:#5e4626;--grid:#2c2013;--stand:#6d5330;--lab:#a59b8c;--last:#c9a850;--mk:#f3ead9;
+  --pc1:#eedcb4;--pc2:#d7b47a;--pcE:#3d2c14;--pcInk:#1d1712;--pcRed:#b0251b;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:14px}
+#svg{touch-action:manipulation}
+#svg.pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's side (pointing up for Sente, down for Gote), then the move */
+.minipc{display:inline-block;width:11px;height:13px;flex:none;clip-path:polygon(50% 0,90% 22%,100% 100%,0 100%,10% 22%)}
+.minipc.s0{background:var(--ink)}
+.minipc.s1{background:var(--muted);transform:rotate(180deg)}
+ol.log li{align-items:center}
+ol.log .shm{display:inline-flex;align-items:center;gap:6px;min-width:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+</style>
+<style>
+/* accueil : ce qui est propre au Shogi ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (img/accueil/shogi.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/shogi.svg);--accImgD:url(../img/accueil/shogi-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:0.7185;--accTintL:#b23a2a;--accTintD:#e0745f}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="shogi.html"><b id="ttl" style="font-weight:inherit">Shogi</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="sh-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 500 600" role="img" aria-label="Shogi board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+      <label class="lvl" for="pcStyle"><span data-i18n="pieces">Pieces</span><select id="pcStyle"><option value="kanji">Kanji</option><option value="sym">Symbols</option></select></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Shogi =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/shogi-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written around
+// it. No computer for this game yet (decision of 15.12.2026).
+// Sources of the rules (Dropbox: the engine's header): the Japan Shogi Association's rules (対局規定), as ja.wikipedia
+// « 入玉 » and the Denou 2016 rules report them, for the king's entry (24-point declaration); en.wikipedia « Shogi ».
+// Move counts checked (perft): the start position to depth 6 (Patrice Duhamel, talkchess.com, 2016: 547 581 517), and
+// 289 positions with pieces in hand at depth 1 (shogiops, github.com/WandererXII/shogiops, test/fixtures/perftStandard.ts).
+// The kanji pieces (img/shogi/*.svg) are outlines of the Noto Serif JP Bold font (© Adobe, SIL Open Font License 1.1);
+// the symbol pieces are drawn by this page.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par SH / sh.
+const SH=(()=>{
+ // Pièces : 0 case vide ; sinon type (1 à 15) + 16 si elle est à Gote (siège 1). Types : 1 pion, 2 lance, 3 cavalier,
+ // 4 argent, 5 or, 6 fou, 7 tour, 8 roi ; promus = type + 8 : 9 tokin, 10 lance promue, 11 cavalier promu, 12 argent
+ // promu, 14 cheval (fou promu), 15 dragon (tour promue).
+ const P=1,L=2,N=3,S=4,G=5,B=6,R=7,K=8,W=16;
+ const LET=['','P','L','N','S','G','B','R','K','+P','+L','+N','+S','','+B','+R'];
+ // Case i = r*9 + c : r de 0 (rangée a, en haut, côté Gote) à 8 (rangée i, côté Sente) ; c de 0 (colonne 9, à gauche
+ // vu de Sente) à 8 (colonne 1).
+ const NAMES=[],byName={};
+ for(let i=0;i<81;i++){const nm=String(9-i%9)+String.fromCharCode(97+((i/9)|0));NAMES.push(nm);byName[nm]=i;}
+ // Directions : 0 vers la rangée a (l'avant de Sente), puis dans le sens des aiguilles : 1 avant-droite (vu du haut
+ // du plateau : vers la colonne 1)… 7 avant-gauche. Pour Gote, la direction d devient (d + 4) % 8.
+ const DR=[-1,-1,0,1,1,1,0,-1],DC=[0,1,1,1,0,-1,-1,-1];
+ const NB=new Int8Array(81*8);
+ for(let i=0;i<81;i++)for(let d=0;d<8;d++){const r=((i/9)|0)+DR[d],c=i%9+DC[d];NB[i*8+d]=r>=0&&r<9&&c>=0&&c<9?r*9+c:-1;}
+ const KN=[[],[]];   // KN[o][i] : les cases où saute un cavalier de o posé en i
+ for(let i=0;i<81;i++){const r=(i/9)|0,c=i%9;for(const o of [0,1]){const rr=o?r+2:r-2,a=[];
+  for(const cc of [c-1,c+1])if(rr>=0&&rr<9&&cc>=0&&cc<9)a.push(rr*9+cc);KN[o].push(a);}}
+ // Pas d'une case (STEP) et glissades (SLIDE) de chaque type, en masques de directions, pour Sente puis Gote
+ const bits=a=>a.reduce((m,d)=>m|1<<d,0),GOLD=bits([0,1,7,2,6,4]);
+ const ST0=[0,bits([0]),0,0,bits([0,1,7,3,5]),GOLD,0,0,255,GOLD,GOLD,GOLD,GOLD,0,bits([0,2,4,6]),bits([1,3,5,7])];
+ const SL0=[0,0,bits([0]),0,0,0,bits([1,3,5,7]),bits([0,2,4,6]),0,0,0,0,0,0,bits([1,3,5,7]),bits([0,2,4,6])];
+ const rot=m=>((m<<4)|(m>>4))&255;
+ const STEP=[ST0,ST0.map(rot)],SLIDE=[SL0,SL0.map(rot)];
+ const row=i=>(i/9)|0;
+ const inZone=(o,i)=>o?row(i)>=6:row(i)<=2;
+ // rangées interdites sans promotion (pion et lance : la dernière ; cavalier : les deux dernières)
+ const dead=(o,ty,i)=>{const r=o?8-row(i):row(i);return ty===N?r<=1:(ty===P||ty===L)?r===0:false;};
+ const own=o=>o?W:0;
+
+ // ---- rules(src) : aucune option (le jeu de base).
+ function rules(src){return{};}
+
+ // ---- Une position : b (81 cases), h (mains : h[o*8 + type], types 1 à 7), turn (siège au trait, 0 Sente),
+ //      ply (coups joués), hh (la clé de chaque position depuis le début, pour les répétitions), hc (« 1 » pour chaque
+ //      position atteinte par un coup qui donnait échec, « 0 » sinon).
+ function pos(b,h,turn){const st={b:Int8Array.from(b),h:Int8Array.from(h),turn,ply:0,hh:[],hc:'0'};st.hh.push(key(st));return st;}
+ function init(r){
+  const b=new Int8Array(81),back=[L,N,S,G,K,G,S,N,L];
+  for(let c=0;c<9;c++){b[c]=back[c]+W;b[72+c]=back[c];b[18+c]=P+W;b[54+c]=P;}
+  b[10]=R+W;b[16]=B+W;b[64]=B;b[70]=R;   // Gote : tour en 8b, fou en 2b ; Sente : fou en 8h, tour en 2h
+  return pos(b,new Int8Array(16),0);
+ }
+ // la clé d'une position (deux hachages FNV de 26 bits : un nombre exact, collision négligeable)
+ function key(st){let a=0x811c9dc5,z=0x01000193;
+  const f=x=>{a=Math.imul(a^x,16777619)>>>0;z=Math.imul(z^(x+101),2246822519)>>>0;};
+  for(let i=0;i<81;i++)f(st.b[i]+1);for(let i=0;i<16;i++)f(st.h[i]+40);f(st.turn+90);
+  return (a>>>6)*67108864+(z>>>6);}
+
+ const kingSq=(b,o)=>{const v=K+own(o);for(let i=0;i<81;i++)if(b[i]===v)return i;return -1;};
+ // la case sq est-elle attaquée par les pièces de o ?
+ function attacked(b,sq,o){
+  const ow=own(o),sm=STEP[o],sl=SLIDE[o];
+  for(let d=0;d<8;d++){const back=(d+4)&7;let j=NB[sq*8+d];if(j<0)continue;
+   let v=b[j];
+   if(v&&(v&W)===ow&&((sm[v&15]|sl[v&15])>>back&1))return true;
+   if(v)continue;
+   for(;;){j=NB[j*8+d];if(j<0)break;v=b[j];if(!v)continue;if((v&W)===ow&&(sl[v&15]>>back&1))return true;break;}}
+  for(const j of KN[1-o][sq])if(b[j]===N+ow)return true;   // un cavalier de o en j saute sur sq si sq est dans KN[o][j]
+  return false;
+ }
+ const inCheck=(b,o)=>{const k=kingSq(b,o);return k>=0&&attacked(b,k,1-o);};
+
+ // Un coup, en interne : m = départ | arrivée << 7 | promotion << 14 ; départ 81 + type pour un parachutage.
+ function make(b,h,o,m){const f=m&127,j=(m>>7)&127;
+  if(f>=81){const ty=f-81;b[j]=ty+own(o);h[o*8+ty]--;return 0;}
+  const v=b[f],cap=b[j];b[f]=0;b[j]=m>>14?v+8:v;
+  if(cap){const ct=cap&15;h[o*8+(ct>8?ct-8:ct)]++;}
+  return cap;}
+ function unmake(b,h,o,m,cap){const f=m&127,j=(m>>7)&127;
+  if(f>=81){b[j]=0;h[o*8+f-81]++;return;}
+  const v=b[j];b[f]=m>>14?v-8:v;b[j]=cap;
+  if(cap){const ct=cap&15;h[o*8+(ct>8?ct-8:ct)]--;}}
+
+ // gen(b, h, o, first) : les coups légaux de o (b et h sont rendus intacts) ; first : s'arrêter au premier trouvé.
+ function gen(b,h,o,first){
+  const out=[],ow=own(o),ks=kingSq(b,o),opp=1-o,ok=kingSq(b,opp);
+  const legalAfter=(m,kAt)=>{if(kAt<0)return true;const cap=make(b,h,o,m),good=!attacked(b,kAt,opp);unmake(b,h,o,m,cap);return good;};
+  const add=(i,j,ty)=>{
+   const kAt=ty===K?j:ks,prom=ty<=7&&ty!==G&&(inZone(o,i)||inZone(o,j));
+   if(prom){const m=i|j<<7|1<<14;if(legalAfter(m,kAt)){out.push(m);if(first)return true;}}
+   if(!(prom&&dead(o,ty,j))){const m=i|j<<7;if(legalAfter(m,kAt)){out.push(m);if(first)return true;}}
+   return false;};
+  for(let i=0;i<81;i++){const v=b[i];if(!v||(v&W)!==ow)continue;const ty=v&15,sm=STEP[o][ty],sl=SLIDE[o][ty];
+   for(let d=0;d<8;d++){
+    if(sm>>d&1){const j=NB[i*8+d];if(j>=0&&(!b[j]||(b[j]&W)!==ow)&&add(i,j,ty))return out;}
+    if(sl>>d&1){let j=i;for(;;){j=NB[j*8+d];if(j<0)break;const w=b[j];if(w&&(w&W)===ow)break;
+     if(!(sm>>d&1&&j===NB[i*8+d])&&add(i,j,ty))return out;if(w)break;}}}
+   if(ty===N)for(const j of KN[o][i])if((!b[j]||(b[j]&W)!==ow)&&add(i,j,ty))return out;}
+  // parachutages
+  let any=false;for(let ty=1;ty<=7;ty++)if(h[o*8+ty])any=true;
+  if(!any)return out;
+  const pawnCol=new Uint8Array(9);for(let i=0;i<81;i++)if(b[i]===P+ow)pawnCol[i%9]=1;
+  const fwd=o?4:0;
+  for(let ty=1;ty<=7;ty++){if(!h[o*8+ty])continue;
+   for(let j=0;j<81;j++){if(b[j]||dead(o,ty,j))continue;
+    if(ty===P&&pawnCol[j%9])continue;   // nifu
+    const m=(81+ty)|j<<7;
+    if(!legalAfter(m,ks))continue;
+    if(ty===P&&ok>=0&&NB[j*8+fwd]===ok){   // un pion qui donne échec : interdit s'il fait mat (uchifuzume)
+     make(b,h,o,m);const mate=gen(b,h,opp,true).length===0;unmake(b,h,o,m,0);if(mate)continue;}
+    out.push(m);if(first)return out;}}
+  return out;
+ }
+ const codeOf=m=>{const f=m&127,j=(m>>7)&127;return f>=81?LET[f-81]+'*'+NAMES[j]:NAMES[f]+NAMES[j]+(m>>14?'+':'');};
+ function moveOf(code){
+  let x=/^([PLNSGBR])\*([1-9][a-i])$/.exec(code);if(x)return (81+LET.indexOf(x[1]))|byName[x[2]]<<7;
+  x=/^([1-9][a-i])([1-9][a-i])(\+?)$/.exec(code);if(x)return byName[x[1]]|byName[x[2]]<<7|(x[3]?1<<14:0);
+  return -1;}
+
+ // ---- L'entrée du roi : ce que compterait une déclaration de o (pts, n pièces dans la zone, ok si elle est valable)
+ function declInfo(st,o){
+  const b=st.b,ow=own(o),k=kingSq(b,o);let n=0,pts=0;
+  for(let i=0;i<81;i++){const v=b[i];if(!v||(v&W)!==ow||!inZone(o,i))continue;const ty=v&15;if(ty===K)continue;n++;pts+=(ty===B||ty===R||ty===14||ty===15)?5:1;}
+  for(let ty=1;ty<=7;ty++)pts+=st.h[o*8+ty]*((ty===B||ty===R)?5:1);
+  const kIn=k>=0&&inZone(o,k);
+  return{pts,n,kIn,ok:kIn&&n>=10&&!attacked(b,k,1-o)&&pts>=24};
+ }
+
+ // ---- legalMoves(st) : les coups légaux {code, f, t, pr, d} (f départ ou -1 ; d le type parachuté), puis « decl »
+ //      quand la déclaration est valable.
+ function legalMoves(st){
+  const b=st.b.slice(),h=st.h.slice(),o=st.turn;
+  const out=gen(b,h,o,false).map(m=>{const f=m&127;return{code:codeOf(m),m,f:f>=81?-1:f,t:(m>>7)&127,pr:m>>14,d:f>=81?f-81:0};});
+  if(declInfo(st,o).ok)out.push({code:'decl'});
+  return out;
+ }
+ // ---- legal(st, code) : tolère majuscules et espaces (« 7G7F », « p*5e ») ; rend le code de l'USI.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  let c=code.trim().replace(/\s+/g,'');
+  if(/^decl$/i.test(c))c='decl';
+  else if(c.includes('*'))c=c[0].toUpperCase()+c.slice(1).toLowerCase();
+  else c=c.toLowerCase();
+  return legalMoves(st).some(x=>x.code===c)?c:null;
+ }
+
+ // ---- play(st, code) : un code canonique et légal. Le journal : {p, code, pc (la pièce : « P », « +B »…), f (départ),
+ //      t (arrivée), x (1 : prise), d (1 : parachutage), pr (1 promue, 0 promotion refusée, absent : pas de choix),
+ //      amb (1 : une autre pièce semblable pouvait aller sur la même case), ch (1 : échec)} ; déclaration : {k:'d', pts}.
+ function play(st,code){
+  const o=st.turn,n={b:st.b.slice(),h:st.h.slice(),turn:1-o,ply:st.ply+1,hh:st.hh.slice(),hc:st.hc};
+  if(code==='decl'){const D=declInfo(st,o);n.turn=o;
+   return{st:n,e:{p:o,code,k:'d',pts:D.pts},last:{cells:[]},over:D.pts>=31?{w:o,why:'w_decl',v:{n:D.pts}}:{w:-1,why:'w_jishogi',v:{n:D.pts}}};}
+  const m=moveOf(code),f=m&127,j=(m>>7)&127,drop=f>=81;
+  const e={p:o,code,t:NAMES[j]};
+  if(drop){e.pc=LET[f-81];e.d=1;}
+  else{const v=n.b[f],ty=v&15;e.pc=LET[ty];e.f=NAMES[f];e.x=n.b[j]?1:0;
+   if(ty<=7&&ty!==G&&(inZone(o,f)||inZone(o,j)))e.pr=m>>14?1:0;
+   const all=gen(n.b,n.h,o,false);
+   if(e.pr===1&&!all.includes(m&16383))e.pr=2;   // promotion forcée (2) : la notation l'écrit comme une promotion
+   // une autre pièce du même type pouvait-elle aller sur j ?
+   if(all.some(x=>(x&127)<81&&(x&127)!==f&&((x>>7)&127)===j&&n.b[x&127]===v))e.amb=1;}
+  make(n.b,n.h,o,m);
+  const ok=kingSq(n.b,1-o),ch=ok>=0&&attacked(n.b,ok,o);if(ch)e.ch=1;
+  n.hh.push(key(n));n.hc+=ch?'1':'0';
+  const last={cells:drop?[j]:[f,j]};
+  if(!gen(n.b,n.h,1-o,true).length)return{st:n,e,last,over:{w:o,why:'w_mate'}};
+  return{st:n,e,last,over:rep(n,o)};
+ }
+ // la quatrième apparition d'une position : nulle (sennichite), ou perdue pour celui qui n'a fait qu'échecs depuis la
+ // première apparition (échec perpétuel). o : celui qui vient de jouer.
+ function rep(n,o){
+  const H=n.hh,z=H.length-1,k=H[z];let cnt=0,first=-1;
+  for(let i=0;i<=z;i++)if(H[i]===k){cnt++;if(first<0)first=i;}
+  if(cnt<4)return null;
+  const allChecks=par=>{for(let i=first+1;i<=z;i++)if((z-i)%2===par&&n.hc[i]!=='1')return false;return true;};
+  if(allChecks(0))return{w:1-o,why:'w_perp'};
+  if(allChecks(1))return{w:o,why:'w_perp'};
+  return{w:-1,why:'w_senn'};
+ }
+
+ return{rules,init,pos,legalMoves,legal,play,declInfo,attacked,inCheck,kingSq,gen,make,unmake,codeOf,moveOf,key,
+  NAMES,byName,LET,inZone,dead,P,L,N,S,G,B,R,K,W};
+})();
+function shReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>SH.init(SH.rules(r)),play:(st,code)=>{const c=SH.legal(st,code);return c===null?null:SH.play(st,c);}});
+}
+const REGLES={id:'shogi',v:1,rules:SH.rules,replay:shReplay,legal:(st,code)=>SH.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (shogi-moteur.js), kept as they are: the name, the rules in brief, the end, the moves in words
+function shHodges(e){
+ if(e.k==='d')return '';
+ if(e.d)return e.pc+'*'+e.t;
+ return e.pc+(e.amb?e.f:'')+(e.x?'x':'-')+e.t+(e.pr>=1?'+':e.pr===0?'=':'');
+}
+const TEXTES={
+ fr:{nom:'Shogi',phrase:'Les échecs japonais : les pièces prises changent de camp.',
+  regles:['Sente commence, en bas. On gagne en faisant mat le roi adverse : il est attaqué et ne peut plus y échapper.',
+   'Chaque pièce a sa marche ; la plupart ne vont que vers l’avant. Une pièce qui entre dans les trois dernières rangées, en sort ou s’y déplace peut se retourner (promotion) ; elle y est obligée si elle ne pourrait plus bouger.',
+   'Une pièce prise passe dans votre main. À votre tour, au lieu de jouer, vous pouvez la poser sur n’importe quelle case vide (parachutage), non promue.',
+   'Interdits : deux pions non promus sur une même colonne ; un pion parachuté qui fait mat ; une pièce posée là où elle ne pourrait plus bouger.',
+   'La même position revenue une quatrième fois : nulle, sauf échec perpétuel, perdu pour celui qui le donne. Un roi entré chez l’adversaire peut déclarer : 31 points ou plus gagnent, 24 à 30 font nulle.'],
+  fins:{w_mate:'mat',w_perp:'échec perpétuel',w_senn:'la même position quatre fois (sennichite)',w_decl:'entrée du roi déclarée, {n} points',w_jishogi:'entrée du roi déclarée, {n} points : nulle (jishōgi)'},
+  coup:e=>e.k==='d'?'déclare l’entrée du roi ('+e.pts+' points)':shHodges(e)},
+ en:{nom:'Shogi',phrase:'Japanese chess: captured pieces change sides.',
+  regles:['Sente moves first, from the bottom. You win by checkmating the opposing king: it is attacked and cannot escape.',
+   'Each piece has its own move; most only go forward. A piece moving into, out of or within the last three ranks may turn over (promote); it must if it could no longer move.',
+   'A captured piece goes into your hand. On your turn, instead of moving, you may drop it on any empty square, unpromoted.',
+   'Not allowed: two unpromoted pawns on one file; a dropped pawn that gives mate; a piece dropped where it could never move.',
+   'The same position coming back a fourth time: a draw, except perpetual check, lost by the side giving it. A king that has entered the enemy camp may declare: 31 points or more win, 24 to 30 draw.'],
+  fins:{w_mate:'checkmate',w_perp:'perpetual check',w_senn:'same position four times (sennichite)',w_decl:'king’s entry declared, {n} points',w_jishogi:'king’s entry declared, {n} points: draw (jishōgi)'},
+  coup:e=>e.k==='d'?'declares the king’s entry ('+e.pts+' points)':shHodges(e)},
+ es:{nom:'Shogi',phrase:'El ajedrez japonés: las piezas capturadas cambian de bando.',
+  regles:['Sente empieza, desde abajo. Se gana dando mate al rey contrario: está atacado y ya no puede escapar.',
+   'Cada pieza tiene su movimiento; la mayoría solo va hacia delante. Una pieza que entra en las tres últimas filas, sale de ellas o se mueve dentro puede darse la vuelta (promoción); está obligada si ya no podría moverse.',
+   'Una pieza capturada pasa a tu mano. En tu turno, en lugar de mover, puedes soltarla en cualquier casilla vacía, sin promover.',
+   'Prohibido: dos peones sin promover en una misma columna; un peón soltado que da mate; una pieza soltada donde ya nunca podría moverse.',
+   'La misma posición repetida por cuarta vez: tablas, salvo jaque perpetuo, que pierde quien lo da. Un rey entrado en el campo contrario puede declarar: 31 puntos o más ganan, de 24 a 30 son tablas.'],
+  fins:{w_mate:'jaque mate',w_perp:'jaque perpetuo',w_senn:'la misma posición cuatro veces (sennichite)',w_decl:'entrada del rey declarada, {n} puntos',w_jishogi:'entrada del rey declarada, {n} puntos: tablas (jishōgi)'},
+  coup:e=>e.k==='d'?'declara la entrada del rey ('+e.pts+' puntos)':shHodges(e)},
+};
+const SH_PRN={fr:'Notation',en:'Notation',es:'Notación'};
+const ruleLi=(L,lab,note)=>`<ul>${TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const SH_I18N={fr:{
+ title:TEXTES.fr.nom,lede:TEXTES.fr.phrase,by:"Jeu traditionnel japonais.",
+ cSente:"Sente",cGote:"Gote",firstIs:"Qui commence (Sente)",needConfirm:"Confirmer chaque coup",
+ st_move:"Touchez une de vos pièces, puis sa case d’arrivée ; ou une pièce de votre main pour la poser.",
+ st_check:"Échec ! ",st_drop:"Touchez une case marquée pour poser la pièce.",st_sel:"Touchez une case marquée.",
+ pr_q:"Promouvoir ? {m}",pr_yes:"Promouvoir",pr_no:"Sans promotion",
+ decl_btn:"Déclarer l’entrée du roi ({n} points)",decl_q:"Déclarer l’entrée du roi avec {n} points : {r}.",decl_win:"victoire",decl_draw:"nulle (moins de 31 points)",decl_go:"Déclarer",
+ pieces:"Pièces",pc_kanji:"Idéogrammes",pc_sym:"Symboles",hand:"En main",
+ boardLbl:"Plateau de "+TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['But','Marche et promotion','Parachutage','Interdits','Fins de partie','Notation'],'les colonnes sont numérotées de 1 à 9 de droite à gauche, les rangées lettrées de a à i de haut en bas, vues de Sente : « 7g ». Un coup : « P-7f » (pion en 7f), « Bx2b+ » (le fou prend en 2b et se promeut), « S-4c= » (promotion refusée), « P*5e » (pion parachuté en 5e). La case de départ s’ajoute quand deux pièces pouvaient y aller : « G6i-5h ».')}
+ <p class="hint" style="margin-top:.6em">Les pièces en main se posent au doigt : touchez la pièce, puis la case. Une promotion possible est demandée avant de jouer.</p>
+ <p class="hint" style="margin-top:.6em">À faire confirmer : répétition comptée nulle (en tournoi, partie rejouée) ; déclaration d’entrée du roi selon les 24 points de la Fédération japonaise.</p>
+ <p class="hint" style="margin-top:.6em">Shogi — jeu traditionnel japonais ; règles redites ici avec nos mots. Idéogrammes : tracés tirés de la police Noto Serif JP (© Adobe, licence SIL Open Font License 1.1).</p>`
+},en:{
+ title:TEXTES.en.nom,lede:TEXTES.en.phrase,by:"A traditional Japanese game.",
+ cSente:"Sente",cGote:"Gote",firstIs:"Who starts (Sente)",needConfirm:"Confirm each move",
+ st_move:"Touch one of your pieces, then where it goes; or a piece in your hand to drop it.",
+ st_check:"Check! ",st_drop:"Touch a marked square to drop the piece.",st_sel:"Touch a marked square.",
+ pr_q:"Promote? {m}",pr_yes:"Promote",pr_no:"Don’t promote",
+ decl_btn:"Declare the king’s entry ({n} points)",decl_q:"Declare the king’s entry with {n} points: {r}.",decl_win:"a win",decl_draw:"a draw (under 31 points)",decl_go:"Declare",
+ pieces:"Pieces",pc_kanji:"Kanji",pc_sym:"Symbols",hand:"In hand",
+ boardLbl:"Board of "+TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Goal','Moves and promotion','Drops','Not allowed','End of the game','Notation'],'files are numbered 1 to 9 from right to left, ranks lettered a to i from top to bottom, as Sente sees them: “7g”. A move: “P-7f” (pawn to 7f), “Bx2b+” (the bishop takes on 2b and promotes), “S-4c=” (promotion declined), “P*5e” (pawn dropped on 5e). The starting square is added when two pieces could go there: “G6i-5h”.')}
+ <p class="hint" style="margin-top:.6em">Pieces in hand are dropped by touch: touch the piece, then the square. When a move may promote, you are asked before it is played.</p>
+ <p class="hint" style="margin-top:.6em">To be confirmed: repetition counted as a draw (in tournaments, the game is replayed); king’s entry declared under the Japan Shogi Association’s 24-point rule.</p>
+ <p class="hint" style="margin-top:.6em">Shogi — a traditional Japanese game; rules retold here in our own words. Kanji: outlines taken from the Noto Serif JP font (© Adobe, SIL Open Font License 1.1).</p>`
+},es:{
+ title:TEXTES.es.nom,lede:TEXTES.es.phrase,by:"Juego tradicional japonés.",
+ cSente:"Sente",cGote:"Gote",firstIs:"Quién empieza (Sente)",needConfirm:"Confirmar cada jugada",
+ st_move:"Toca una de tus piezas y luego su casilla de llegada; o una pieza de tu mano para soltarla.",
+ st_check:"¡Jaque! ",st_drop:"Toca una casilla marcada para soltar la pieza.",st_sel:"Toca una casilla marcada.",
+ pr_q:"¿Promover? {m}",pr_yes:"Promover",pr_no:"Sin promoción",
+ decl_btn:"Declarar la entrada del rey ({n} puntos)",decl_q:"Declarar la entrada del rey con {n} puntos: {r}.",decl_win:"victoria",decl_draw:"tablas (menos de 31 puntos)",decl_go:"Declarar",
+ pieces:"Piezas",pc_kanji:"Kanji",pc_sym:"Símbolos",hand:"En mano",
+ boardLbl:"Tablero de "+TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Objetivo','Movimiento y promoción','Soltar piezas','Prohibido','Final de la partida','Notación'],'las columnas se numeran de 1 a 9 de derecha a izquierda, las filas con letras de la a a la i de arriba abajo, vistas desde Sente: «7g». Una jugada: «P-7f» (peón a 7f), «Bx2b+» (el alfil captura en 2b y promueve), «S-4c=» (promoción rechazada), «P*5e» (peón soltado en 5e). Se añade la casilla de salida cuando dos piezas podían ir allí: «G6i-5h».')}
+ <p class="hint" style="margin-top:.6em">Las piezas en mano se sueltan con el dedo: toca la pieza y luego la casilla. Cuando una jugada puede promover, se pregunta antes de jugarla.</p>
+ <p class="hint" style="margin-top:.6em">Por confirmar: repetición contada como tablas (en torneo, la partida se repite); entrada del rey declarada según la regla de 24 puntos de la Federación japonesa.</p>
+ <p class="hint" style="margin-top:.6em">Shogi — juego tradicional japonés; reglas contadas aquí con nuestras palabras. Kanji: trazos tomados de la fuente Noto Serif JP (© Adobe, licencia SIL Open Font License 1.1).</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(SH_I18N[L],TEXTES[L].fins);
+const SHTX=()=>TEXTES[lang]||TEXTES.en;
+// a move as its log entry, from the position it is played from (the engine says it)
+function entryOf(mv,st){if(!st)return null;try{const c=SH.legal(st,mv);return c===null?null:SH.play(st,c).e;}catch(e){return null;}}
+const describe=(mv,st)=>{const e=entryOf(mv,st);return e?SHTX().coup(e):String(mv);};
+// the move list: a small piece of the mover's side, then the move in Western notation
+function logNode(e){const s=document.createElement('span');s.className='shm';
+  const p=document.createElement('span');p.className='minipc s'+e.p;s.appendChild(p);
+  const x=document.createElement('span');x.textContent=SHTX().coup(e)+(e.ch?' ':'');s.appendChild(x);
+  s.title=e.code;return s;}
+const logText=e=>SHTX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (the piece picked: {f: its square} or {d: the type picked in hand}), pending (the move awaiting confirmation)
+const newUi=()=>({sel:null,pending:null});
+const preparing=()=>!!(ui.pending||ui.sel);
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+// the legal moves of a position (kept for the last one asked)
+const LMC={k:null,v:null};
+function movesOf(st){const k=st.hh[st.hh.length-1]+'|'+st.ply+'|'+st.turn;if(LMC.k!==k){LMC.k=k;LMC.v=SH.legalMoves(st);}return LMC.v;}
+const isChoice=(mv,st)=>{if(!mv||mv==='decl')return false;const base=mv.replace(/\+$/,'');return movesOf(st).some(x=>x.code===base)&&movesOf(st).some(x=>x.code===base+'+');};
+function shBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.pending||ui.sel)resetUi();}
+  else if(ui.pending&&SH.legal(ms,ui.pending)===null)resetUi();   // what was prepared must still hold
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function shTurnStatus({ms,idle}){
+  const ck=SH.inCheck(ms.b,ms.turn)?t('st_check'):'';
+  const txt=ck+t(ui.sel?(ui.sel.d?'st_drop':'st_sel'):'st_move');
+  const D=SH.declInfo(ms,ms.turn),btns=[...idle];
+  if(D.ok)btns.push({label:t('decl_btn',{n:D.pts}),on:()=>{ui.sel=null;ui.pending='decl';renderGame();}});
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',btns);}
+// a move awaiting confirmation: the promotion choice, or the declaration, asked in words
+function pendText(mv,st){
+  if(mv==='decl'){const D=SH.declInfo(st,st.turn);return [t('decl_q',{n:D.pts,r:t(D.pts>=31?'decl_win':'decl_draw')}),t('decl_go')];}
+  if(isChoice(mv,st))return [t('pr_q',{m:describe(mv.replace(/\+$/,''),st).replace(/=$/,'')}),t('pr_yes')];
+  return [t('pend_mv',{m:describe(mv,st)}),t('confirmMv')];}
+function pendBtns(mv,ms){if(!isChoice(mv,ms))return [];const base=mv.replace(/\+$/,'');
+  return [{label:t('pr_no'),on:()=>{if(ui.pending===mv){resetUi();send(base);}}}];}
+
+// ---------- drawing ----------
+// The board seen from Sente's side (from Gote's over the network): file 9 on the left, rank a at the top. Squares a little
+// taller than wide, as on a real board; the pieces in hand on their stands, above and below.
+const NS='http://www.w3.org/2000/svg',SQW=50,SQH=55,BW=9*SQW,BH=9*SQH,HS=58,GAP=12;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+const rc=i=>{const r=(i/9)|0,c=i%9;return flipped()?[8-r,8-c]:[r,c];};
+function sqXY(i){const [r,c]=rc(i);return [c*SQW+SQW/2,r*SQH+SQH/2];}
+// the piece style: 'kanji' or 'sym'
+let pcStyle=LS.get('shogi-pieces','kanji')==='sym'?'sym':'kanji';
+// the kanji (one sign each), as drawn images: img/shogi/<name>.svg (outlines taken from a free font, see the rules)
+const KANJI={1:'fu',2:'kyo',3:'kei',4:'gin',5:'kin',6:'kaku',7:'hi',9:'to',10:'narikyo',11:'narikei',12:'narigin',14:'uma',15:'ryu'};
+const kanjiOf=(ty,o)=>ty===8?(o?'ou':'gyoku'):KANJI[ty];
+// the symbols: the piece's letter (red when promoted, with « + ») and its moves around it: a dot per step, a stroke per
+// line it runs along, two dots for the knight's jumps
+const MV_POS=[[0,-.33],[.23,-.18],[.31,.08],[.29,.33],[0,.37],[-.29,.33],[-.31,.08],[-.23,-.18]];
+const SCALE=[0,.84,.87,.89,.92,.94,.97,.97,1,.84,.87,.89,.92,0,.97,.97];
+const LETTER=['','P','L','N','S','G','B','R','K','P','L','N','S','','B','R'];
+// stamp of a piece: value v (type + 16 for Gote) at (x, y), cell size (w, h); op: opacity
+function piece(g,x,y,v,w,h,op){const ty=v&15,o=v&SH.W?1:0,down=(o===1)!==flipped(),k=SCALE[ty]||.9,pw=w*k,ph=h*k;
+  const G=el('g',{transform:`translate(${x} ${y})${down?' rotate(180)':''}`,'pointer-events':'none'},g);if(op!==undefined)G.setAttribute('opacity',op);
+  el('path',{d:`M0 ${-ph*.46} L${pw*.33} ${-ph*.33} L${pw*.42} ${ph*.43} L${-pw*.42} ${ph*.43} L${-pw*.33} ${-ph*.33} Z`,fill:'url(#pcg)',stroke:'var(--pcE)','stroke-width':1.1,'stroke-linejoin':'round'},G);
+  const prom=ty>8;
+  if(prom&&pcStyle==='sym')el('path',{d:`M0 ${-ph*.38} L${pw*.27} ${-ph*.27} L${pw*.35} ${ph*.37} L${-pw*.35} ${ph*.37} L${-pw*.27} ${-ph*.27} Z`,fill:'none',stroke:'var(--pcRed)','stroke-width':1.3,'stroke-linejoin':'round',opacity:.8},G);
+  if(pcStyle==='kanji'){const s=pw*.66;el('image',{href:`img/shogi/${kanjiOf(ty,o)}.svg`,x:-s/2,y:-s/2+ph*.05,width:s,height:s},G);}
+  else{const col=prom?'var(--pcRed)':'var(--pcInk)';
+    const tx=el('text',{x:prom?pw*.04:0,y:ph*.06,'text-anchor':'middle','dominant-baseline':'central','font-size':ph*.32,'font-weight':600,fill:col,'font-family':'var(--f-display)'},G);tx.textContent=LETTER[ty];
+    if(prom){const p=el('text',{x:-pw*.17,y:-ph*.02,'text-anchor':'middle','dominant-baseline':'central','font-size':ph*.22,'font-weight':700,fill:col,'font-family':'var(--f-display)'},G);p.textContent='+';}
+    const st=ST_OF[ty],sl=SL_OF[ty];
+    for(let d=0;d<8;d++){const [ax,ay]=MV_POS[d],X=ax*pw,Y=ay*ph;
+      if(sl>>d&1)el('line',{x1:X*.72,y1:Y*.72,x2:X*1.06,y2:Y*1.06,stroke:col,'stroke-width':pw*.05,'stroke-linecap':'round'},G);
+      else if(st>>d&1)el('circle',{cx:X,cy:Y,r:pw*.042,fill:col},G);}
+    if(ty===SH.N)for(const s of [-1,1])el('circle',{cx:s*pw*.15,cy:-ph*.37,r:pw*.042,fill:col},G);}
+  return G;}
+// the moves of each type, seen from its owner (as the engine's tables: 0 forward, then clockwise)
+const bitsOf=a=>a.reduce((m,d)=>m|1<<d,0),GOLDM=bitsOf([0,1,7,2,6,4]);
+const ST_OF=[0,bitsOf([0]),0,0,bitsOf([0,1,7,3,5]),GOLDM,0,0,255,GOLDM,GOLDM,GOLDM,GOLDM,0,bitsOf([0,2,4,6]),bitsOf([1,3,5,7])];
+const SL_OF=[0,0,bitsOf([0]),0,0,0,bitsOf([1,3,5,7]),bitsOf([0,2,4,6]),0,0,0,0,0,0,bitsOf([1,3,5,7]),bitsOf([0,2,4,6])];
+const HAND_ORDER=[7,6,5,4,3,2,1];
+// the stand of seat o: where it is drawn (top or bottom), and the place of each type it holds
+function standOf(st,o){const top=(o===1)!==flipped(),y=top?-(GAP+(coordsOn?16:0)+HS/2):BH+GAP+HS/2;
+  const L=HAND_ORDER.filter(ty=>st.h[o*8+ty]>0),SW=BW/7,out=[];
+  L.forEach((ty,k)=>{const x=top?SW*k+SW/2:BW-SW*(L.length-k)+SW/2;out.push({ty,n:st.h[o*8+ty],x,y});});
+  return {top,y,items:out};}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,mine=!!(sh&&sh.mine),ms=sh&&sh.ms;
+  let st=sh?sh.d.st:SH.init(SH.rules({}));
+  const pend=mine&&ui.pending&&ui.pending!=='decl'?ui.pending:null;
+  let pendSt=null;if(pend){try{pendSt=SH.play(ms,pend).st;}catch(e){pendSt=null;}}
+  const shSt=pendSt||st;
+  const top=GAP+(coordsOn?16:0)+HS,bot=BH+GAP+HS,padX=coordsOn?20:6;
+  const vb=[-6,-top-4,BW+6+padX,top+bot+8];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  svg.classList.toggle('pt',mine);
+  const defs=el('defs',{},svg),gr=el('linearGradient',{id:'pcg',x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:0,'stop-color':'var(--pc1)'},gr);el('stop',{offset:1,'stop-color':'var(--pc2)'},gr);
+  // the stands
+  for(const o of [0,1]){const S=standOf(shSt,o);el('rect',{x:0,y:S.y-HS/2,width:BW,height:HS,rx:8,fill:'var(--stand)',stroke:'var(--board-edge)','stroke-width':1},svg);}
+  // the board: wood, the grid, the four star points
+  el('rect',{x:-4,y:-4,width:BW+8,height:BH+8,rx:6,fill:'var(--board)',stroke:'var(--board-edge)','stroke-width':2},svg);
+  const L=sh&&sh.d.last,mk=el('g',{'pointer-events':'none'},svg);
+  const tint=(i,col,op)=>{const [x,y]=sqXY(i);el('rect',{x:x-SQW/2,y:y-SQH/2,width:SQW,height:SQH,fill:col,opacity:op},mk);};
+  if(L&&L.cells&&!pend)for(const i of L.cells)tint(i,'var(--last)',.5);
+  const gl=el('g',{stroke:'var(--grid)','stroke-width':1,'pointer-events':'none'},svg);
+  for(let k=0;k<=9;k++){el('line',{x1:k*SQW,y1:0,x2:k*SQW,y2:BH},gl);el('line',{x1:0,y1:k*SQH,x2:BW,y2:k*SQH},gl);}
+  for(const [a,b] of [[3,3],[3,6],[6,3],[6,6]])el('circle',{cx:a*SQW,cy:b*SQH,r:2.6,fill:'var(--grid)'},gl);
+  if(coordsOn){for(let k=0;k<9;k++){
+      const f=flipped()?k+1:9-k,rk=flipped()?8-k:k;
+      el('text',{class:'coord',x:k*SQW+SQW/2,y:-GAP/2-6,'text-anchor':'middle','dominant-baseline':'central','font-size':12},svg).textContent=String(f);
+      el('text',{class:'coord',x:BW+12,y:k*SQH+SQH/2,'text-anchor':'middle','dominant-baseline':'central','font-size':12},svg).textContent=String.fromCharCode(97+rk);}}
+  // the king in check: its square tinted
+  const tm=shSt.turn;if(!pend&&SH.inCheck(shSt.b,tm)){const k=SH.kingSq(shSt.b,tm);if(k>=0)tint(k,'var(--danger)',.28);}
+  // selection and targets
+  const sel=mine&&!pend?ui.sel:null,LM=mine?movesOf(ms):[];
+  const tg=sel?LM.filter(x=>sel.d?x.d===sel.d:x.f===sel.f):[];
+  if(sel&&sel.f!==undefined)tint(sel.f,'var(--accent)',.22);
+  if(pend){const m=LM.find(x=>x.code===pend);if(m){if(m.f>=0)tint(m.f,'var(--accent)',.12);tint(m.t,'var(--accent)',.28);}}
+  // the pieces on the board
+  const pcs=el('g',{},svg);
+  for(let i=0;i<81;i++){const v=shSt.b[i];if(!v)continue;const [x,y]=sqXY(i);piece(pcs,x,y,v,SQW,SQH);}
+  // the pieces in hand: one stamp per type, its number beside it
+  for(const o of [0,1]){const S=standOf(shSt,o);
+    for(const it of S.items){const sz=.82;piece(pcs,it.x,S.y+1,it.ty+(o?SH.W:0),SQW*sz,SQH*sz);
+      if(it.n>1){const c=el('g',{'pointer-events':'none'},pcs);el('circle',{cx:it.x+SQW*.36,cy:S.y+HS*.28,r:9,fill:'var(--ink)'},c);
+        el('text',{x:it.x+SQW*.36,y:S.y+HS*.28,'text-anchor':'middle','dominant-baseline':'central','font-size':11,'font-weight':600,fill:'var(--panel)','font-family':'var(--f-mono)'},c).textContent=String(it.n);}
+      if(sel&&sel.d===it.ty&&o===ms.turn)el('rect',{x:it.x-SQW*.46,y:S.y-HS/2+3,width:SQW*.92,height:HS-6,rx:7,fill:'none',stroke:'var(--accent)','stroke-width':2.4,'pointer-events':'none'},pcs);}}
+  // where the piece picked may go: a dot, a ring on a piece it takes
+  for(const m of tg){if(m.code.endsWith('+')&&tg.some(x=>x.code===m.code.slice(0,-1)))continue;const [x,y]=sqXY(m.t);
+    if(st.b[m.t])el('circle',{cx:x,cy:y,r:SQW*.44,fill:'none',stroke:'var(--accent)','stroke-width':2.6,'pointer-events':'none'},pcs);
+    else el('circle',{cx:x,cy:y,r:SQW*.13,fill:'var(--accent)',opacity:.85,'pointer-events':'none'},pcs);}
+  // analysis: the other variations of the move shown, as hollow marks on their arrival squares
+  if(sh&&typeof anaAlts==='function'&&view)for(const c of anaAlts()){const m=/([1-9][a-i])\+?$/.exec(String(c));if(!m)continue;const [x,y]=sqXY(SH.byName[m[1]]);
+    el('circle',{cx:x,cy:y,r:SQW*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2,'pointer-events':'none'},pcs);}
+  // the hit areas: the squares, the stands' pieces
+  const hit=el('g',{fill:'transparent'},svg);
+  for(let i=0;i<81;i++){const [x,y]=sqXY(i);el('rect',{x:x-SQW/2,y:y-SQH/2,width:SQW,height:SQH,'data-sq':i},hit);}
+  for(const o of [0,1]){const S=standOf(st,o);for(const it of S.items)el('rect',{x:it.x-BW/14,y:S.y-HS/2,width:BW/7,height:HS,'data-hand':o*8+it.ty},hit);}}
+
+// ---------- input ----------
+// A tap on one of one's pieces picks it (its squares are marked); a tap on a marked square plays there. A piece in hand is
+// picked on its stand, then dropped on a marked square. A move that may promote or not waits for the choice (Promote /
+// Don't promote); any other move waits for confirmation (a second tap on the square, or Confirm), unless confirmation is
+// off and the mouse is used.
+function onTap(e,touch){if(!view||navAt!==null)return;const tgt=e.target.closest&&e.target.closest('[data-sq],[data-hand]');
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;const st=meSt(r),LM=movesOf(st);
+  if(!tgt){if(preparing()){resetUi();renderGame();}return;}
+  if(tgt.hasAttribute('data-hand')){const hv=+tgt.getAttribute('data-hand'),o=hv>>3,ty=hv&7;
+    if(ui.pending)ui.pending=null;
+    if(o!==st.turn||!LM.some(x=>x.d===ty)){ui.sel=null;renderGame();return;}
+    ui.sel=ui.sel&&ui.sel.d===ty?null:{d:ty};renderGame();return;}
+  const i=+tgt.getAttribute('data-sq');
+  if(ui.pending){const m=LM.find(x=>x.code===ui.pending);
+    if(m&&m.t===i&&!isChoice(ui.pending,st)){pendAgain();return;}
+    ui.pending=null;ui.sel=null;}
+  if(ui.sel){const C=LM.filter(x=>(ui.sel.d?x.d===ui.sel.d:x.f===ui.sel.f)&&x.t===i);
+    if(C.length){const promo=C.find(x=>x.code.endsWith('+')),plain=C.find(x=>!x.code.endsWith('+'));
+      ui.sel=null;
+      if(promo&&plain){ui.pending=promo.code;renderGame();return;}   // the choice is always asked
+      const mv=(promo||plain).code;
+      if(!confirmOn()&&!touch){resetUi();send(mv);return;}
+      ui.pending=mv;renderGame();return;}}
+  const v=st.b[i],mineHere=v&&((v&SH.W)?1:0)===st.turn&&LM.some(x=>x.f===i);
+  ui.sel=mineHere&&!(ui.sel&&ui.sel.f===i)?{f:i}:null;renderGame();}
+$('needConfirm').checked=LS.get('shogi-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('shogi-confirm',e.target.checked);};
+$('pcStyle').value=pcStyle;
+$('pcStyle').onchange=e=>{pcStyle=e.target.value==='sym'?'sym':'kanji';LS.set('shogi-pieces',pcStyle);drawBoard();};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{PA.hit=true;onTap(e,lastPT==='touch');lastPT='mouse';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()){cancelPrep();}});
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'shogi',seatCol:s=>s?'cGote':'cSente',
+  size:'shogi',i18n:SH_I18N,
+  rules:REGLES.rules,
+  form:()=>REGLES.rules({}),
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv&&mv!=='decl'&&!!shown&&!!shown.ms&&!isChoice(mv,shown.ms),   // a second tap on the square plays the move
+  board:shBoard,turnStatus:shTurnStatus,pendText,pendBtns,
+  logNode,logText,
+  sgf:{sz:9},   // no SGF number for shogi: the moves' codes (USI) are the notation
+  applyStatic:()=>{const s=$('pcStyle'),o=s&&s.options;if(o&&o.length===2){o[0].textContent=t('pc_kanji');o[1].textContent=t('pc_sym');}},
+  home:()=>{shown=null;drawBoard();}};
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>

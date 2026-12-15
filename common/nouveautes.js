@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'shogi.html',
+    fr: 'Le Shogi, les échecs japonais, rejoint les jeux en beta : à deux sur le même écran, avec les pièces en idéogrammes ou en symboles.',
+    en: 'Shogi, Japanese chess, joins the games in beta: with two players on the same screen, with kanji or symbol pieces.',
+    es: 'El shogi, el ajedrez japonés, se suma a los juegos en beta: entre dos en la misma pantalla, con piezas en kanji o en símbolos.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',
