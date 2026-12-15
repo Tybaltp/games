@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Abalone</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Abalone: palette (light, dark), board and marbles; the shared layout is in common/games.css. Black (s0) starts, at the bottom. */
+:root{
+  --bg:#e9e7e1;--panel:#f6f5f1;--ink:#1e2226;--muted:#646c73;--line:#d2d3cd;
+  --accent:#2f5f8f;--accent-ink:#ffffff;--danger:#b3261e;
+  --plate:#c9c2b0;--plate-edge:#b3ab96;--hole:#a79f89;--lab:#646c73;
+  --s0:#26292d;--s0e:#0b0c0e;--s0h:#6b737b;--s1:#f3f1ea;--s1e:#9a978d;--s1h:#ffffff;--mk:#1e2226;--sel:#2f5f8f;
+  --board-ar:1/0.88;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17191b;--panel:#202326;--ink:#e5e8ea;--muted:#9aa2a9;--line:#34383c;
+  --accent:#7fb0e2;--accent-ink:#0d2033;--danger:#ef8579;
+  --plate:#3a3d40;--plate-edge:#2c2f32;--hole:#25282b;--lab:#9aa2a9;
+  --s0:#141618;--s0e:#000000;--s0h:#5d656d;--s1:#e8e6df;--s1e:#8b887f;--s1h:#ffffff;--mk:#e5e8ea;--sel:#7fb0e2;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#17191b;--panel:#202326;--ink:#e5e8ea;--muted:#9aa2a9;--line:#34383c;
+  --accent:#7fb0e2;--accent-ink:#0d2033;--danger:#ef8579;
+  --plate:#3a3d40;--plate-edge:#2c2f32;--hole:#25282b;--lab:#9aa2a9;
+  --s0:#141618;--s0e:#000000;--s0h:#5d656d;--s1:#e8e6df;--s1e:#8b887f;--s1h:#ffffff;--mk:#e5e8ea;--sel:#7fb0e2;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent}
+.board .plate{fill:var(--plate);stroke:var(--plate)}
+.board .hole{fill:var(--hole)}
+.board [data-i]{cursor:default}
+.board [data-i].pt,.board .pt{cursor:pointer}
+.board .arw .ab{fill:var(--panel);stroke:var(--accent);stroke-width:2;opacity:.92}
+.board .arw .ah{fill:var(--accent)}
+.board .arw .as{stroke:var(--accent)}
+.board .arw.on .as,.board .arw:hover .as{stroke:var(--accent-ink)}
+.board .arw.on .ab,.board .arw:hover .ab{fill:var(--accent)}
+.board .arw.on .ah,.board .arw:hover .ah{fill:var(--accent-ink)}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small marble of the mover's colour, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .abm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+/* players' cards: the opposing marbles pushed off, six places */
+.player .outs{display:flex;gap:3px;align-items:center}
+.player .outs .o{width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--line)}
+.player .outs .o.on.c0{background:var(--s0);border-color:var(--muted)}
+.player .outs .o.on.c1{background:var(--s1);border-color:var(--s1e)}
+</style>
+<style>
+/* accueil : ce qui est propre à Abalone ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie
+   (img/accueil/abalone.svg, tiré d'une partie de l'ordinateur contre lui-même) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/abalone.svg);--accImgD:url(../img/accueil/abalone-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2f5f8f;--accTintD:#7fb0e2}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="abalone.html"><b id="ttl" style="font-weight:inherit">Abalone</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="ab-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cStart"><span data-i18n="startOpt">Starting position</span><select id="cStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
+        <label for="cLimit"><span data-i18n="limitOpt">Move limit</span><select id="cLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aStart"><span data-i18n="startOpt">Starting position</span><select id="aStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
+        <label for="aLimit"><span data-i18n="limitOpt">Move limit</span><select id="aLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fStart"><span data-i18n="startOpt">Starting position</span><select id="fStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
+        <label for="fLimit"><span data-i18n="limitOpt">Move limit</span><select id="fLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tStart"><span data-i18n="startOpt">Starting position</span><select id="tStart"><option value="classic" data-i18n="st_classic">Standard</option><option value="belgian" data-i18n="st_belgian">Belgian daisy</option><option value="german" data-i18n="st_german">German daisy</option></select></label>
+        <label for="tLimit"><span data-i18n="limitOpt">Move limit</span><select id="tLimit"><option value="0" data-i18n="lim_0">None</option><option value="200" data-i18n="lim_200">200 moves</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Abalone board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Abalone =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/abalone-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input, the texts and the computer are
+// written around it. Abalone is by Michel Lalet and Laurent Lévi, published by Asmodee; shown here with their agreement
+// (reported by Thibault, 15.12.2026). No image of the publisher: the board and marbles are drawn by the page.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par AB / ab.
+const AB=(()=>{
+ const EMPTY=-1,WIN=6,ROWS='abcdefghi';
+ // les six directions, en (rangée, diagonale) : 0 E, 1 O, 2 NE, 3 SO, 4 NO, 5 SE ; d^1 est l'opposée
+ const DIRS=[[0,1],[0,-1],[1,1],[-1,-1],[1,0],[-1,0]];
+ const STARTS=['classic','belgian','german'],LIMITS=[0,200];
+
+ // ---- rules(src) : start (position de départ), limit (nombre de coups, 0 : aucune limite).
+ function rules(src){
+  const s=src&&src.start,l=+(src&&src.limit);
+  return{start:STARTS.includes(s)?s:'classic',limit:LIMITS.includes(l)?l:0};
+ }
+
+ // ---- Géométrie : r rangée 0 (a) à 8 (i), c diagonale 0 (1) à 8 (9), case valide si |r - c| <= 4 ; 61 cases.
+ //      NB[i*6+d] : la voisine de i dans la direction d, ou -1 hors du plateau.
+ const cells=[],byName={},AT={};
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(Math.abs(r-c)<=4){const name=ROWS[r]+(c+1);byName[name]=cells.length;AT[r*9+c]=cells.length;cells.push({r,c,name});}
+ const NC=cells.length,NB=new Int8Array(NC*6).fill(-1);
+ for(let i=0;i<NC;i++)for(let d=0;d<6;d++){const r=cells[i].r+DIRS[d][0],c=cells[i].c+DIRS[d][1];
+  if(r>=0&&r<9&&c>=0&&c<9&&Math.abs(r-c)<=4)NB[i*6+d]=AT[r*9+c];}
+ function geo(){return{n:NC,cells,byName,NB,DIRS};}
+
+ // ---- Positions de départ : les cases de Noir (siège 0) et de Blanc (siège 1).
+ const L=s=>s.split(' ');
+ const SETUP={
+  classic:[L('a1 a2 a3 a4 a5 b1 b2 b3 b4 b5 b6 c3 c4 c5'),L('i5 i6 i7 i8 i9 h4 h5 h6 h7 h8 h9 g5 g6 g7')],
+  belgian:[L('a4 a5 b4 b5 b6 c5 c6 g4 g5 h4 h5 h6 i5 i6'),L('a1 a2 b1 b2 b3 c2 c3 g7 g8 h7 h8 h9 i8 i9')],
+  german:[L('b5 b6 c5 c6 c7 d6 d7 f3 f4 g3 g4 g5 h4 h5'),L('b1 b2 c1 c2 c3 d2 d3 f7 f8 g7 g8 g9 h8 h9')]};
+
+ // ---- init(r) : st.b (61 cases : -1 vide, 0 Noir, 1 Blanc), st.out[p] : billes du siège p éjectées.
+ function init(r){
+  const b=new Int8Array(NC).fill(EMPTY);
+  for(let p=0;p<2;p++)for(const n of SETUP[r.start][p])b[byName[n]]=p;
+  return{b,turn:0,ply:0,out:[0,0],limit:r.limit};
+ }
+
+ // Tous les coups du camp p sur b : {code, g (cases de la file, dans l'ordre du code), d (direction), k (billes
+ // adverses poussées), x (1 si la dernière sort du plateau)}.
+ function gen(b,p,stopAtOne){
+  const out=[];
+  for(let i=0;i<NC;i++){if(b[i]!==p)continue;
+   // les files qui commencent en i, vers E (0), NE (2) ou NO (4) : i seul, i et sa voisine, i et ses deux voisines
+   const files=[[i,-1]];
+   for(const a of [0,2,4]){const j=NB[i*6+a];if(j<0||b[j]!==p)continue;files.push([i,j,a]);
+    const k=NB[j*6+a];if(k>=0&&b[k]===p)files.push([i,j,k,a]);}
+   for(const f of files){const a=f[f.length-1],g=f.slice(0,-1);
+    for(let d=0;d<6;d++){
+     if(g.length===1||d===a||d===(a^1)){   // en ligne (une bille seule avance toujours « en ligne »)
+      const line=d===a?g:g.slice().reverse();let t=NB[line[line.length-1]*6+d],k=0;
+      if(t<0)continue;   // on ne sort pas sa propre bille
+      while(t>=0&&b[t]===1-p){k++;t=NB[t*6+d];}
+      if(k>=line.length)continue;           // pas de surnombre
+      if(k===0&&b[t]!==EMPTY)continue;      // la case devant n'est pas libre
+      if(k>0&&t>=0&&b[t]!==EMPTY)continue;  // derrière les billes poussées : une bille (la sienne ou une autre)
+      const m={code:'',g:line,d,k,x:k>0&&t<0?1:0};m.code=line.map(c=>cells[c].name).filter((s,n)=>n===0||n===line.length-1).join('')+'-'+cells[NB[line[line.length-1]*6+d]].name;
+      out.push(m);
+     }else{   // de côté : toutes les cases d'arrivée vides
+      let ok=true;for(const c of g){const t=NB[c*6+d];if(t<0||b[t]!==EMPTY){ok=false;break;}}
+      if(!ok)continue;
+      out.push({code:cells[g[0]].name+cells[g[g.length-1]].name+'-'+cells[NB[g[g.length-1]*6+d]].name,g,d,k:0,x:0});
+     }
+     if(stopAtOne&&out.length)return out;
+    }}
+  }
+  return out;
+ }
+ // ---- legalMoves(st)
+ function legalMoves(st){return gen(st.b,st.turn,false);}
+ const key=(g,d)=>g.slice().sort((x,y)=>x-y).join('.')+'/'+d;
+
+ // ---- legal(st, code) : lit « x-z » ou « xy-z » (x, y les deux bouts de la file, z l'arrivée de y), quel que soit
+ //      l'ordre des deux bouts, et rend le code canonique du coup, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const m=code.trim().toLowerCase().replace(/\s+/g,'').match(/^([a-i][1-9])([a-i][1-9])?[-:>]?([a-i][1-9])$/);
+  if(!m)return null;
+  const x=byName[m[1]],y=byName[m[2]||m[1]],z=byName[m[3]];
+  if(x===undefined||y===undefined||z===undefined)return null;
+  let d=-1;for(let k=0;k<6;k++)if(NB[y*6+k]===z)d=k;
+  if(d<0)return null;
+  // la file de x à y : x, puis pas à pas vers y dans une des six directions, trois cases au plus
+  let g=null;
+  if(x===y)g=[x];
+  else for(let a=0;a<6&&!g;a++){const l=[x];let c=x;for(let s=0;s<2;s++){c=NB[c*6+a];if(c<0)break;l.push(c);if(c===y){g=l;break;}}}
+  if(!g)return null;
+  const K=key(g,d);
+  for(const mv of legalMoves(st))if(key(mv.g,mv.d)===K)return mv.code;
+  return null;
+ }
+
+ // ---- play(st, code) : over : w_six (six billes éjectées), w_limit (la limite de coups : le plus d'éjections),
+ //      w_limit_tie (la limite, à égalité : nulle), w_stuck (l'adversaire n'a aucun coup : il perd).
+ function play(st,code){
+  const p=st.turn,mv=gen(st.b,p,false).find(m=>m.code===code);
+  const n={b:st.b.slice(),turn:1-p,ply:st.ply+1,out:st.out.slice(),limit:st.limit};
+  const{g,d,k}=mv,from=g.slice(),to=g.map(c=>NB[c*6+d]),push=[];
+  if(k>0){   // la file adverse avance d'une case, de la plus lointaine à la plus proche ; la dernière sort peut-être
+   let c=NB[g[g.length-1]*6+d];const opp=[];for(let s=0;s<k;s++){opp.push(c);c=NB[c*6+d];}
+   for(let s=k-1;s>=0;s--){const t=NB[opp[s]*6+d];if(t>=0){n.b[t]=1-p;push.push(t);}n.b[opp[s]]=EMPTY;}
+   if(mv.x)n.out[1-p]++;
+  }
+  for(const c of from)n.b[c]=EMPTY;
+  for(const c of to)n.b[c]=p;
+  const e={p,code};if(k)e.k=k;if(mv.x)e.x=1;
+  let over=null;
+  if(n.out[1-p]>=WIN)over={w:p,why:'w_six',v:{a:n.out[1],b:n.out[0]}};
+  else if(!gen(n.b,1-p,true).length)over={w:p,why:'w_stuck'};
+  else if(n.limit&&n.ply>=n.limit){const a=n.out[1],b=n.out[0];over=a===b?{w:-1,why:'w_limit_tie',v:{a,b}}:{w:a>b?0:1,why:'w_limit',v:{a,b}};}
+  return{st:n,e,last:{from,to,push},over};
+ }
+
+ // ---- sig(st) : la clé d'une position, billes et trait (le socle compte les répétitions).
+ function sig(st){let s=''+st.turn;for(let i=0;i<NC;i++)s+=st.b[i]<0?'.':st.b[i];return s;}
+
+ return{rules,geo,init,legalMoves,legal,play,sig,gen};
+})();
+function abReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>AB.init(AB.rules(r)),play:(st,code)=>{const c=AB.legal(st,code);return c===null?null:AB.play(st,c);},sig:AB.sig});
+}
+const REGLES={id:'abalone',v:1,rules:AB.rules,replay:abReplay,legal:(st,code)=>AB.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (abalone-moteur.js), kept as they are: the name, the rules in brief, the ends, the moves in words
+const AB_TEXTES={
+ fr:{nom:'Abalone',phrase:'Poussez six billes adverses hors du plateau.',
+  regles:['Chaque joueur a quatorze billes. Noir commence.',
+   'À son tour, on déplace d’une case une bille, ou une file de deux ou trois de ses billes alignées et voisines, toutes dans la même direction : en ligne, dans l’axe de la file, ou de côté, vers des cases vides.',
+   'En ligne, une file plus nombreuse pousse les billes adverses qui lui font face : deux contre une, trois contre une ou deux. Il faut derrière elles une case vide ou le bord. À nombre égal, ou si une de vos billes ferme la file adverse, on ne pousse pas. Un déplacement de côté ne pousse jamais.',
+   'Une bille poussée hors du plateau est éjectée ; on ne sort jamais une de ses propres billes. Gagne qui éjecte six billes adverses.'],
+  fins:{w_six:'six billes adverses éjectées',w_limit:'la limite de coups : Noir a éjecté {a} billes, Blanc {b}',w_limit_tie:'la limite de coups, {a} billes éjectées chacun',w_stuck:'l’adversaire n’a plus aucun coup'},
+  coup:e=>e.code+(e.x?' (éjecte une bille)':e.k?' (pousse)':'')},
+ en:{nom:'Abalone',phrase:'Push six of your opponent’s marbles off the board.',
+  regles:['Each player has fourteen marbles. Black starts.',
+   'In turn, move one marble, or a line of two or three of your marbles side by side, one space, all in the same direction: in line, along the line’s own axis, or sideways, into empty spaces.',
+   'In line, a larger line pushes the opposing marbles in front of it: two against one, three against one or two. There must be an empty space or the edge behind them. With equal numbers, or if one of your marbles closes the opposing line, there is no push. A sideways move never pushes.',
+   'A marble pushed off the board is out; you never push one of your own off. The first to push out six opposing marbles wins.'],
+  fins:{w_six:'six opposing marbles pushed off',w_limit:'the move limit: Black pushed off {a} marbles, White {b}',w_limit_tie:'the move limit, {a} marbles pushed off each',w_stuck:'the opponent has no move left'},
+  coup:e=>e.code+(e.x?' (pushes a marble off)':e.k?' (pushes)':'')},
+ es:{nom:'Abalone',phrase:'Empuja seis canicas del adversario fuera del tablero.',
+  regles:['Cada jugador tiene catorce canicas. Empiezan las negras.',
+   'En tu turno, mueve una casilla una canica, o una fila de dos o tres de tus canicas alineadas y vecinas, todas en la misma dirección: en línea, en el eje de la fila, o de lado, hacia casillas vacías.',
+   'En línea, una fila más numerosa empuja las canicas contrarias que tiene delante: dos contra una, tres contra una o dos. Detrás de ellas debe haber una casilla vacía o el borde. Con igual número, o si una canica tuya cierra la fila contraria, no se empuja. Un movimiento de lado nunca empuja.',
+   'Una canica empujada fuera del tablero queda eliminada; nunca se saca una canica propia. Gana quien elimina seis canicas contrarias.'],
+  fins:{w_six:'seis canicas contrarias eliminadas',w_limit:'el límite de jugadas: las negras eliminaron {a} canicas, las blancas {b}',w_limit_tie:'el límite de jugadas, {a} canicas eliminadas cada uno',w_stuck:'el adversario ya no tiene jugada'},
+  coup:e=>e.code+(e.x?' (elimina una canica)':e.k?' (empuja)':'')},
+};
+const ruleLi=(L,lab,note)=>`<ul>${AB_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[AB_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const AB_I18N={fr:{
+ title:AB_TEXTES.fr.nom,lede:AB_TEXTES.fr.phrase,by:"Un jeu de Michel Lalet et Laurent Lévi, édité par Asmodée.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ startOpt:"Position de départ",st_classic:"Classique",st_belgian:"Marguerite belge",st_german:"Marguerite allemande",
+ limitOpt:"Limite de coups",lim_0:"Aucune",lim_200:"200 coups",limTxt:"limite de 200 coups",
+ st_pick:"Choisissez une, deux ou trois de vos billes alignées.",st_dir:"Touchez une flèche : la direction du coup.",st_none:"Ces billes ne peuvent pas bouger : choisissez-en d’autres.",
+ outN:"{n} éjectée(s) sur 6",out0:"aucune éjectée",
+ lvd_ab:"recherche alpha-bêta, profondeur {n}",
+ boardLbl:"Plateau d’"+AB_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Déplacement','Poussée (sumito)','Fin','Notation'],'les rangées a à i partent du côté de Noir, les diagonales 1 à 9 de la gauche. Un coup s’écrit : les billes déplacées (les deux bouts de la file), puis l’arrivée de la dernière écrite. « c3-d4 » : une bille ; « a1a3-a4 » : la file a1-a3 avance d’une case ; « c3c5-d6 » : la file c3-c5 monte de côté. Positions de départ : classique, ou les marguerites belge (celle des tournois) et allemande. Choix du site : une position revenue pour la quatrième fois fait la partie nulle ; avec la limite de 200 coups, gagne au bout qui a éjecté le plus de billes.')}
+ <p class="hint" style="margin-top:.6em">Abalone — Michel Lalet et Laurent Lévi (1987), édité par Asmodée, présenté ici avec leur accord ; règles redites avec nos mots, plateau et billes dessinés par le site.</p>`
+},en:{
+ title:AB_TEXTES.en.nom,lede:AB_TEXTES.en.phrase,by:"A game by Michel Lalet and Laurent Lévi, published by Asmodee.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who starts",needConfirm:"Confirm each move",
+ startOpt:"Starting position",st_classic:"Standard",st_belgian:"Belgian daisy",st_german:"German daisy",
+ limitOpt:"Move limit",lim_0:"None",lim_200:"200 moves",limTxt:"200-move limit",
+ st_pick:"Choose one, two or three of your marbles in a line.",st_dir:"Touch an arrow: the direction of the move.",st_none:"These marbles cannot move: choose others.",
+ outN:"{n} pushed off out of 6",out0:"none pushed off",
+ lvd_ab:"alpha-beta search, depth {n}",
+ boardLbl:AB_TEXTES.en.nom+" board",
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Move','Push (sumito)','End','Notation'],'rows a to i start from Black’s side, diagonals 1 to 9 from the left. A move is written as the marbles moved (the two ends of the line), then the arrival of the last one written. “c3-d4”: one marble; “a1a3-a4”: the line a1-a3 moves on one space; “c3c5-d6”: the line c3-c5 steps sideways. Starting positions: standard, or the Belgian daisy (the tournament one) and the German daisy. The site’s choices: a position that comes back a fourth time draws the game; with the 200-move limit, the player who has pushed off more marbles wins at the end.')}
+ <p class="hint" style="margin-top:.6em">Abalone — Michel Lalet and Laurent Lévi (1987), published by Asmodee, shown here with their agreement; rules retold in our own words, board and marbles drawn by the site.</p>`
+},es:{
+ title:AB_TEXTES.es.nom,lede:AB_TEXTES.es.phrase,by:"Un juego de Michel Lalet y Laurent Lévi, editado por Asmodee.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ startOpt:"Posición inicial",st_classic:"Clásica",st_belgian:"Margarita belga",st_german:"Margarita alemana",
+ limitOpt:"Límite de jugadas",lim_0:"Ninguno",lim_200:"200 jugadas",limTxt:"límite de 200 jugadas",
+ st_pick:"Elige una, dos o tres de tus canicas alineadas.",st_dir:"Toca una flecha: la dirección de la jugada.",st_none:"Estas canicas no pueden moverse: elige otras.",
+ outN:"{n} eliminada(s) de 6",out0:"ninguna eliminada",
+ lvd_ab:"búsqueda alfa-beta, profundidad {n}",
+ boardLbl:"Tablero de "+AB_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Movimiento','Empuje (sumito)','Final','Notación'],'las filas a a i empiezan del lado de las negras, las diagonales 1 a 9 por la izquierda. Una jugada se escribe con las canicas movidas (los dos extremos de la fila) y luego la llegada de la última escrita. «c3-d4»: una canica; «a1a3-a4»: la fila a1-a3 avanza una casilla; «c3c5-d6»: la fila c3-c5 se desplaza de lado. Posiciones iniciales: clásica, o las margaritas belga (la de los torneos) y alemana. Elecciones del sitio: una posición que vuelve por cuarta vez hace tablas; con el límite de 200 jugadas, al final gana quien ha eliminado más canicas.')}
+ <p class="hint" style="margin-top:.6em">Abalone — Michel Lalet y Laurent Lévi (1987), editado por Asmodee, presentado aquí con su acuerdo; reglas contadas con nuestras palabras, tablero y canicas dibujados por el sitio.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(AB_I18N[L],AB_TEXTES[L].fins);
+const G=AB.geo(),NAME=i=>G.cells[i].name,NBv=(i,d)=>G.NB[i*6+d];
+// a move's code, read: {g (the marbles, in the code's order), d (direction), to (their arrivals)}; null if unreadable
+function parseMv(mv){const m=/^([a-i][1-9])([a-i][1-9])?-([a-i][1-9])$/.exec(String(mv||''));if(!m)return null;
+  const x=G.byName[m[1]],y=G.byName[m[2]||m[1]],z=G.byName[m[3]];if(x===undefined||y===undefined||z===undefined)return null;
+  let d=-1;for(let k=0;k<6;k++)if(NBv(y,k)===z)d=k;if(d<0)return null;
+  let g=null;if(x===y)g=[x];else for(let a=0;a<6&&!g;a++){const l=[x];let c=x;for(let s=0;s<2;s++){c=NBv(c,a);if(c<0)break;l.push(c);if(c===y){g=l;break;}}}
+  if(!g)return null;return {g,d,to:g.map(c=>NBv(c,d))};}
+const ABTX=()=>AB_TEXTES[lang]||AB_TEXTES.en;
+// a move in words; st (the position before it, when known) says whether it pushes or ejects
+function moveOf(st,mv){return st&&st.b?AB.legalMoves(st).find(m=>m.code===mv):null;}
+const describe=(mv,st)=>{const m=moveOf(st,mv);return ABTX().coup({code:String(mv),k:m?m.k:0,x:m?m.x:0});};
+// the move list: a small marble of the mover's colour, then the move (» for a push, × for an ejection)
+function logNode(e){const s=document.createElement('span');s.className='abm';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code}${e.x?' ×':e.k?' »':''}</span>`;s.title=ABTX().coup(e);return s;}
+const logText=e=>ABTX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my marbles chosen: cells, a line of 1-3), pending (the move awaiting confirmation), hover (an arrow's code)
+const newUi=()=>({pending:null,sel:[],hover:null});
+const preparing=()=>ui.sel.length>0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+const gkey=g=>g.slice().sort((a,b)=>a-b).join('.');
+// the legal moves of the marbles chosen (the engine's own list)
+function selMoves(ms){if(!ui.sel.length)return [];const k=gkey(ui.sel);return AB.legalMoves(ms).filter(m=>gkey(m.g)===k);}
+function abBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(preparing())resetUi();}
+  else{   // what was prepared must still hold
+    if(ui.pending&&AB.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel.some(i=>ms.b[i]!==ms.turn))resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function abTurnStatus({ms,idle,RST}){
+  const txt=t(!ui.sel.length?'st_pick':selMoves(ms).length?'st_dir':'st_none');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel.length?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: the opposing marbles this player has pushed off, out of six
+function playerCard(el,p,d){const n=d.st.out[1-p],x=document.createElement('div');x.className='outs';
+  x.title=n?t('outN',{n}):t('out0');x.setAttribute('aria-label',x.title);
+  for(let k=0;k<6;k++){const s=document.createElement('span');s.className='o'+(k<n?' on c'+(1-p):'');x.appendChild(s);}
+  el.appendChild(x);}
+
+// ---------- input ----------
+// Choose one to three of one's marbles in a line (a touch on a marble chooses it; a touch on another in line with the
+// first takes the whole line between them, up to three; a touch on a chosen end lets it go), then an arrow: one per
+// direction the engine allows for those marbles (AB.legalMoves), so every legal move, in line or sideways, can be
+// played. A touch on an empty space or an opposing marble that only one of those moves reaches plays that move too. The
+// move then awaits confirmation (a second touch on the same arrow plays it), or is played at once with « Confirm each
+// move » off and a mouse.
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m){const i=m.to[m.to.length-1];if(!out.has(i))out.set(i,c);}}return out;}
+// the line of my marbles from a to b (a, then step by step to b, three at most), or null
+function lineOf(b,p,a,c){if(a===c)return [a];for(let d=0;d<6;d++){const l=[a];let x=a;for(let s=0;s<2;s++){x=NBv(x,d);if(x<0||b[x]!==p)break;l.push(x);if(x===c)return l;}}return null;}
+// the cells a move of the selection reaches (its arrivals not already chosen), each with the moves that reach it
+function reach(ms){const R=new Map();for(const m of selMoves(ms))for(const c of m.g.map(i=>NBv(i,m.d)))if(!ui.sel.includes(c)){if(!R.has(c))R.set(c,[]);R.get(c).push(m.code);}return R;}
+function pick(code,touch){if(!confirmOn()&&!touch){resetUi();send(code);return;}
+  if(ui.pending===code){pendAgain();return;}ui.pending=code;renderGame();}
+function onArrow(code,touch){if(!view||navAt!==null)return;const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  if(AB.legal(meSt(r),code)===code)pick(code,touch);}
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r),p=st.turn;
+  if(ui.pending){const pm=parseMv(ui.pending);if(pm&&pm.to.includes(i)&&!ui.sel.includes(i)){pendAgain();return;}ui.pending=null;}
+  if(st.b[i]===p){
+    const s=ui.sel;
+    if(s.includes(i)){   // a chosen marble: an end lets go, the middle one becomes the only one
+      if(s.length===1)ui.sel=[];else if(i===s[0])ui.sel=s.slice(1);else if(i===s[s.length-1])ui.sel=s.slice(0,-1);else ui.sel=[i];}
+    else if(s.length){const ends=[s[0],s[s.length-1]];let l=null;
+      for(const e of ends){const c=lineOf(st.b,p,e===s[0]?s[s.length-1]:s[0],i);if(c&&c.length<=3&&s.every(x=>c.includes(x))){l=c;break;}}
+      ui.sel=l||[i];}
+    else ui.sel=[i];
+    renderGame();return;}
+  // an empty space or an opposing marble: the move of the selection that reaches it, when there is only one
+  const R=ui.sel.length?reach(st).get(i):null;
+  if(R&&R.length===1){pick(R[0],touch);return;}
+  if(ui.sel.length){resetUi();renderGame();}}
+$('needConfirm').checked=LS.get('abalone-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('abalone-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-a]');if(a){PA.hit=true;onArrow(a.dataset.a,lastPT==='touch');lastPT='mouse';return;}
+  const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(code){if(code===ui.hover)return;ui.hover=code;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const a=e.target.closest&&e.target.closest('[data-a]');hoverAt(a?a.dataset.a:null);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(null);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// The hexagonal board, row a at the bottom (Black's side; turned over for White over the network): a cell (r, c) at
+// x = (c - r/2)·S, y = -r·S·√3/2.
+const NS='http://www.w3.org/2000/svg',S=44,H3=Math.sqrt(3)/2;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['url(#mb0)','url(#mb1)'],EDGE=['var(--s0e)','var(--s1e)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function RC(r,c){let x=(c-r/2-2)*S,y=-(r-4)*S*H3;if(flipped()){x=-x;y=-y;}return [x,y];}
+function XY(i){const c=G.cells[i];return RC(c.r,c.c);}
+function marble(g,i,c,op,at){const [x,y]=at||XY(i),e=el('g',{transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`,'pointer-events':'none'},g);
+  el('circle',{r:S*.44,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.2},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.5,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+// the direction d drawn on the screen (a unit vector)
+function dirV(d){const [dr,dc]=G.DIRS[d];let x=dc-dr/2,y=-dr*H3;if(flipped()){x=-x;y=-y;}return [x,y];}
+// an arrow for a move of the selection: beyond the head for a move in line, beside the line for a sideways one
+function arrowAt(m){let cx=0,cy=0;for(const i of m.g){const [x,y]=XY(i);cx+=x;cy+=y;}cx/=m.g.length;cy/=m.g.length;
+  const [ux,uy]=dirV(m.d),inl=m.g.length===1||NBv(m.g[0],m.d)===m.g[1]||NBv(m.g[1],m.d^1)===m.g[0]||NBv(m.g[1],m.d)===m.g[0];
+  const k=inl?((m.g.length-1)/2+.78):.82;return [cx+ux*S*k,cy+uy*S*k,ux,uy];}
+function arrow(g,m,on){const [x,y,ux,uy]=arrowAt(m),e=el('g',{'data-a':m.code,class:'pt arw'+(on?' on':''),transform:`translate(${x.toFixed(2)} ${y.toFixed(2)})`},g);
+  el('circle',{r:S*.3,class:'ab'},e);
+  const a=Math.atan2(uy,ux)*180/Math.PI;
+  const R=`rotate(${a.toFixed(1)})`;
+  el('line',{x1:-S*.17,y1:0,x2:S*.02,y2:0,transform:R,class:'as','stroke-width':S*.07,'stroke-linecap':'round'},e);
+  el('path',{d:`M ${-S*.03} ${-S*.13} L ${S*.18} 0 L ${-S*.03} ${S*.13} Z`,transform:R,class:'ah'},e);
+  return e;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null;
+  const st=sh?sh.d.st:AB.init(AB.rules({start:homeStart()}));
+  const R=S*4.9,pad=coordsOn?S*.55:S*.12,w=2*(R+pad);
+  const vb=[-w/2,-w/2*H3*1.02-(coordsOn?S*.2:0),w,w*H3*1.02+(coordsOn?S*.4:0)];
+  svg.setAttribute('viewBox',vb.map(v=>v.toFixed(1)).join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2].toFixed(1)}/${vb[3].toFixed(1)}`);
+  const defs=el('defs',{},svg);
+  for(const c of [0,1]){const gr=el('radialGradient',{id:'mb'+c,cx:'38%',cy:'32%',r:'70%'},defs);
+    el('stop',{offset:'0%',style:`stop-color:var(--s${c}h)`},gr);el('stop',{offset:'55%',style:`stop-color:var(--s${c})`},gr);el('stop',{offset:'100%',style:`stop-color:var(--s${c}e)`},gr);}
+  // the board: a hexagon with rounded corners (flat top and bottom), the holes in it
+  const P=[];for(let k=0;k<6;k++){const a=Math.PI/3*k;P.push(((R)*Math.cos(a)).toFixed(1)+','+((R)*Math.sin(a)).toFixed(1));}
+  el('polygon',{points:P.join(' '),class:'plate','stroke-linejoin':'round','stroke-width':S*.35},svg);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const hint=mine&&hintOn()?parseMv(hintMv):null,pm=mine?(hint||parseMv(ui.pending)):null;
+  const moves=mine&&!pm?selMoves(ms):[],tgt=mine&&!pm?reach(ms):new Map();
+  const holes=el('g',{},svg);
+  for(let i=0;i<G.n;i++){const [x,y]=XY(i),e=el('g',{'data-i':i},holes);
+    el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.5,fill:'transparent'},e);
+    el('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:S*.36,class:'hole'},e);
+    const cl=(mine&&!hint&&(ms.b[i]===ms.turn||(tgt.get(i)||[]).length===1))||alt.has(i)||(pm&&pm.to.includes(i));
+    if(cl)e.setAttribute('class','pt');}
+  if(coordsOn){const lab=(r,c,txt)=>{const [x,y]=RC(r,c);el('text',{class:'coord',x:x.toFixed(1),y:y.toFixed(1),'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=txt;};
+    for(let r=0;r<9;r++)lab(r,Math.max(0,r-4)-1,'abcdefghi'[r]);
+    for(let c=0;c<9;c++)lab(Math.max(0,c-4)-1,c,String(c+1));}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the position after the move under way (or the hint), else the position shown
+  let bd=st.b,moved=[];
+  if(pm&&ms){const code=hint?hintMv:ui.pending;if(AB.legal(ms,code)===code){const x=AB.play(ms,code);bd=x.st.b;moved=x.last.to;}}
+  // the last move (until a move is prepared): where the marbles came from, faintly; where they went, ringed
+  const L=sh&&sh.d.last;
+  if(L&&L.to&&!pm&&!ui.sel.length){for(const i of L.from)if(!L.to.includes(i))el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.16,fill:'var(--muted)',opacity:.55},pcs);}
+  for(let i=0;i<G.n;i++){const v=bd[i];if(v===0||v===1)marble(pcs,i,v);}
+  if(L&&L.to&&!pm&&!ui.sel.length){for(const i of L.to)ring(pcs,i,false,2.2,'var(--accent)',S*.47);for(const i of L.push||[])ring(pcs,i,true,1.8,'var(--muted)',S*.47);}
+  for(const i of moved)ring(pcs,i,true,2.4,'var(--accent)',S*.48);
+  // the marbles chosen, ringed; the arrows of their moves
+  if(mine&&!pm)for(const i of ui.sel)ring(pcs,i,false,3,'var(--sel)',S*.47);
+  if(mine&&!pm){const ag=el('g',{},svg);for(const m of moves)arrow(ag,m,ui.hover===m.code);}
+  if(mine&&pm&&!hint){const m=moveOf(ms,ui.pending);if(m){const ag=el('g',{},svg);arrow(ag,m,true);}}
+  // analysis: the other variations of the move shown, a hollow mark where their last marble arrives
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, on an arrow: the marbles chosen where the move would take them, in transparency
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,code=ui?ui.hover:null;
+  if(!sh||!view||!sh.mine||!code||ui.pending||hintOn()||busy==='hint'||sending)return;const ms=sh.ms;
+  if(AB.legal(ms,code)!==code)return;const x=AB.play(ms,code);
+  for(const i of x.last.to)marble(gh,i,ms.turn,.5);for(const i of x.last.push)marble(gh,i,1-ms.turn,.5);}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: alpha-beta (negamax) with iterative deepening to a fixed depth, a transposition table, killer moves
+// and the history heuristic; pushes that eject are tried first, then other pushes. The evaluation, from the side to
+// move: the marbles pushed off (by far the most), the place of each marble (the centre is worth much, the edge little),
+// and its neighbours of the same colour (a tight group is hard to push). Self-contained (the worker gets its text):
+// pos = {b (61 cells in the engine's order: -1 empty, 0 Black, 1 White), c (the side to move), out ([marbles of Black
+// pushed off, of White])}.
+function AbaloneAI(){
+'use strict';
+// An 11 × 11 grid with a border: q = (r+1)*11 + (c+1); -2 off the board, -1 empty, 0 Black, 1 White.
+const W=11,NQ=121,OFF=-2,WIN=1000000;
+const DQ=[1,-1,12,-12,11,-11];   // E, W, NE, SW, NW, SE (d^1 the opposite)
+const ROWS='abcdefghi';
+const VALID=new Uint8Array(NQ),RING=new Int8Array(NQ),NAME=[];
+for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(Math.abs(r-c)<=4){const q=(r+1)*W+c+1;VALID[q]=1;NAME[q]=ROWS[r]+(c+1);
+ const dr=r-4,dc=c-4;RING[q]=Math.max(Math.abs(dr),Math.abs(dc),Math.abs(dr-dc));}
+const CELLS=[];for(let q=0;q<NQ;q++)if(VALID[q])CELLS.push(q);   // in the engine's order (row, then diagonal)
+const CEN=[0,0,0,0,0].map((_,k)=>[10,8,5,1,-6][k]);   // the value of a marble by its ring (0 the centre, 4 the edge)
+let zs=0x2545f491;const zr=()=>{zs^=zs<<13;zs^=zs>>>17;zs^=zs<<5;return zs>>>0;};
+const ZA=new Uint32Array(NQ*2),ZB=new Uint32Array(NQ*2);for(let i=0;i<NQ*2;i++){ZA[i]=zr();ZB[i]=zr();}
+const ZTA=zr(),ZTB=zr();
+const TTN=1<<19,TTM=TTN-1,TA=new Uint32Array(TTN),TB=new Uint32Array(TTN),TV=new Int32Array(TTN),TD=new Int8Array(TTN),TF=new Int8Array(TTN),TM=new Int32Array(TTN);
+const b=new Int8Array(NQ);let out=[0,0],ha=0,hb=0,nodes=0;
+function setup(P){b.fill(OFF);ha=0;hb=0;
+ for(let k=0;k<61;k++){const q=CELLS[k];b[q]=P.b[k];if(b[q]>=0){ha^=ZA[q*2+b[q]];hb^=ZB[q*2+b[q]];}}
+ out=[P.out[0],P.out[1]];}
+// a move: q (the first marble, the lowest cell of the line), L (1-3), a (axis 0 E, 1 NE, 2 NW), d (0-5); packed
+// m = q | L<<7 | a<<9 | d<<11 | k<<14 (k: opposing marbles pushed) | x<<16 (one of them goes off)
+const AX=[0,2,4];
+function gen(p,L_){let n=0;
+ for(let k=0;k<61;k++){const q=CELLS[k];if(b[q]!==p)continue;
+  for(let L=1;L<=3;L++)for(let ai=0;ai<(L===1?1:3);ai++){const a=AX[ai],s=DQ[a];
+   if(L>=2&&b[q+s]!==p)continue;if(L===3&&b[q+2*s]!==p)continue;
+   for(let d=0;d<6;d++){const t=DQ[d];
+    if(L===1||d===a||d===(a^1)){
+     const front=d===a?q+(L-1)*s:q;let c=front+t,kk=0;
+     if(b[c]===OFF)continue;
+     while(b[c]===1-p){kk++;c+=t;}
+     if(kk>=L)continue;
+     if(kk===0){if(b[c]!==-1)continue;}
+     else if(b[c]>=0)continue;
+     L_[n++]=q|L<<7|ai<<9|d<<11|kk<<14|(kk&&b[c]===OFF?1:0)<<16;
+    }else{
+     let ok=true;for(let j=0;j<L;j++)if(b[q+j*s+t]!==-1){ok=false;break;}
+     if(ok)L_[n++]=q|L<<7|ai<<9|d<<11;
+    }}}}
+ return n;}
+const US=new Int16Array(4096);let usp=0;   // undo stack: cell, old value
+function set(q,v){US[usp++]=q;US[usp++]=b[q];if(b[q]>=0){ha^=ZA[q*2+b[q]];hb^=ZB[q*2+b[q]];}b[q]=v;if(v>=0){ha^=ZA[q*2+v];hb^=ZB[q*2+v];}}
+function make(m,p){const mark=usp,q=m&127,L=(m>>7)&3,a=AX[(m>>9)&3],s=DQ[a],d=(m>>11)&7,t=DQ[d],kk=(m>>14)&3,x=(m>>16)&1;
+ if(L===1||d===a||d===(a^1)){   // in line: the tail empties, the head moves on, the last pushed marble moves on (or goes off)
+  const tl=d===a?q:q+(L-1)*s,fr=d===a?q+(L-1)*s:q;
+  if(kk&&!x)set(fr+t*(kk+1),1-p);set(fr+t,p);set(tl,-1);}
+ else{for(let j=0;j<L;j++)set(q+j*s,-1);for(let j=0;j<L;j++)set(q+j*s+t,p);}
+ ha^=ZTA;hb^=ZTB;if(x)out[1-p]++;return mark;}
+function unmake(m,p,mark){while(usp>mark){const v=US[--usp],q=US[--usp];if(b[q]>=0){ha^=ZA[q*2+b[q]];hb^=ZB[q*2+b[q]];}b[q]=v;if(v>=0){ha^=ZA[q*2+v];hb^=ZB[q*2+v];}}
+ ha^=ZTA;hb^=ZTB;if((m>>16)&1)out[1-p]--;}
+// the evaluation from p: marbles (the most), the place of each marble (centre good, edge bad), neighbours of one's own
+function evaluate(p){let s=0;
+ for(let k=0;k<61;k++){const q=CELLS[k],v=b[q];if(v<0)continue;let e=CEN[RING[q]];
+  if(b[q+1]===v)e+=2;if(b[q+12]===v)e+=2;if(b[q+11]===v)e+=2;
+  s+=v===p?e:-e;}
+ return s+(out[1-p]-out[p])*300;}
+const MV=[],SC=[];for(let i=0;i<40;i++){MV.push(new Int32Array(400));SC.push(new Int32Array(400));}
+const KIL=new Int32Array(80),HIS=new Int32Array(1<<17);
+let bestRoot=-1,tell=null,rootNoise=0;
+function search(p,depth,alpha,beta,ply){
+ nodes++;
+ const a0=alpha,slot=ha&TTM;let ttm=-1;
+ if(TA[slot]===ha&&TB[slot]===hb){ttm=TM[slot];
+  if(ply>0&&TD[slot]>=depth){const v=TV[slot],f=TF[slot];if(f===0)return v;if(f===1&&v>=beta)return v;if(f===2&&v<=alpha)return v;}}
+ if(depth<=0)return evaluate(p);
+ const L=MV[ply],S=SC[ply],n=gen(p,L);
+ if(!n)return -WIN+ply;
+ for(let k=0;k<n;k++){const m=L[k];let s=HIS[m&0x1ffff];
+  if(m===ttm)s+=1e8;else if((m>>16)&1)s+=1e7;else if((m>>14)&3)s+=1e6;
+  if(m===KIL[ply*2]||m===KIL[ply*2+1])s+=5e5;
+  if(ply===0&&rootNoise)s+=(Math.random()*rootNoise)|0;S[k]=s;}
+ let best=-WIN*2,bm=-1;
+ for(let k=0;k<n;k++){
+  let bi=k;for(let j=k+1;j<n;j++)if(S[j]>S[bi])bi=j;
+  const m=L[bi];L[bi]=L[k];L[k]=m;const ts=S[bi];S[bi]=S[k];S[k]=ts;
+  const mk=make(m,p);let v;
+  if(out[1-p]>=6)v=WIN-ply-1;else v=-search(1-p,depth-1,-beta,-alpha,ply+1);
+  unmake(m,p,mk);
+  if(v>best){best=v;bm=m;if(ply===0){bestRoot=m;if(tell)tell(m,v);}}
+  if(v>alpha)alpha=v;
+  if(alpha>=beta){if(!((m>>14)&3)){if(KIL[ply*2]!==m){KIL[ply*2+1]=KIL[ply*2];KIL[ply*2]=m;}HIS[m&0x1ffff]+=depth*depth;}break;}}
+ TA[slot]=ha;TB[slot]=hb;TV[slot]=best;TD[slot]=depth;TM[slot]=bm;TF[slot]=best<=a0?2:best>=beta?1:0;
+ return best;}
+// the engine's code of a move: in line, from the tail to the head, then the head's arrival; sideways, from the lowest
+// cell to the highest, then the highest one's arrival
+function code(m){const q=m&127,L=(m>>7)&3,a=AX[(m>>9)&3],s=DQ[a],d=(m>>11)&7,t=DQ[d];
+ const hi=q+(L-1)*s;
+ if(L===1)return NAME[q]+'-'+NAME[q+t];
+ if(d===a)return NAME[q]+NAME[hi]+'-'+NAME[hi+t];
+ if(d===(a^1))return NAME[hi]+NAME[q]+'-'+NAME[q+t];
+ return NAME[q]+NAME[hi]+'-'+NAME[hi+t];}
+function aiSearchPos(P,opt){
+ setup(P);const p=P.c,root=new Int32Array(400),n=gen(p,root);nodes=0;usp=0;
+ if(!n)return {move:null,score:-WIN,depth:0,forced:true};
+ if(opt.random||opt.algo==='random')return {move:code(root[(Math.random()*n)|0]),score:0,depth:0,random:true};
+ if(n===1)return {move:code(root[0]),score:0,depth:0,forced:true};
+ for(let k=0;k<n;k++)if((root[k]>>16)&1&&out[1-p]===5)return {move:code(root[k]),score:WIN,depth:1};
+ KIL.fill(0);HIS.fill(0);TA.fill(0);TB.fill(0);
+ const D=opt.d||1;let res=null;rootNoise=opt.noise===undefined?3:opt.noise;
+ for(let dd=1;dd<=D;dd++){bestRoot=-1;
+  tell=dd===D&&typeof aiBest==='function'?(m,v)=>aiBest({move:code(m),score:v,depth:dd}):null;
+  const v=search(p,dd,-WIN*2,WIN*2,0);res={move:code(bestRoot),score:v,depth:dd,nodes};
+  if(Math.abs(v)>=WIN-100)break;}
+ return res;}
+// every move and the position after it, by make and unmake (the page's self-check)
+function afterAll(P){setup(P);usp=0;const L=new Int32Array(400),n=gen(P.c,L),res=[];
+ for(let k=0;k<n;k++){const mk=make(L[k],P.c);res.push({code:code(L[k]),b:CELLS.map(q=>b[q]).join(','),out:out.join(','),h:ha});unmake(L[k],P.c,mk);}
+ return {res,b:CELLS.map(q=>b[q]).join(','),h:ha};}
+return {search:aiSearchPos,afterAll,evaluate:P=>{setup(P);return evaluate(P.c);}};
+}
+/*AIEND*/
+// Levels (15.12.2026, PROVISIONAL: neither timed against players nor matched with care): level 0 plays at random, the
+// others search to a fixed depth (measured on the Mac under Node: depth 6 about half a second a move, depth 7 several
+// seconds, too slow; from the Belgian daisy and two random moves, depth 4 beat depth 2 in 3 games of 4, one drawn,
+// depth 6 beat depth 5 in 3 of 4). In the browser, depth 6 took 0.6 s a move on average, 1.6 s at most. A level is an
+// amount of work, never a time.
+const LEVELS={l0:{algo:'random',random:true},l1:{algo:'ab',d:1},l2:{algo:'ab',d:2},l3:{algo:'ab',d:3},l4:{algo:'ab',d:4},l5:{algo:'ab',d:5},l6:{algo:'ab',d:6}};
+const HINT={...LEVELS[Object.keys(LEVELS).pop()]};   // the hint is always the strongest level
+const ENGINE={fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
+const levelDesc=o=>['lvd_ab',o.d];
+const aiPos=st=>({b:Array.from(st.b),c:st.turn,out:st.out.slice()});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>AbaloneAI.toString()+'\nconst AA=AbaloneAI();function aiSearch(pos,opt){return AA.search(pos,opt);}';
+// The computer's opinion: 300 a marble pushed off, a few points for the place of the marbles
+function evalInfo(r){if(r.random)return null;if(r.forced)return {k:'ai_forced'};const s=r.score;
+  if(s>=900000)return {k:'ai_win'};if(s<=-900000)return {k:'ai_lost'};
+  return {k:Math.abs(s)<=20?'ai_eq':s>0?(s>250?'ai_much':'ai_better'):(s<-250?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// The end's reason with its counts (core shows t(why); a text that is no key stays as it is), as in Reversi
+const finText=(why,v)=>v?t(why,v):t(why);
+function abGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&AB_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+
+// ---------- the interface with common/core.js ----------
+const homeStart=()=>AB.rules({start:LS.get('abalone-start','classic')}).start;
+const GAME={id:'abalone',seatCol:s=>s?'cWhite':'cBlack',
+  size:'abalone',i18n:AB_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({start:$(p+'Start')?$(p+'Start').value:'classic',limit:$(p+'Limit')?+$(p+'Limit').value:0}),
+  replay:abGameReplay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second touch on its arrow plays it
+  board:abBoard,turnStatus:abTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>[r.start!=='classic'?t('st_'+r.start):'',r.limit?t('limTxt'):''].filter(Boolean).join(', '),
+  sgf:{},   // no SGF number for Abalone: the moves' codes are the notation (« a1a3-a4 »), the rules in XR
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||AbaloneAI()).search(aiPos(st),opt),
+  evalInfo};
+formKeep('Start','start','classic');   // the starting position, as last chosen
+formKeep('Limit','limit','0');   // the move limit, as last chosen
+for(const p of ['c','a','f','t'])if($(p+'Start'))$(p+'Start').addEventListener('change',()=>{if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>

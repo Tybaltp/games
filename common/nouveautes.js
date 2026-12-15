@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'abalone.html',
+    fr: 'Abalone, de Michel Lalet et Laurent Lévi, rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran, avec la position classique ou les marguerites des tournois.',
+    en: 'Abalone, by Michel Lalet and Laurent Lévi, joins the games in beta: against the computer or with two players on the same screen, with the standard position or the tournament daisies.',
+    es: 'Abalone, de Michel Lalet y Laurent Lévi, se suma a los juegos en beta: contra el ordenador o entre dos en la misma pantalla, con la posición clásica o las margaritas de los torneos.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',

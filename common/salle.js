@@ -299,6 +299,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   pente:{k:'pente',fr:"Cinq alignés, ou dix pierres capturées.",en:"Five in a row, or capture ten.",es:"Cinco en línea, o diez piedras capturadas."},
   pdd:{k:'ponte',fr:"Bâtissez des îles et reliez-les par des ponts.",en:"Build islands and link them with bridges.",es:"Construye islas y únelas con puentes."},
   pylos:{k:'pylos',fr:"Bâtissez la pyramide : qui atteint le sommet gagne.",en:"Build the pyramid: whoever reaches the top wins.",es:"Construye la pirámide: quien llega a la cima gana."},
+  abalone:{k:'abalone',fr:"Poussez six billes adverses hors du plateau.",en:"Push six of your opponent’s marbles off the board.",es:"Empuja seis canicas del adversario fuera del tablero."},
   quoridor:{k:'quoridor',fr:"Menez votre pion de l’autre côté, barrez la route à l’adversaire.",en:"Get your pawn across, block your opponent’s way.",es:"Lleva tu peón al otro lado, cierra el paso a tu adversario."},
   quarto:{k:'quarto',fr:"Alignez quatre pièces qui partagent une caractéristique, avec la pièce que l'adversaire vous donne.",en:"Line up four pieces sharing a trait, with the piece your opponent hands you.",es:"Alinea cuatro piezas que compartan una característica, con la pieza que te da el adversario."},
   reversi:{k:'reversi',fr:"Enfermez les pions adverses pour les retourner : finissez avec le plus de pions.",en:"Trap your opponent’s discs to flip them: finish with the most discs.",es:"Encierra las fichas contrarias para darles la vuelta: termina con más fichas."},
