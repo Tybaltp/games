@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'align4.html',
+    fr: 'Align 4 rejoint les jeux en beta : laissez tomber vos jetons et alignez-en quatre, sur cinq tailles de plateau. À deux sur le même écran, ou en analyse.',
+    en: 'Align 4 joins the games in beta: drop your discs and line up four, on five board sizes. Two players on the same screen, or analysis.',
+    es: 'Align 4 se suma a los juegos en beta: deja caer tus fichas y alinea cuatro, en cinco tamaños de tablero. Entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'quoridor.html',
     fr: 'Quoridor rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran.',
     en: 'Quoridor joins the games in beta: against the computer or with two players on the same screen.',

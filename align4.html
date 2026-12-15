@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Align 4</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Align 4: palette (light, dark), board and discs; the shared layout is in common/games.css. Black (s0) starts. */
+:root{
+  --bg:#efebe3;--panel:#f8f6f1;--ink:#24231f;--muted:#6c685d;--line:#d9d3c6;
+  --accent:#2f6f73;--accent-ink:#ffffff;--danger:#b3261e;
+  --frame:#cdb994;--groove:#dccdaf;--hole:#b39f7a;--lab:#6c5c40;
+  --s0:#2b2a27;--s0e:#000000;--s1:#f8f3e7;--s1e:#a2967d;--mk:#2f8f94;
+  --board-ar:7/6;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#191816;--panel:#211f1c;--ink:#e8e4da;--muted:#9c968a;--line:#37342e;
+  --accent:#7cc4c4;--accent-ink:#0f2526;--danger:#ef8579;
+  --frame:#3e362b;--groove:#2d2820;--hole:#5d5242;--lab:#b5a78c;
+  --s0:#121110;--s0e:#5d584f;--s1:#e9e2d2;--s1e:#8e8573;--mk:#6fd0d2;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#191816;--panel:#211f1c;--ink:#e8e4da;--muted:#9c968a;--line:#37342e;
+  --accent:#7cc4c4;--accent-ink:#0f2526;--danger:#ef8579;
+  --frame:#3e362b;--groove:#2d2820;--hole:#5d5242;--lab:#b5a78c;
+  --s0:#121110;--s0e:#5d584f;--s1:#e9e2d2;--s1e:#8e8573;--mk:#6fd0d2;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:14px}
+.board [data-x]{cursor:default}
+.board [data-x].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small disc of the mover's colour, then the cell */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .alm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .cnt{font-size:.72rem;color:var(--muted);white-space:nowrap}
+</style>
+<style>
+/* accueil : ce qui est propre à Align 4 ; le reste dans common/accueil.css. Le fond : le plateau 7 × 6 en cours de partie
+   (img/accueil/align4.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/align4.svg);--accImgD:url(../img/accueil/align4-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1.161;--accTintL:#2f6f73;--accTintD:#7cc4c4}
+</style>
+
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="align4.html"><b id="ttl" style="font-weight:inherit">Align 4</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="al-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cTai"><span data-i18n="taiOpt">Board</span><select id="cTai"><option value="6x5">6 × 5</option><option value="7x6" selected>7 × 6</option><option value="8x6">8 × 6</option><option value="8x7">8 × 7</option><option value="9x7">9 × 7</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aTai"><span data-i18n="taiOpt">Board</span><select id="aTai"><option value="6x5">6 × 5</option><option value="7x6" selected>7 × 6</option><option value="8x6">8 × 6</option><option value="8x7">8 × 7</option><option value="9x7">9 × 7</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTai"><span data-i18n="taiOpt">Board</span><select id="fTai"><option value="6x5">6 × 5</option><option value="7x6" selected>7 × 6</option><option value="8x6">8 × 6</option><option value="8x7">8 × 7</option><option value="9x7">9 × 7</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tTai"><span data-i18n="taiOpt">Board</span><select id="tTai"><option value="6x5">6 × 5</option><option value="7x6" selected>7 × 6</option><option value="8x6">8 × 6</option><option value="8x7">8 × 7</option><option value="9x7">9 × 7</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 280 240" role="img" aria-label="Align 4 board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Align 4 =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/align4-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for now (decision of 15.12.2026): face to face on one screen, and analysis.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Tous les noms de premier niveau de la section commencent par AL / al.
+const AL=(()=>{
+ const TAILLES=['6x5','7x6','8x6','8x7','9x7'],DEF='7x6';
+ const DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+
+ // ---- rules(src) : une option, la taille (« colonnes x rangées »).
+ function rules(src){const t=src&&typeof src.taille==='string'?src.taille.trim().toLowerCase():'';return{taille:TAILLES.includes(t)?t:DEF};}
+
+ // ---- Géométrie : x de 0 (colonne a, à gauche) à L-1 ; y de 0 (rangée 1, en bas) à H-1 ; i = y*L + x.
+ const geoCache={};
+ function geo(taille){
+  if(geoCache[taille])return geoCache[taille];
+  const m=/^(\d+)x(\d+)$/.exec(taille),w=+m[1],h=+m[2],cells=[],cols=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)cells.push({x,y,name:String.fromCharCode(97+x)+(y+1)});
+  for(let x=0;x<w;x++)cols.push(String.fromCharCode(97+x));
+  return geoCache[taille]={w,h,cells,cols};
+ }
+
+ // ---- init(r) : la grille vide ; st.n[x] = le nombre de jetons de la colonne x. Le siège 0 commence.
+ function init(r){const g=geo(r.taille);return{taille:r.taille,b:new Int8Array(g.w*g.h).fill(-1),n:new Int8Array(g.w),turn:0,ply:0};}
+
+ // ---- legalMoves(st) : les colonnes qui ne sont pas pleines.
+ function legalMoves(st){const g=geo(st.taille),out=[];
+  for(let x=0;x<g.w;x++)if(st.n[x]<g.h)out.push({code:g.cols[x],x,i:st.n[x]*g.w+x});
+  return out;}
+
+ // ---- legal(st, code) : le code canonique (la lettre de la colonne) d'un coup permis, ou null.
+ function legal(st,code){if(typeof code!=='string')return null;const c=code.trim().toLowerCase();
+  return legalMoves(st).some(m=>m.code===c)?c:null;}
+
+ // la ligne la plus longue passant par i, faite de jetons de p (avec i), si elle compte au moins quatre jetons
+ function line(b,g,i,p){let best=null;const x0=i%g.w,y0=(i-x0)/g.w;
+  for(const[dx,dy]of DIRS){const L=[i];
+   for(const s of [1,-1]){let x=x0+s*dx,y=y0+s*dy;while(x>=0&&y>=0&&x<g.w&&y<g.h&&b[y*g.w+x]===p){L.push(y*g.w+x);x+=s*dx;y+=s*dy;}}
+   if(L.length>=4&&(!best||L.length>best.length))best=L.sort((a,c)=>a-c);}
+  return best;}
+
+ // ---- play(st, code) : le jeton tombe ; quatre alignés (ou plus) gagnent ; grille pleine : nulle.
+ function play(st,code){const g=geo(st.taille),p=st.turn,x=g.cols.indexOf(code),y=st.n[x],i=y*g.w+x;
+  const n={taille:st.taille,b:st.b.slice(),n:st.n.slice(),turn:1-p,ply:st.ply+1};
+  n.b[i]=p;n.n[x]++;
+  const L=line(n.b,g,i,p);
+  const over=L?{w:p,why:'w_four'}:n.ply===g.w*g.h?{w:-1,why:'w_full'}:null;
+  return{st:n,e:{p,code,r:y+1},last:{cells:[i],line:L||[]},over};}
+
+ return{rules,geo,init,legalMoves,legal,play,line,TAILLES};
+})();
+function alReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>AL.init(AL.rules(r)),play:(st,code)=>{const c=AL.legal(st,code);return c===null?null:AL.play(st,c);}});
+}
+const REGLES={id:'align4',v:1,rules:AL.rules,replay:alReplay,legal:(st,code)=>AL.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (align4-moteur.js), kept as they are: the name, the rules (three lines, decided by Thibault), the
+// end, the moves in words
+const AL_TEXTES={
+ fr:{nom:'Align 4',phrase:'Laissez tomber vos jetons : alignez-en quatre avant l’adversaire.',
+  regles:['À son tour, on lâche un jeton dans une colonne qui n’est pas pleine : il tombe sur la plus basse case libre.',
+   'Qui aligne quatre jetons ou plus, en ligne, en colonne ou en diagonale, gagne.',
+   'Plateau plein sans alignement : partie nulle.'],
+  fins:{w_four:'quatre alignés',w_full:'plateau plein'},
+  coup:e=>e.code+(e.r||'')},
+ en:{nom:'Align 4',phrase:'Drop your discs: line up four before your opponent does.',
+  regles:['In turn, drop a disc into a column that is not full: it falls to the lowest free cell.',
+   'Whoever lines up four discs or more, across, up or diagonally, wins.',
+   'Full board with no line: the game is a draw.'],
+  fins:{w_four:'four in a row',w_full:'board full'},
+  coup:e=>e.code+(e.r||'')},
+ es:{nom:'Align 4',phrase:'Deja caer tus fichas: alinea cuatro antes que tu adversario.',
+  regles:['En tu turno, suelta una ficha en una columna que no esté llena: cae a la casilla libre más baja.',
+   'Quien alinea cuatro fichas o más, en fila, en columna o en diagonal, gana.',
+   'Tablero lleno sin línea: tablas.'],
+  fins:{w_four:'cuatro en línea',w_full:'tablero lleno'},
+  coup:e=>e.code+(e.r||'')},
+};
+const ruleUl=L=>`<ul>${AL_TEXTES[L].regles.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+const AL_I18N={fr:{
+ title:AL_TEXTES.fr.nom,lede:AL_TEXTES.fr.phrase,by:"Jeu traditionnel.",
+ cBlack:"Noir",cWhite:"Blanc",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ taiOpt:"Plateau",
+ st_play:"Choisissez une colonne.",
+ left:"{n} jetons à jouer",left1:"1 jeton à jouer",left0:"plus de jeton",
+ boardLbl:"Plateau d’"+AL_TEXTES.fr.nom,
+ rules:`<summary>Règles</summary>${ruleUl('fr')}`
+},en:{
+ title:AL_TEXTES.en.nom,lede:AL_TEXTES.en.phrase,by:"A traditional game.",
+ cBlack:"Black",cWhite:"White",firstIs:"Who starts",needConfirm:"Confirm each move",
+ taiOpt:"Board",
+ st_play:"Choose a column.",
+ left:"{n} discs to play",left1:"1 disc to play",left0:"no disc left",
+ boardLbl:"Board of "+AL_TEXTES.en.nom,
+ rules:`<summary>Rules</summary>${ruleUl('en')}`
+},es:{
+ title:AL_TEXTES.es.nom,lede:AL_TEXTES.es.phrase,by:"Juego tradicional.",
+ cBlack:"Negras",cWhite:"Blancas",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ taiOpt:"Tablero",
+ st_play:"Elige una columna.",
+ left:"{n} fichas por jugar",left1:"1 ficha por jugar",left0:"ninguna ficha",
+ boardLbl:"Tablero de "+AL_TEXTES.es.nom,
+ rules:`<summary>Reglas</summary>${ruleUl('es')}`
+}};
+for(const L of ['fr','en','es'])Object.assign(AL_I18N[L],AL_TEXTES[L].fins);
+const ALTX=()=>AL_TEXTES[lang]||AL_TEXTES.en;
+const tailleTxt=tl=>String(tl).replace('x',' × ');
+// a move in words: the column and, from the position it is played in, the row the disc lands on
+const describe=(mv,st)=>{mv=String(mv);if(!st||!st.n)return mv;const g=AL.geo(st.taille),x=g.cols.indexOf(mv);
+  return x<0?mv:ALTX().coup({code:mv,r:st.n[x]+1});};
+// the move list: a small disc of the mover's colour, then the cell (« d3 »)
+function logNode(e){const s=document.createElement('span');s.className='alm';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${ALTX().coup(e)}</span>`;return s;}
+const logText=e=>ALTX().coup(e);
+
+// ---------- game view ----------
+// ui: pending (a column's code awaiting confirmation), hover (the column under the mouse, -1)
+const newUi=()=>({pending:null,hover:-1});
+const preparing=()=>!!ui.pending;
+function cancelPrep(){ui.pending=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function alBoard({r,d,mine,ms}){const live=navAt===null;
+  if(mine&&live&&ui.pending&&AL.legal(ms,ui.pending)===null)ui.pending=null;
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over,live,n:view?view.moves.length:0};drawBoard();}
+function alTurnStatus({ms,idle}){const txt=t('st_play');status(solo()?soloWho(ms.turn,txt):txt,'turn',idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: the discs the seat has still to play (seat 0 has the extra one when the board has an odd count)
+function playerCard(el,p,d){const st=d.st,g=AL.geo(st.taille),tot=p?Math.floor(g.w*g.h/2):Math.ceil(g.w*g.h/2);
+  let n=0;for(const v of st.b)if(v===p)n++;const k=tot-n;
+  const x=document.createElement('div');x.className='cnt';x.textContent=k===0?t('left0'):k===1?t('left1'):t('left',{n:k});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their column; a click on one switches to it
+function altCols(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  const g=AL.geo(shown.d.st.taille);for(const c of anaAlts()){const x=g.cols.indexOf(c);if(x>=0)out.set(x,c);}return out;}
+// A click anywhere in a column that is not full: the disc, shown where it would land, awaiting confirmation (a second
+// click in the column plays it), or played at once with « Confirm each move » off and a mouse. Elsewhere: dropped.
+function onCol(x,touch){if(!view||navAt!==null)return;const ac=altCols().get(x);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r),g=AL.geo(st.taille),code=x>=0?g.cols[x]:null;
+  if(code===null||AL.legal(st,code)!==code){if(ui.pending){ui.pending=null;renderGame();}return;}
+  if(ui.pending===code){pendAgain();return;}
+  if(!confirmOn()&&!touch){ui.pending=null;send(code);return;}
+  ui.pending=code;renderGame();}
+$('needConfirm').checked=LS.get('align4-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('align4-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.pending=null;send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-x]');if(g)PA.hit=true;onCol(g?+g.dataset.x:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(x){if(x===ui.hover)return;ui.hover=x;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-x]');hoverAt(g?+g.dataset.x:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// A grid of w columns and h rows, cells of side S, row 1 at the bottom. Each column is a groove where the discs stack;
+// an empty cell shows a small dot. The disc just played falls from above its column (a short animation, once, by the
+// Web Animations API: the drawing itself stays the same).
+const NS='http://www.w3.org/2000/svg',S=40;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'];
+const XY=(g,i)=>{const c=g.cells[i];return [c.x*S+S/2,(g.h-1-c.y)*S+S/2];};
+function disc(gr,g,i,c,op){const [x,y]=XY(g,i),e=el('g',{'pointer-events':'none'},gr);
+  el('circle',{cx:x,cy:y,r:S*.4,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.4},e);
+  el('circle',{cx:x,cy:y,r:S*.26,fill:'none',stroke:EDGE[c],'stroke-width':1,opacity:.55},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(gr,g,i,dash,w,col)=>{const [x,y]=XY(g,i);return el('circle',{cx:x,cy:y,r:S*.46,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},gr);};
+const dot=(gr,g,i,col,r,op)=>{const [x,y]=XY(g,i);const e=el('circle',{cx:x,cy:y,r:r||S*.1,fill:col||'var(--mk)','pointer-events':'none'},gr);if(op!==undefined)e.setAttribute('opacity',op);return e;};
+const calm=()=>window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+// the last move's fall: {k: « number of moves:cell », t0: when it began}; a redraw during the fall carries it on from
+// where it is, a later one draws the disc in place. Only a move just added falls (not one reached by going back or forward).
+let fell=null,seenN=-1;
+// the cell where a disc dropped into column code would land, from position st
+const landing=(st,code)=>{const g=AL.geo(st.taille),x=g.cols.indexOf(code);return x<0||st.n[x]>=g.h?-1:st.n[x]*g.w+x;};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:AL.init(AL.rules(view||{})),g=AL.geo(st.taille),W=g.w*S,H=g.h*S;
+  const pad=coordsOn?S*.6:S*.14,vb=[-pad,-S*.14,W+pad+S*.14,H+pad+S*.14];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCols():new Map();
+  const pm=mine?(hintOn()&&hintMv?hintMv:ui.pending):null,pi=pm?landing(ms,pm):-1;
+  const open=new Set(mine&&!hintOn()?AL.legalMoves(ms).map(m=>m.x):[]);
+  el('rect',{x:-S*.1,y:-S*.1,width:W+S*.2,height:H+S*.2,rx:S*.22,fill:'var(--frame)'},svg);
+  const cols=el('g',{},svg);
+  for(let x=0;x<g.w;x++){const e=el('g',{'data-x':x},cols);
+    el('rect',{x:x*S,y:-S*.1,width:S,height:H+S*.2,fill:'transparent'},e);
+    el('rect',{x:x*S+S*.07,y:S*.05,width:S*.86,height:H-S*.1,rx:S*.43,fill:'var(--groove)','pointer-events':'none'},e);
+    if(open.has(x)||alt.has(x))e.setAttribute('class','pt');}
+  if(coordsOn){for(let x=0;x<g.w;x++)el('text',{class:'coord',x:x*S+S/2,y:H+S*.36,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.34},svg).textContent=g.cols[x];
+    for(let y=0;y<g.h;y++)el('text',{class:'coord',x:-S*.32,y:(g.h-1-y)*S+S/2,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.34},svg).textContent=String(y+1);}
+  const pcs=el('g',{'pointer-events':'none'},svg),L=sh&&sh.d.last;
+  for(let i=0;i<g.w*g.h;i++){const v=st.b[i];if(v===-1)dot(pcs,g,i,'var(--hole)',S*.07);}
+  const fall=L&&L.cells&&L.cells.length&&sh.live&&sh.n?sh.n+':'+L.cells[0]:null;
+  for(let i=0;i<g.w*g.h;i++){const v=st.b[i];if(v!==0&&v!==1)continue;const d=disc(pcs,g,i,v);
+    if(fall&&i===L.cells[0]&&!calm()&&typeof d.animate==='function'){const now=performance.now();if(!fell||fell.k!==fall)fell={k:fall,t0:sh.n===seenN+1?now:-1e9};
+      const dy=XY(g,i)[1]+S*.5,dur=Math.min(320,120+dy/S*30),past=now-fell.t0;
+      if(past<dur){const an=d.animate([{transform:`translateY(${-dy}px)`},{transform:'translateY(0)'}],{duration:dur,easing:'cubic-bezier(.5,0,1,1)'});an.currentTime=past;}}}
+  if(fall&&(!fell||fell.k!==fall))fell={k:fall,t0:-1e9};
+  seenN=sh&&sh.live?sh.n:-1;
+  if(pi>=0){disc(pcs,g,pi,ms.turn,.8);ring(pcs,g,pi,true,2.2,'var(--mk)');}   // the disc awaiting confirmation (or suggested)
+  else if(L&&L.cells&&L.cells.length){   // the last move: a mark on the disc; the winning line, drawn through its discs
+    dot(pcs,g,L.cells[0],'var(--mk)',S*.09);
+    if(L.line&&L.line.length>=4){const a=XY(g,L.line[0]),b=XY(g,L.line[L.line.length-1]);
+      el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--mk)','stroke-width':S*.12,'stroke-linecap':'round',opacity:.85},pcs);
+      for(const j of L.line)ring(pcs,g,j,false,2.4,'var(--mk)');}}
+  // analysis: the other variations of the move shown, a hollow mark where their disc would land
+  for(const [x,c] of alt){const j=landing(st,c);if(j>=0)el('circle',{cx:XY(g,j)[0],cy:XY(g,j)[1],r:S*.22,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);}
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the column lit, and the disc where it would land
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,x=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||x<0||ui.pending||hintOn()||busy==='hint'||sending)return;const ms=sh.ms,g=AL.geo(ms.taille),code=g.cols[x];
+  if(AL.legal(ms,code)!==code)return;
+  el('rect',{x:x*S+S*.07,y:S*.05,width:S*.86,height:g.h*S-S*.1,rx:S*.43,fill:'var(--mk)',opacity:.13},gh);
+  disc(gh,g,landing(ms,code),ms.turn,.45);}
+
+// The end's reason (core shows t(why))
+const finText=(why,v)=>v?t(why,v):t(why);
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'align4',seatCol:s=>s?'cWhite':'cBlack',
+  size:'align4',i18n:AL_I18N,
+  rules:REGLES.rules,
+  form:p=>REGLES.rules({taille:$(p+'Tai')?$(p+'Tai').value:'7x6'}),
+  replay:REGLES.replay,legal:REGLES.legal,whyText:finText,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!mv,   // a disc awaiting confirmation: a second click in its column plays it
+  board:alBoard,turnStatus:alTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>tailleTxt(r.taille),
+  sgf:{sz:v=>{const g=AL.geo(AL.rules(v).taille);return g.w+':'+g.h;}},   // no SGF number for this game; the moves are the columns' letters
+  home:()=>{shown=null;drawBoard();}};
+formKeep('Tai','taille','7x6');   // the board size, as last chosen
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
