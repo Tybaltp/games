@@ -294,6 +294,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   dblk:{k:'dblocks',fr:"Posez vos polyominos coin contre coin, couvrez le plus de cases.",en:"Place your polyominoes corner to corner, cover the most squares.",es:"Coloca tus poliominós esquina con esquina y cubre el mayor número de casillas."},
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
   gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
+  hnefatafl:{k:'hnefatafl',fr:"Menez le roi à un coin, ou prenez-le.",en:"Lead the king to a corner, or capture him.",es:"Lleva al rey a una esquina, o captúralo."},
   hex:{k:'hex',fr:"Reliez vos deux bords par une chaîne de pierres.",en:"Link your two edges with a chain of stones.",es:"Une tus dos bordes con una cadena de piedras."},
   fendo:{k:'fendo',fr:"Clôturez le plus grand territoire, un pion par enclos.",en:"Fence in the largest territory, one piece per enclosure.",es:"Cerca el mayor territorio, una pieza por recinto."},
   pente:{k:'pente',fr:"Cinq alignés, ou dix pierres capturées.",en:"Five in a row, or capture ten.",es:"Cinco en línea, o diez piedras capturadas."},

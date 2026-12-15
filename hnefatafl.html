@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hnefatafl</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=15">
+<style>
+/* Hnefatafl: palette (light, dark), board and pieces; the shared layout is in common/games.css. The attackers (seat 0)
+   start; the defenders guard their king. */
+:root{
+  --bg:#ece7dd;--panel:#f8f5ef;--ink:#1f2224;--muted:#686b6c;--line:#d6cfc1;
+  --accent:#2f6274;--accent-ink:#ffffff;--danger:#b3261e;
+  --sq:#e7dcc5;--grid:#b9a888;--rsq:#cdb78f;--rmk:#8c7550;--lab:#6f6455;
+  --att:#2b2624;--atte:#0f0d0c;--atth:#6a625c;--def:#f8f4ea;--defe:#7a7266;--defh:#ffffff;--kinge:#5b4a2a;--crown:#c9962a;
+  --mk:#1f2224;--dest:#2f6274;--cap:#b3261e;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171819;--panel:#202224;--ink:#e7e6e2;--muted:#9c9d9a;--line:#36393b;
+  --accent:#7fb6c8;--accent-ink:#0e2229;--danger:#ef8579;
+  --sq:#3a3630;--grid:#5c5448;--rsq:#544a3b;--rmk:#93836a;--lab:#9c9d9a;
+  --att:#141211;--atte:#8a827a;--atth:#4c4540;--def:#ece7dc;--defe:#1c1b19;--defh:#ffffff;--kinge:#3a2e17;--crown:#d9a93a;
+  --mk:#e7e6e2;--dest:#7fb6c8;--cap:#ff7d6b;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#171819;--panel:#202224;--ink:#e7e6e2;--muted:#9c9d9a;--line:#36393b;
+  --accent:#7fb6c8;--accent-ink:#0e2229;--danger:#ef8579;
+  --sq:#3a3630;--grid:#5c5448;--rsq:#544a3b;--rmk:#93836a;--lab:#9c9d9a;
+  --att:#141211;--atte:#8a827a;--atth:#4c4540;--def:#ece7dc;--defe:#1c1b19;--defh:#ffffff;--kinge:#3a2e17;--crown:#d9a93a;
+  --mk:#e7e6e2;--dest:#7fb6c8;--cap:#ff7d6b;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:transparent;border-color:transparent;border-radius:6px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's side, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--att);border:1.5px solid var(--atte)}
+.mini.c1{background:var(--def);border:1.5px solid var(--defe)}
+ol.log li{align-items:center}
+ol.log .hnm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .hnm .c{color:var(--cap);font-size:.72rem;font-weight:600}
+.player .pcs{font-size:.72rem;color:var(--muted);white-space:nowrap}
+</style>
+<style>
+/* accueil : ce qui est propre au Hnefatafl ; le reste dans common/accueil.css. Le fond : le plateau en cours de partie. */
+:root{--accImgL:url(../img/accueil/hnefatafl.svg);--accImgD:url(../img/accueil/hnefatafl-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2f6274;--accTintD:#7fb6c8}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="hnefatafl.html"><b id="ttl" style="font-weight:inherit">Hnefatafl</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="hn-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxtN">Both sides on this screen: stepping back, variations.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cRegle"><span data-i18n="regleOpt">Rules</span><select id="cRegle"></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who plays Black (attacks, starts)</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aRegle"><span data-i18n="regleOpt">Rules</span><select id="aRegle"></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who plays Black (attacks, starts)</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fRegle"><span data-i18n="regleOpt">Rules</span><select id="fRegle"></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tRegle"><span data-i18n="regleOpt">Rules</span><select id="tRegle"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Hnefatafl board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=14"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=21"></script>
+<script src="common/salle.js?v=24"></script>
+<script>
+// ===== Hnefatafl (Copenhague 11 × 11, Brandubh 7 × 7) =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/hnefatafl-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer opponent for now (decision of Thibault, 15.12.2026).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par HN / hn.
+const HN=(()=>{
+ const EMPTY=-1,ATT=0,DEF=1,KING=2;   // st.b : -1 vide, 0 attaquant (siège 0), 1 défenseur, 2 roi (siège 1)
+ const side=v=>v===ATT?0:v===DEF||v===KING?1:-1;
+
+ // ---- rules(src) : une seule option, la règle ; rules({}) donne Copenhague.
+ const VARIANTS={copenhague:{n:11,cph:true},brandubh:{n:7,cph:false}};
+ function rules(src){
+  const v=src&&src.regle;
+  return{regle:VARIANTS[v]?v:'copenhague'};
+ }
+
+ // ---- Géométrie : x de 0 (a) à n-1, y de 0 (rangée 1) à n-1 ; i = y*n + x. Calculée une fois par taille.
+ const geoCache={};
+ function geo(n){
+  if(geoCache[n])return geoCache[n];
+  const cells=[],byName={},N=n*n,c=(n-1)/2;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+  const throne=c*n+c,corners=[0,n-1,N-n,N-1],corner=new Uint8Array(N);for(const k of corners)corner[k]=1;
+  const edge=new Uint8Array(N);for(let i=0;i<N;i++){const{x,y}=cells[i];if(x===0||y===0||x===n-1||y===n-1)edge[i]=1;}
+  // NB[i*4+d] : la case voisine de i dans la direction d (0 droite, 1 gauche, 2 haut, 3 bas), -1 hors du plateau
+  const DX=[1,-1,0,0],DY=[0,0,1,-1],NB=new Int16Array(N*4);
+  for(let i=0;i<N;i++)for(let d=0;d<4;d++){const x=cells[i].x+DX[d],y=cells[i].y+DY[d];NB[i*4+d]=x>=0&&y>=0&&x<n&&y<n?y*n+x:-1;}
+  return geoCache[n]={n,N,cells,byName,throne,corners,corner,edge,NB};
+ }
+ const cfg=r=>VARIANTS[r.regle]||VARIANTS.copenhague;
+
+ // ---- init(r) : la disposition de départ ; les attaquants (siège 0) commencent.
+ //      hist : les clés des positions vues depuis la dernière prise (pour la répétition).
+ const SETUP={
+  11:{att:['d1','e1','f1','g1','h1','f2','d11','e11','f11','g11','h11','f10','a4','a5','a6','a7','a8','b6','k4','k5','k6','k7','k8','j6'],
+      def:['f4','f5','f7','f8','d6','e6','g6','h6','e5','g5','e7','g7'],king:'f6'},
+  7:{att:['d1','d2','d6','d7','a4','b4','f4','g4'],def:['d3','d5','c4','e4'],king:'d4'}};
+ function init(r){
+  r=rules(r);const n=cfg(r).n,g=geo(n),S=SETUP[n],b=new Int8Array(g.N).fill(EMPTY);
+  for(const s of S.att)b[g.byName[s]]=ATT;for(const s of S.def)b[g.byName[s]]=DEF;b[g.byName[S.king]]=KING;
+  const st={regle:r.regle,n,b,turn:0,hist:[]};st.hist=[sig(st)];
+  return st;
+ }
+ function sig(st){let s=''+st.turn;for(let i=0;i<st.b.length;i++)s+=st.b[i]<0?'.':st.b[i];return s;}
+
+ // les arrivées de la pièce de la case f : en ligne droite sur des cases vides ; le trône vide se traverse, et seul le roi
+ // s'arrête sur une case réservée (trône, coins)
+ function dests(st,f){
+  const g=geo(st.n),b=st.b,king=b[f]===KING,out=[];
+  for(let d=0;d<4;d++){let j=g.NB[f*4+d];
+   while(j>=0&&b[j]===EMPTY){
+    if(king||(j!==g.throne&&!g.corner[j]))out.push(j);
+    j=g.NB[j*4+d];}}
+  return out;
+ }
+ function anyMove(st,p){for(let i=0;i<st.b.length;i++)if(side(st.b[i])===p&&dests(st,i).length)return true;return false;}
+
+ // ---- legalMoves(st) : les coups {code, f, t} du joueur au trait (jamais de passe).
+ function legalMoves(st){
+  const g=geo(st.n),out=[];
+  for(let f=0;f<g.N;f++)if(side(st.b[f])===st.turn)for(const t of dests(st,f))out.push({code:g.cells[f].name+'-'+g.cells[t].name,f,t});
+  return out;
+ }
+ // ---- legal(st, code) : « f2-f4 », « F2F4 », « f2 f4 »… ; le code canonique, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const m=code.trim().toLowerCase().replace(/\s+/g,'').match(/^([a-z]\d{1,2})[-x:]?([a-z]\d{1,2})$/);
+  if(!m)return null;
+  const g=geo(st.n),f=g.byName[m[1]],t=g.byName[m[2]];
+  if(f===undefined||t===undefined||side(st.b[f])!==st.turn||!dests(st,f).includes(t))return null;
+  return m[1]+'-'+m[2];
+ }
+
+ // la case i est-elle hostile à une pièce du camp q (0 attaquants, 1 défenseurs) ? Les coins toujours ; le trône, pour
+ // les attaquants toujours, pour les défenseurs quand il est vide
+ function hostileSq(g,b,i,q){
+  if(g.corner[i])return true;
+  if(i===g.throne)return q===ATT?true:b[i]===EMPTY;
+  return false;
+ }
+ // les pièces prises par la pièce arrivée en t (au camp p), sur b (déjà joué) : liste d'indices, sans doublon
+ function captures(st,b,t,p){
+  const g=geo(st.n),c=cfg(st),out=new Set(),friend=j=>j>=0&&side(b[j])===p;
+  for(let d=0;d<4;d++){const a=g.NB[t*4+d];if(a<0)continue;const v=b[a];if(side(v)!==1-p)continue;
+   const z=g.NB[a*4+d];
+   if(v!==KING){if(z>=0&&(friend(z)||hostileSq(g,b,z,side(v))))out.add(a);continue;}
+   // le roi (p = attaquants)
+   if(c.cph){let ok=true;for(let e=0;e<4;e++){const k=g.NB[a*4+e];if(k<0||!(b[k]===ATT||k===g.throne)){ok=false;break;}}if(ok)out.add(a);}
+   else if(a===g.throne){let ok=true;for(let e=0;e<4;e++){const k=g.NB[a*4+e];if(k<0||b[k]!==ATT){ok=false;break;}}if(ok)out.add(a);}
+   else if(z>=0&&(b[z]===ATT||g.corner[z]))out.add(a);
+  }
+  // le mur de boucliers (Copenhague) : t au bord ferme une rangée de pièces adverses le long de ce bord
+  if(c.cph&&g.edge[t]&&!g.corner[t])for(let d=0;d<4;d++){
+   const row=[];let j=g.NB[t*4+d];
+   while(j>=0&&!g.corner[j]&&g.edge[j]&&side(b[j])===1-p){row.push(j);j=g.NB[j*4+d];}
+   if(row.length<2||j<0||!g.edge[j])continue;
+   if(!(g.corner[j]||friend(j)))continue;
+   let ok=true;for(const k of row){const fr=inward(g,k);if(fr<0||!friend(fr)){ok=false;break;}}
+   if(ok)for(const k of row)if(b[k]!==KING)out.add(k);
+  }
+  return[...out];
+ }
+ // la case juste devant une case du bord (vers l'intérieur) ; -1 pour un coin
+ function inward(g,i){const{x,y}=g.cells[i],n=g.n;
+  if(g.corner[i])return -1;
+  if(y===0)return g.NB[i*4+2];if(y===n-1)return g.NB[i*4+3];if(x===0)return g.NB[i*4];return g.NB[i*4+1];}
+
+ // l'anneau : aucune case du bord n'est atteinte depuis un défenseur ou le roi sans traverser d'attaquant
+ function ringed(st,b){
+  const g=geo(st.n),seen=new Uint8Array(g.N),stack=[];
+  for(let i=0;i<g.N;i++)if(side(b[i])===1){seen[i]=1;stack.push(i);}
+  while(stack.length){const i=stack.pop();if(g.edge[i])return false;
+   for(let d=0;d<4;d++){const j=g.NB[i*4+d];if(j>=0&&!seen[j]&&b[j]!==ATT){seen[j]=1;stack.push(j);}}}
+  return true;
+ }
+ // le fort au bord (Copenhague) : voir l'en-tête
+ function fort(st,b){
+  const g=geo(st.n),k=b.indexOf(KING);
+  if(k<0||!g.edge[k])return false;
+  let free=false;for(let d=0;d<4;d++){const j=g.NB[k*4+d];if(j>=0&&b[j]===EMPTY)free=true;}
+  if(!free)return false;
+  // l'espace du roi : les cases reliées au roi sans traverser de défenseur ; aucun attaquant dedans
+  const R=new Uint8Array(g.N),stack=[k];R[k]=1;
+  while(stack.length){const i=stack.pop();if(b[i]===ATT)return false;
+   for(let d=0;d<4;d++){const j=g.NB[i*4+d];if(j>=0&&!R[j]&&b[j]!==DEF){R[j]=1;stack.push(j);}}}
+  // les défenseurs imprenables : on retire tant qu'il y en a un de prenable
+  const F=new Uint8Array(g.N);for(let i=0;i<g.N;i++)if(b[i]===DEF)F[i]=1;
+  const safe=j=>j<0||F[j]||(R[j]&&j!==g.throne&&!g.corner[j]);
+  let changed=true;
+  while(changed){changed=false;
+   for(let i=0;i<g.N;i++)if(F[i]){
+    let ok=(safe(g.NB[i*4])||safe(g.NB[i*4+1]))&&(safe(g.NB[i*4+2])||safe(g.NB[i*4+3]));
+    if(ok&&g.edge[i])ok=!wallable(g,b,i,F,R);
+    if(!ok){F[i]=0;changed=true;}}}
+  for(let i=0;i<g.N;i++)if(b[i]===DEF)for(let d=0;d<4;d++){const j=g.NB[i*4+d];if(j>=0&&R[j]&&!F[i])return false;}
+  return true;
+ }
+ // la rangée de défenseurs (roi compris) au bord qui contient i peut-elle tomber sous un mur de boucliers ?
+ function wallable(g,b,i,F,R){
+  const along=g.cells[i].y===0||g.cells[i].y===g.n-1?[0,1]:[2,3],row=[i];
+  const ends=[];
+  for(const d of along){let j=g.NB[i*4+d];while(j>=0&&!g.corner[j]&&side(b[j])===1){row.push(j);j=g.NB[j*4+d];}ends.push(j);}
+  if(row.length<2)return false;
+  for(const j of ends)if(j<0||(R[j]&&!g.corner[j]))return false;   // un bout inatteignable
+  for(const k of row){const fr=inward(g,k);if(fr<0||F[fr]||(R[fr]&&fr!==g.throne)||b[fr]===KING)return false;}
+  return true;
+ }
+
+ // ---- play(st, code) : un code canonique et légal. over : w_corner, w_fort (défenseurs) ; w_king, w_ring
+ //      (attaquants) ; w_stuck (l'adversaire n'a plus de coup) ; w_rep (troisième venue d'une position : les
+ //      défenseurs perdent).
+ function play(st,code){
+  const g=geo(st.n),p=st.turn,[fs,ts]=code.split('-'),f=g.byName[fs],t=g.byName[ts];
+  const b=st.b.slice(),v=b[f];b[f]=EMPTY;b[t]=v;
+  const caps=captures(st,b,t,p);for(const k of caps)b[k]=EMPTY;
+  const n={regle:st.regle,n:st.n,b,turn:1-p,hist:null};
+  const key=sig(n);n.hist=caps.length?[key]:st.hist.concat(key);
+  const e={p,code,f:fs,t:ts};if(caps.length)e.x=caps.length;
+  const kc=caps.some(k=>st.b[k]===KING);if(kc)e.k=1;
+  let over=null;
+  if(v===KING&&g.corner[t])over={w:1,why:'w_corner'};
+  else if(kc)over={w:0,why:'w_king'};
+  else if(ringed(st,b))over={w:0,why:'w_ring'};
+  else if(!anyMove(n,1-p))over={w:p,why:'w_stuck'};
+  else if(cfg(st).cph&&p===1&&fort(st,b))over={w:1,why:'w_fort'};
+  else if(n.hist.filter(h=>h===key).length>=3)over={w:0,why:'w_rep'};
+  return{st:n,e,last:{cells:[f,t],caps},over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,dests,captures,sig,fort,ringed,cfg,side,EMPTY,ATT,DEF,KING,VARIANTS};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées ; la répétition est comptée par
+// le moteur lui-même (pas de sig donnée au socle : sa règle, la nulle à la quatrième venue, n'est pas celle du tafl)
+function hnReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>HN.init(HN.rules(r)),play:(st,code)=>{const c=HN.legal(st,code);return c===null?null:HN.play(st,c);}});
+}
+const REGLES={id:'hnefatafl',v:1,rules:HN.rules,replay:hnReplay,legal:(st,code)=>HN.legal(st,code),drawOffer:true};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES and OPTIONS of the engine (hnefatafl-moteur.js), kept as they are
+const HN_OPTIONS={jeu:'hnefatafl',options:[
+ {nom:'regle',libelle:{fr:'Règle',en:'Rules',es:'Reglas'},defaut:'copenhague',
+  valeurs:[{v:'copenhague',libelle:{fr:'Copenhague, 11 × 11',en:'Copenhagen, 11 × 11',es:'Copenhague, 11 × 11'}},
+   {v:'brandubh',libelle:{fr:'Brandubh, 7 × 7',en:'Brandubh, 7 × 7',es:'Brandubh, 7 × 7'}}]},
+]};
+
+const sq=e=>e.f+(e.x?'×':'–')+e.t;
+const TEXTES={
+ fr:{nom:'Hnefatafl',phrase:'Les attaquants assiègent le roi ; les défenseurs le mènent à un coin.',
+  regles:['Les attaquants commencent. Chaque pièce, le roi compris, avance en ligne droite comme une tour ; seul le roi s’arrête sur le trône ou un coin.',
+   'Une pièce coincée entre deux pièces adverses (ou une pièce adverse et une case hostile) sur une ligne est prise.',
+   'Le roi gagne en atteignant un coin ; les attaquants gagnent en prenant le roi ou en enfermant tous les défenseurs.'],
+  fins:{w_corner:'le roi atteint un coin',w_fort:'le roi est à l’abri dans un fort imprenable au bord',w_king:'le roi est pris',w_ring:'les défenseurs sont enfermés',w_stuck:'l’adversaire ne peut plus jouer',w_rep:'la même position revient une troisième fois : les défenseurs perdent'},
+  coup:e=>hnSq(e)+(e.k?' (prend le roi)':e.x?' (prend '+e.x+')':'')},
+ en:{nom:'Hnefatafl',phrase:'The attackers besiege the king; the defenders lead him to a corner.',
+  regles:['The attackers start. Every piece, the king included, moves in a straight line like a rook; only the king may stop on the throne or a corner.',
+   'A piece trapped between two enemy pieces (or an enemy piece and a hostile square) on a line is captured.',
+   'The king wins by reaching a corner; the attackers win by capturing the king or enclosing all the defenders.'],
+  fins:{w_corner:'the king reaches a corner',w_fort:'the king is safe in an unbreakable fort on the edge',w_king:'the king is captured',w_ring:'the defenders are enclosed',w_stuck:'the opponent cannot move',w_rep:'the same position comes back a third time: the defenders lose'},
+  coup:e=>hnSq(e)+(e.k?' (captures the king)':e.x?' (captures '+e.x+')':'')},
+ es:{nom:'Hnefatafl',phrase:'Los atacantes asedian al rey; los defensores lo llevan a una esquina.',
+  regles:['Empiezan los atacantes. Cada pieza, el rey incluido, avanza en línea recta como una torre; solo el rey se detiene en el trono o en una esquina.',
+   'Una pieza atrapada entre dos piezas contrarias (o una pieza contraria y una casilla hostil) en una línea es capturada.',
+   'El rey gana al llegar a una esquina; los atacantes ganan capturando al rey o encerrando a todos los defensores.'],
+  fins:{w_corner:'el rey llega a una esquina',w_fort:'el rey está a salvo en un fuerte inexpugnable en el borde',w_king:'el rey es capturado',w_ring:'los defensores están encerrados',w_stuck:'el adversario ya no puede jugar',w_rep:'la misma posición vuelve por tercera vez: pierden los defensores'},
+  coup:e=>hnSq(e)+(e.k?' (captura al rey)':e.x?' (captura '+e.x+')':'')},
+};
+const hnSq=e=>e.f+(e.x?'×':'–')+e.t;
+const HN_TEXTES={
+ fr:{nom:'Hnefatafl',phrase:'Les attaquants assiègent le roi ; les défenseurs le mènent à un coin.',
+  regles:['Les attaquants commencent. Chaque pièce, le roi compris, avance en ligne droite comme une tour ; seul le roi s’arrête sur le trône ou un coin.',
+   'Une pièce coincée entre deux pièces adverses (ou une pièce adverse et une case hostile) sur une ligne est prise.',
+   'Le roi gagne en atteignant un coin ; les attaquants gagnent en prenant le roi ou en enfermant tous les défenseurs.'],
+  fins:{w_corner:'le roi atteint un coin',w_fort:'le roi est à l’abri dans un fort imprenable au bord',w_king:'le roi est pris',w_ring:'les défenseurs sont enfermés',w_stuck:'l’adversaire ne peut plus jouer',w_rep:'la même position revient une troisième fois : les défenseurs perdent'},
+  coup:e=>hnSq(e)+(e.k?' (prend le roi)':e.x?' (prend '+e.x+')':'')},
+ en:{nom:'Hnefatafl',phrase:'The attackers besiege the king; the defenders lead him to a corner.',
+  regles:['The attackers start. Every piece, the king included, moves in a straight line like a rook; only the king may stop on the throne or a corner.',
+   'A piece trapped between two enemy pieces (or an enemy piece and a hostile square) on a line is captured.',
+   'The king wins by reaching a corner; the attackers win by capturing the king or enclosing all the defenders.'],
+  fins:{w_corner:'the king reaches a corner',w_fort:'the king is safe in an unbreakable fort on the edge',w_king:'the king is captured',w_ring:'the defenders are enclosed',w_stuck:'the opponent cannot move',w_rep:'the same position comes back a third time: the defenders lose'},
+  coup:e=>hnSq(e)+(e.k?' (captures the king)':e.x?' (captures '+e.x+')':'')},
+ es:{nom:'Hnefatafl',phrase:'Los atacantes asedian al rey; los defensores lo llevan a una esquina.',
+  regles:['Empiezan los atacantes. Cada pieza, el rey incluido, avanza en línea recta como una torre; solo el rey se detiene en el trono o en una esquina.',
+   'Una pieza atrapada entre dos piezas contrarias (o una pieza contraria y una casilla hostil) en una línea es capturada.',
+   'El rey gana al llegar a una esquina; los atacantes ganan capturando al rey o encerrando a todos los defensores.'],
+  fins:{w_corner:'el rey llega a una esquina',w_fort:'el rey está a salvo en un fuerte inexpugnable en el borde',w_king:'el rey es capturado',w_ring:'los defensores están encerrados',w_stuck:'el adversario ya no puede jugar',w_rep:'la misma posición vuelve por tercera vez: pierden los defensores'},
+  coup:e=>hnSq(e)+(e.k?' (captura al rey)':e.x?' (captura '+e.x+')':'')},
+};
+// the rules: a link to Wikipédia in the page's language (the English page when there is none), then what our rules settle
+const WIKI={fr:{h:'https://fr.wikipedia.org/wiki/Jeux_de_tafl#Hnefatafl',b:'https://fr.wikipedia.org/wiki/Jeux_de_tafl#Brandubh'},
+  en:{h:'https://en.wikipedia.org/wiki/Tafl_games#Hnefatafl',b:'https://en.wikipedia.org/wiki/Tafl_games#Brandubh'},
+  es:{h:'https://es.wikipedia.org/wiki/Hnefatafl',b:'https://en.wikipedia.org/wiki/Tafl_games#Brandubh'}};
+const lnk=(u,x)=>`<a href="${u}" target="_blank" rel="noopener">${x}</a>`;
+const HN_I18N={fr:{
+ title:HN_TEXTES.fr.nom,lede:HN_TEXTES.fr.phrase,by:"Un jeu traditionnel scandinave, de la famille du tafl.",
+ cAtt:"Noir",cDef:"Blanc",firstIs:"Qui joue Noir (attaque, commence)",regleOpt:"Règle",needConfirm:"Confirmer chaque coup",
+ st_pick:"Choisissez une de vos pièces.",st_dest:"Choisissez où va la pièce.",
+ pcsA:"{n} attaquants",pcsD:"le roi et {n} défenseurs",pcsD1:"le roi et 1 défenseur",pcsD0:"le roi seul",pcsDn:"{n} défenseurs",
+ boardLbl:"Plateau de hnefatafl",
+ rules:`<summary>Règles</summary><ul><li>${lnk(WIKI.fr.h,'Le hnefatafl sur Wikipédia')}</li><li>${lnk(WIKI.fr.b,'Le brandubh')}</li></ul><p class="hint">Ici :</p><ul><li>Copenhague (11 × 11), règles de 2012 : le roi prend ; il est pris sur ses quatre côtés (trois à côté du trône), jamais au bord ; mur de boucliers au bord ; le roi gagne aussi à l’abri d’un fort imprenable au bord ;</li><li>Brandubh (7 × 7), règlement de la World Tafl Federation : le roi prend ; hors du trône, il est pris entre deux attaquants ;</li><li>dans les deux : les attaquants (Noir) commencent et gagnent aussi en enfermant tous les défenseurs ; qui ne peut plus jouer perd ; la même position trois fois fait perdre les défenseurs ; nulle par accord.</li></ul>`
+},en:{
+ title:HN_TEXTES.en.nom,lede:HN_TEXTES.en.phrase,by:"A traditional Scandinavian game, of the tafl family.",
+ cAtt:"Black",cDef:"White",firstIs:"Who plays Black (attacks, starts)",regleOpt:"Rules",needConfirm:"Confirm each move",
+ st_pick:"Choose one of your pieces.",st_dest:"Choose where the piece goes.",
+ pcsA:"{n} attackers",pcsD:"the king and {n} defenders",pcsD1:"the king and 1 defender",pcsD0:"the king alone",pcsDn:"{n} defenders",
+ boardLbl:"Hnefatafl board",
+ rules:`<summary>Rules</summary><ul><li>${lnk(WIKI.en.h,'Hnefatafl on Wikipedia')}</li><li>${lnk(WIKI.en.b,'Brandubh')}</li></ul><p class="hint">Here:</p><ul><li>Copenhagen (11 × 11), 2012 rules: the king captures; he is captured on his four sides (three next to the throne), never on the edge; shieldwall on the edge; the king also wins safe in an unbreakable fort on the edge;</li><li>Brandubh (7 × 7), World Tafl Federation rules: the king captures; off the throne, he is captured between two attackers;</li><li>in both: the attackers (Black) start, and also win by enclosing all the defenders; a player who cannot move loses; the same position three times makes the defenders lose; a draw by agreement.</li></ul>`
+},es:{
+ title:HN_TEXTES.es.nom,lede:HN_TEXTES.es.phrase,by:"Un juego tradicional escandinavo, de la familia del tafl.",
+ cAtt:"Negras",cDef:"Blancas",firstIs:"Quién juega con negras (ataca, empieza)",regleOpt:"Reglas",needConfirm:"Confirmar cada jugada",
+ st_pick:"Elige una de tus piezas.",st_dest:"Elige adónde va la pieza.",
+ pcsA:"{n} atacantes",pcsD:"el rey y {n} defensores",pcsD1:"el rey y 1 defensor",pcsD0:"el rey solo",pcsDn:"{n} defensores",
+ boardLbl:"Tablero de hnefatafl",
+ rules:`<summary>Reglas</summary><ul><li>${lnk(WIKI.es.h,'El hnefatafl en Wikipedia')}</li><li>${lnk(WIKI.es.b,'El brandubh')} (página en inglés)</li></ul><p class="hint">Aquí:</p><ul><li>Copenhague (11 × 11), reglas de 2012: el rey captura; es capturado por sus cuatro lados (tres junto al trono), nunca en el borde; muro de escudos en el borde; el rey también gana a salvo en un fuerte inexpugnable en el borde;</li><li>Brandubh (7 × 7), reglamento de la World Tafl Federation: el rey captura; fuera del trono, es capturado entre dos atacantes;</li><li>en ambos: empiezan los atacantes (negras), que también ganan encerrando a todos los defensores; quien no puede jugar pierde; la misma posición tres veces hace perder a los defensores; tablas por acuerdo.</li></ul>`
+}};
+for(const L of ['fr','en','es'])Object.assign(HN_I18N[L],HN_TEXTES[L].fins);
+const HNTX=()=>HN_TEXTES[lang]||HN_TEXTES.en;
+// the rules chosen on the home page (kept between visits)
+const homeRegle=()=>HN.rules({regle:LS.get('hnefatafl-regle','copenhague')}).regle;
+const curN=()=>shown&&shown.d?shown.d.st.n:HN.cfg(HN.rules(view||{regle:homeRegle()})).n;
+const G=()=>HN.geo(curN()),NAME=i=>G().cells[i].name;
+// a move's code, cut in its two squares (indices); null for an unreadable code
+function parseMv(mv){const m=/^([a-k]\d{1,2})-([a-k]\d{1,2})$/.exec(String(mv||''));if(!m)return null;const g=G(),f=g.byName[m[1]],t=g.byName[m[2]];return f===undefined||t===undefined?null:{f,t};}
+// a move in words; with the position before it, what it captures
+const describe=(mv,st)=>{if(st&&st.b){const c=HN.legal(st,mv);if(c)return HNTX().coup(HN.play(st,c).e);}
+  const m=/^([a-k]\d{1,2})-([a-k]\d{1,2})$/.exec(String(mv||''));return m?HNTX().coup({f:m[1],t:m[2]}):String(mv);};
+// the move list: a small piece of the mover's side, then the move (× for a capture, its count)
+function logNode(e){const s=document.createElement('span');s.className='hnm';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${hnSq(e)}</span>`+(e.k?`<span class="c">♚</span>`:e.x>1?`<span class="c">${e.x}</span>`:'');s.title=HNTX().coup(e);return s;}
+const logText=e=>HNTX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function hnBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{if(ui.pending&&HN.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&HN.side(ms.b[ui.sel])!==ms.turn)resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function hnTurnStatus({ms,idle,RST}){const txt=t(ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the pieces each side has left
+function playerCard(el,p,d){const b=d.st.b;let n=0,k=0;for(const v of b){if(p===0&&v===0)n++;if(p===1&&v===1)n++;if(v===2)k=1;}
+  const x=document.createElement('div');x.className='pcs';
+  x.textContent=p===0?t('pcsA',{n}):!k?t('pcsDn',{n}):n===0?t('pcsD0'):n===1?t('pcsD1'):t('pcsD',{n});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their arrival square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!out.has(m.t))out.set(m.t,c);}return out;}
+// Two clicks: one of my pieces (its arrivals then show), then its arrival; the move then awaits confirmation (a second
+// click on the arrival plays it), or is played at once with « Confirm each move » off and a mouse. A click on the piece
+// chosen puts it back; on another of my pieces, that one is chosen. What the input lets one play is exactly HN.dests,
+// the engine's own list.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),minePc=HN.side(st.b[i])===st.turn&&HN.dests(st,i).length>0;
+  if(ui.pending){const m=parseMv(ui.pending);if(m&&i===m.t){pendAgain();return;}
+    resetUi();if(minePc)ui.sel=i;renderGame();return;}
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    if(HN.dests(st,ui.sel).includes(i)){const code=NAME(ui.sel)+'-'+NAME(i);
+      if(!confirmOn()&&!touch){resetUi();send(code);return;}
+      ui.pending=code;renderGame();return;}
+    resetUi();if(minePc)ui.sel=i;renderGame();return;}
+  if(minePc){ui.sel=i;renderGame();}}
+$('needConfirm').checked=LS.get('hnefatafl-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('hnefatafl-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// An n × n board of squares of side S, rank 1 at the bottom. The throne (centre) and the four corners are marked; the
+// attackers are dark, the defenders light, the king light with a crown.
+const NS='http://www.w3.org/2000/svg',S=40;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(i){const g=G(),c=g.cells[i],n=g.n,x=flipped()?n-1-c.x:c.x,y=flipped()?c.y:n-1-c.y;return [x*S+S/2,y*S+S/2];}
+function piece(g,i,v,op){const [x,y]=XY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  if(v===0){el('circle',{r:S*.36,fill:'var(--att)',stroke:'var(--atte)','stroke-width':1.6},e);
+    el('circle',{r:S*.24,fill:'none',stroke:'var(--atth)','stroke-width':1.3,opacity:.6},e);}
+  else if(v===1){el('circle',{r:S*.36,fill:'var(--def)',stroke:'var(--defe)','stroke-width':1.6},e);
+    el('circle',{r:S*.24,fill:'none',stroke:'var(--defh)','stroke-width':1.3,opacity:.7},e);}
+  else{el('circle',{r:S*.43,fill:'var(--def)',stroke:'var(--kinge)','stroke-width':2.6},e);
+    const k=S/40;el('path',{d:`M${-10*k} ${5*k}L${-11*k} ${-6*k}L${-5*k} ${-1*k}L0 ${-10*k}L${5*k} ${-1*k}L${11*k} ${-6*k}L${10*k} ${5*k}Z`,fill:'var(--crown)',stroke:'var(--kinge)','stroke-width':1,'stroke-linejoin':'round'},e);
+    el('rect',{x:-10*k,y:6.5*k,width:20*k,height:3.2*k,rx:1,fill:'var(--crown)'},e);}
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.46,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:S*.12,fill:'var(--dest)','pointer-events':'none'},g);};
+const frame=(g,i,col)=>{const [x,y]=XY(i);return el('rect',{x:x-S/2+1.5,y:y-S/2+1.5,width:S-3,height:S-3,fill:'none',stroke:col,'stroke-width':2.6,'pointer-events':'none'},g);};
+// a capture of the last move: a small cross on the square left empty
+const cross=(g,i)=>{const [x,y]=XY(i),r=S*.16;el('path',{d:`M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}`,stroke:'var(--cap)','stroke-width':2.4,'stroke-linecap':'round','pointer-events':'none'},g);};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:HN.init(HN.rules(view||{regle:homeRegle()})),g=HN.geo(st.n),M=st.n;
+  const pad=coordsOn?S*.6:S*.1,vb=[-pad,-S*.1,M*S+pad+S*.1,M*S+S*.1+(coordsOn?S*.6:S*.1)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const pm=mine?parseMv(ui.pending):null,from=pm?pm.f:mine?ui.sel:-1,to=pm?pm.t:-1;
+  const targets=mine&&!pm&&ui.sel>=0?HN.dests(ms,ui.sel):[];
+  const click=new Set(targets);
+  if(mine){for(let i=0;i<g.N;i++)if(HN.side(ms.b[i])===ms.turn&&HN.dests(ms,i).length)click.add(i);if(pm)click.add(pm.t);}
+  const sq=el('g',{},svg);
+  el('rect',{x:-1,y:-1,width:M*S+2,height:M*S+2,fill:'var(--sq)',stroke:'var(--grid)','stroke-width':2},sq);
+  for(let i=0;i<g.N;i++){const [x,y]=XY(i),e=el('g',{'data-i':i},sq),rs=i===g.throne||g.corner[i];
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:rs?'var(--rsq)':'transparent',stroke:'var(--grid)','stroke-width':1},e);
+    if(rs){const r=S*.3;el('path',{d:`M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}`,stroke:'var(--rmk)','stroke-width':1.4,'pointer-events':'none'},e);}
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<M;k++){const x=(flipped()?M-1-k:k)*S+S/2,y=(flipped()?k:M-1-k)*S+S/2;
+      el('text',{class:'coord',x,y:M*S+S*.35,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String.fromCharCode(97+k);
+      el('text',{class:'coord',x:-S*.32,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): its two squares framed, its captures crossed
+  const L=sh&&sh.d.last;
+  if(L&&L.cells&&L.cells.length===2&&from<0){frame(pcs,L.cells[0],'var(--muted)');frame(pcs,L.cells[1],'var(--accent)');
+    for(const i of L.caps||[])if(st.b[i]<0)cross(pcs,i);}
+  for(let i=0;i<g.N;i++){const v=st.b[i];if(v>=0){if(i===from&&to>=0)piece(pcs,i,v,.25);else if(i!==to||!pm)piece(pcs,i,v);}}
+  // the end: the king ringed (escaped, safe in his fort), or his square when he was taken
+  const ov=sh&&sh.over;if(ov&&from<0){const k=st.b.indexOf(2);if(k>=0&&(ov.why==='w_corner'||ov.why==='w_fort'))ring(pcs,k,false,3,'var(--accent)',S*.5);}
+  // the move under way: the piece chosen ringed; once its arrival is chosen, drawn there, dashed; what it would capture
+  if(from>=0){const v=st.b[from];
+    if(to<0)ring(pcs,from,false,2.6,'var(--accent)');
+    else{piece(pcs,to,v);ring(pcs,to,true,2.4,'var(--accent)');
+      const x=HN.legal(ms,ui.pending);if(x)for(const i of HN.play(ms,x).last.caps)ring(pcs,i,true,2.6,'var(--cap)');}}
+  for(const i of targets)dot(pcs,i);
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the piece on an arrival square, and the pieces it would capture ringed
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending)return;const ms=sh.ms;
+  if(ui.sel>=0&&HN.dests(ms,ui.sel).includes(i)){piece(gh,i,ms.b[ui.sel],.45);
+    const x=HN.play(ms,NAME(ui.sel)+'-'+NAME(i));for(const j of x.last.caps)ring(gh,j,true,2.2,'var(--cap)');}}
+
+// ---------- the interface with common/core.js ----------
+// the rules' list in each form (c: create, a: computer, f: face to face, t: analysis), in the page's language
+function hnStatic(){for(const p of ['c','a','f','t']){const s=$(p+'Regle');if(!s)continue;const v=s.value||homeRegle();
+  s.innerHTML=HN_OPTIONS.options[0].valeurs.map(x=>`<option value="${x.v}">${x.libelle[lang]||x.libelle.en}</option>`).join('');s.value=v;}}
+const GAME={id:'hnefatafl',seatCol:s=>s?'cDef':'cAtt',
+  size:'hnefatafl',i18n:HN_I18N,
+  rules:REGLES.rules,
+  form:p=>{const v=HN.rules({regle:$(p+'Regle')?$(p+'Regle').value:homeRegle()}).regle;LS.set('hnefatafl-regle',v);return {regle:v};},
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,drawOffer:true,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second click on its arrival plays it
+  board:hnBoard,turnStatus:hnTurnStatus,
+  playerCard,logNode,logText,applyStatic:hnStatic,
+  home:()=>{shown=null;drawBoard();}};
+for(const p of ['c','a','f','t'])if($(p+'Regle'))$(p+'Regle').addEventListener('change',e=>{LS.set('hnefatafl-regle',e.target.value);if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
