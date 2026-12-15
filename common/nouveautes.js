@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'xiangqi.html',
+    fr: 'Le xiangqi, les échecs chinois, rejoint les jeux en beta, avec le janggi coréen en variante : à deux sur le même écran, pièces en idéogrammes ou en symboles.',
+    en: 'Xiangqi, Chinese chess, joins the games in beta, with Korean janggi as a variant: two players on the same screen, pieces as characters or symbols.',
+    es: 'El xiangqi, el ajedrez chino, se suma a los juegos en beta, con el janggi coreano como variante: entre dos en la misma pantalla, piezas en ideogramas o en símbolos.' },
   { d: '2026-12-15', t: 'jeu', l: 'abalone.html',
     fr: 'Abalone, de Michel Lalet et Laurent Lévi, rejoint les jeux en beta : contre l’ordinateur ou à deux sur le même écran, avec la position classique ou les marguerites des tournois.',
     en: 'Abalone, by Michel Lalet and Laurent Lévi, joins the games in beta: against the computer or with two players on the same screen, with the standard position or the tournament daisies.',
