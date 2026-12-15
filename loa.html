@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lines of Action</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=8">
+<style>
+/* Lines of Action: palette (light, dark), board and pieces; the shared layout is in common/games.css. Black (s0) starts. */
+:root{
+  --bg:#ebe9e2;--panel:#f7f6f1;--ink:#1f2320;--muted:#66706a;--line:#d3d4cb;
+  --accent:#1e7a68;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#d9d6c8;--board-edge:#c9c5b4;--sqL:#eeeadc;--sqD:#c7cbb4;--lab:#6c7268;
+  --s0:#24272a;--s0e:#0d0f10;--s0h:#5a6066;--s1:#fbfaf5;--s1e:#6b6e66;--s1h:#ffffff;--mk:#1f2320;--dest:#1e7a68;--link:#1e7a68;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#181a19;--panel:#212423;--ink:#e6e9e4;--muted:#9aa39c;--line:#353a37;
+  --accent:#5cc7b0;--accent-ink:#0c2a24;--danger:#ef8579;
+  --board:#262a28;--board-edge:#1f2221;--sqL:#434a45;--sqD:#333a35;--lab:#9aa39c;
+  --s0:#151718;--s0e:#7d858b;--s0h:#454b50;--s1:#ecebe4;--s1e:#1a1c1b;--s1h:#ffffff;--mk:#e6e9e4;--dest:#7ad9c4;--link:#7ad9c4;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#181a19;--panel:#212423;--ink:#e6e9e4;--muted:#9aa39c;--line:#353a37;
+  --accent:#5cc7b0;--accent-ink:#0c2a24;--danger:#ef8579;
+  --board:#262a28;--board-edge:#1f2221;--sqL:#434a45;--sqD:#333a35;--lab:#9aa39c;
+  --s0:#151718;--s0e:#7d858b;--s0h:#454b50;--s1:#ecebe4;--s1e:#1a1c1b;--s1h:#ffffff;--mk:#e6e9e4;--dest:#7ad9c4;--link:#7ad9c4;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's colour, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .lom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .grp{font-size:.72rem;color:var(--muted);white-space:nowrap}
+</style>
+<style>
+/* accueil : ce qui est propre à Lines of Action ; le reste dans common/accueil.css. Le fond : le plateau en cours de
+   partie (img/accueil/loa.svg, tiré d'une partie de l'ordinateur contre lui-même) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/loa.svg);--accImgD:url(../img/accueil/loa-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#1e7a68;--accTintD:#5cc7b0}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="loa.html"><b id="ttl" style="font-weight:inherit">Lines of Action</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="lo-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Lines of Action board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=11"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=17"></script>
+<script src="common/salle.js?v=20"></script>
+<script>
+// ===== Lines of Action =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/loa-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input, the texts and the computer are
+// written around it.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par LO / lo.
+const LO=(()=>{
+ const N=8,EMPTY=-1;   // st.b : -1 vide, 0 pion noir (siège 0), 1 pion blanc (siège 1)
+ const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+
+ // ---- rules(src) : aucune option.
+ function rules(src){return{};}
+
+ // ---- Géométrie : x de 0 (a) à 7 (h), y de 0 (rangée 1) à 7 (rangée 8) ; i = y*8 + x.
+ //      LINE[i*4+k] : les cases de la ligne entière qui passe par i, k = 0 rangée, 1 colonne, 2 diagonale, 3 l'autre.
+ const cells=[],byName={},LINE=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+ const inB=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+ for(let i=0;i<N*N;i++){const{x,y}=cells[i];
+  for(let k=0;k<4;k++){const[dx,dy]=DIRS[2*k],l=[];let a=x,b=y;while(inB(a-dx,b-dy)){a-=dx;b-=dy;}
+   while(inB(a,b)){l.push(b*N+a);a+=dx;b+=dy;}LINE.push(l);}}
+ function geo(){return{n:N,cells,byName};}
+
+ // ---- init(r) : Noir (0) sur les rangées 1 et 8, Blanc (1) sur les colonnes a et h, coins vides.
+ function init(r){
+  const b=new Int8Array(N*N).fill(EMPTY);
+  for(let k=1;k<N-1;k++){b[k]=0;b[(N-1)*N+k]=0;b[k*N]=1;b[k*N+N-1]=1;}
+  return{b,turn:0,ply:0};
+ }
+
+ // les arrivées du pion de la case f (au camp p) : liste d'indices
+ function dests(b,f){
+  const p=b[f],out=[],c=cells[f];
+  for(let d=0;d<8;d++){const[dx,dy]=DIRS[d];let n=0;for(const j of LINE[f*4+(d>>1)])if(b[j]!==EMPTY)n++;
+   let x=c.x,y=c.y,ok=true;
+   for(let s=1;s<=n;s++){x+=dx;y+=dy;if(!inB(x,y)){ok=false;break;}const j=y*N+x;
+    if(s<n&&b[j]!==EMPTY&&b[j]!==p){ok=false;break;}   // un pion adverse ne se saute pas
+    if(s===n&&b[j]===p)ok=false;}                       // on ne s'arrête pas sur un des siens
+   if(ok)out.push(y*N+x);}
+  return out;
+ }
+ function anyMove(b,p){for(let i=0;i<N*N;i++)if(b[i]===p&&dests(b,i).length)return true;return false;}
+
+ // tous les pions du camp p forment-ils un seul groupe (voisinage par côté ou par coin) ? Rend aussi le nombre de pions.
+ function connected(b,p){
+  let start=-1,n=0;for(let i=0;i<N*N;i++)if(b[i]===p){n++;if(start<0)start=i;}
+  if(n===0)return false;
+  const seen=new Uint8Array(N*N),stack=[start];seen[start]=1;let k=0;
+  while(stack.length){const i=stack.pop();k++;const c=cells[i];
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=c.x+dx,y=c.y+dy;if((dx||dy)&&inB(x,y)){const j=y*N+x;
+    if(!seen[j]&&b[j]===p){seen[j]=1;stack.push(j);}}}}
+  return k===n;
+ }
+
+ // ---- legalMoves(st) : les coups, {code, f, t} ; « pass » seul quand le joueur n'a aucun coup.
+ function legalMoves(st){
+  const out=[],p=st.turn;
+  for(let f=0;f<N*N;f++)if(st.b[f]===p)for(const t of dests(st.b,f))out.push({code:cells[f].name+'-'+cells[t].name,f,t});
+  if(!out.length)out.push({code:'pass'});
+  return out;
+ }
+
+ // ---- legal(st, code) : vérifie le coup sans tout énumérer.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim().toLowerCase().replace(/\s+/g,'');
+  if(c==='pass')return anyMove(st.b,st.turn)?null:'pass';
+  const m=c.match(/^([a-h][1-8])[-x:]?([a-h][1-8])$/);
+  if(!m)return null;
+  const f=byName[m[1]],t=byName[m[2]];
+  if(st.b[f]!==st.turn||!dests(st.b,f).includes(t))return null;
+  return m[1]+'-'+m[2];
+ }
+
+ // ---- play(st, code)
+ //      over : w_conn (le camp w est relié), w_both (les deux le sont après le coup de w : choix, voir l'en-tête),
+ //      w_stuck (aucun des deux ne peut plus jouer : nulle).
+ function play(st,code){
+  const p=st.turn,n={b:st.b.slice(),turn:1-p,ply:st.ply+1};
+  if(code==='pass'){
+   const over=anyMove(n.b,1-p)?null:{w:-1,why:'w_stuck'};
+   return{st:n,e:{p,code},last:{cells:[]},over};
+  }
+  const[fs,ts]=code.split('-'),f=byName[fs],t=byName[ts],x=st.b[t]===1-p;
+  n.b[f]=EMPTY;n.b[t]=p;
+  const cm=connected(n.b,p),co=connected(n.b,1-p);
+  let over=null;
+  if(cm&&co)over={w:p,why:'w_both'};
+  else if(cm)over={w:p,why:'w_conn'};
+  else if(co)over={w:1-p,why:'w_conn'};
+  else if(!anyMove(n.b,1-p)&&!anyMove(n.b,p))over={w:-1,why:'w_stuck'};
+  const e={p,code,f:fs,t:ts};if(x)e.x=1;
+  return{st:n,e,last:{cells:[f,t]},over};
+ }
+
+ // ---- sig(st) : la clé d'une position, pions et trait (le socle compte les répétitions).
+ function sig(st){let s=''+st.turn;for(let i=0;i<N*N;i++)s+=st.b[i]<0?'.':st.b[i];return s;}
+
+ // ---- group(b, p) : le groupe du camp p qui contient le plus de pions (la page le montre en fin de partie).
+ function group(b,p){
+  const seen=new Uint8Array(N*N);let best=[];
+  for(let s=0;s<N*N;s++)if(b[s]===p&&!seen[s]){const g=[],stack=[s];seen[s]=1;
+   while(stack.length){const i=stack.pop();g.push(i);const c=cells[i];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=c.x+dx,y=c.y+dy;if((dx||dy)&&inB(x,y)){const j=y*N+x;
+     if(!seen[j]&&b[j]===p){seen[j]=1;stack.push(j);}}}}
+   if(g.length>best.length)best=g;}
+  return best;
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,sig,dests,connected,group};
+})();
+function loReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>LO.init(LO.rules(r)),play:(st,code)=>{const c=LO.legal(st,code);return c===null?null:LO.play(st,c);},sig:LO.sig});
+}
+const REGLES={id:'loa',v:1,rules:LO.rules,replay:loReplay,legal:(st,code)=>LO.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (loa-moteur.js), kept as they are: the name, the rules in brief, the ends, the moves in words
+const LO_TEXTES={
+ fr:{nom:'Lines of Action',phrase:'Rassemblez tous vos pions en un seul groupe.',
+  regles:['Chaque joueur a douze pions. Noir commence.',
+   'À son tour, on déplace un de ses pions en ligne droite, dans l’une des huit directions, d’exactement autant de cases qu’il y a de pions (des deux couleurs) sur toute cette ligne.',
+   'Le pion peut passer par-dessus les siens, pas par-dessus ceux de l’adversaire. Il ne s’arrête pas sur un des siens ; s’il s’arrête sur un pion adverse, il le prend.',
+   'Gagne qui a tous ses pions reliés en un seul groupe (par un côté ou un coin). Un pion seul est relié. Si un coup relie les deux camps, gagne celui qui l’a joué. Sans coup possible, on passe.'],
+  fins:{w_conn:'tous ses pions sont reliés',w_both:'son coup relie les deux camps',w_stuck:'aucun des deux ne peut plus jouer'},
+  coup:e=>e.code==='pass'?'passe':e.f+(e.x?' prend en ':' → ')+e.t},
+ en:{nom:'Lines of Action',phrase:'Gather all your pieces into a single group.',
+  regles:['Each player has twelve pieces. Black starts.',
+   'In turn, move one of your pieces in a straight line, in one of the eight directions, exactly as many squares as there are pieces (of both colours) on that whole line.',
+   'The piece may jump over your own pieces, not over your opponent’s. It may not stop on one of yours; if it stops on an opposing piece, it captures it.',
+   'You win when all your pieces are joined in a single group (by a side or a corner). A lone piece is joined. If a move joins both sides, the player who made it wins. With no move possible, you pass.'],
+  fins:{w_conn:'all their pieces are joined',w_both:'their move joins both sides',w_stuck:'neither side can move'},
+  coup:e=>e.code==='pass'?'pass':e.f+(e.x?' takes on ':' → ')+e.t},
+ es:{nom:'Lines of Action',phrase:'Reúne todas tus piezas en un solo grupo.',
+  regles:['Cada jugador tiene doce piezas. Empiezan las negras.',
+   'En tu turno, mueve una de tus piezas en línea recta, en una de las ocho direcciones, exactamente tantas casillas como piezas haya (de ambos colores) en toda esa línea.',
+   'La pieza puede saltar las tuyas, no las del adversario. No puede detenerse sobre una tuya; si se detiene sobre una pieza contraria, la captura.',
+   'Gana quien tiene todas sus piezas unidas en un solo grupo (por un lado o una esquina). Una pieza sola está unida. Si una jugada une a los dos bandos, gana quien la hizo. Sin jugada posible, se pasa.'],
+  fins:{w_conn:'todas sus piezas están unidas',w_both:'su jugada une a los dos bandos',w_stuck:'ningún bando puede jugar'},
+  coup:e=>e.code==='pass'?'pasa':e.f+(e.x?' captura en ':' → ')+e.t},
+};
+const ruleLi=(L,lab,note)=>`<ul>${LO_TEXTES[L].regles.map((x,i)=>`<li><b>${lab[i]}</b> : ${x}</li>`).join('')}<li><b>${lab[LO_TEXTES[L].regles.length]}</b> : ${note}</li></ul>`;
+const LO_I18N={fr:{
+ title:LO_TEXTES.fr.nom,lede:LO_TEXTES.fr.phrase,by:"Un jeu de Claude Soucie.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui commence",needConfirm:"Confirmer chaque coup",
+ st_pick:"Choisissez un de vos pions.",st_dest:"Choisissez où va le pion.",st_pass:"Aucun coup possible : vous passez.",
+ grp:"{n} groupes",grp1:"un seul groupe",
+ lvd_ab:"recherche alpha-bêta, profondeur {n}",
+ boardLbl:"Plateau de "+LO_TEXTES.fr.nom,
+ rules:`<summary>Règles en bref</summary>${ruleLi('fr',['Départ','Déplacement','Sauts et prises','Fin','Notation'],'un coup s’écrit case de départ, case d’arrivée (« b1-d3 ») ; colonnes a à h de gauche à droite, rangées 1 à 8 depuis le bas. Au départ, Noir occupe b1 à g1 et b8 à g8, Blanc a2 à a7 et h2 à h7. Une position revenue pour la quatrième fois fait la partie nulle.')}
+ <p class="hint" style="margin-top:.6em">Lines of Action — Claude Soucie (1969) ; règles redites ici avec nos mots.</p>`
+},en:{
+ title:LO_TEXTES.en.nom,lede:LO_TEXTES.en.phrase,by:"A game by Claude Soucie.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who starts",needConfirm:"Confirm each move",
+ st_pick:"Choose one of your pieces.",st_dest:"Choose where the piece goes.",st_pass:"No move possible: you pass.",
+ grp:"{n} groups",grp1:"a single group",
+ lvd_ab:"alpha-beta search, depth {n}",
+ boardLbl:"Board of "+LO_TEXTES.en.nom,
+ rules:`<summary>Rules in brief</summary>${ruleLi('en',['Start','Move','Jumps and captures','End','Notation'],'a move is written as the starting square, then the arrival square (“b1-d3”); files a to h from the left, ranks 1 to 8 from the bottom. At the start, Black holds b1 to g1 and b8 to g8, White a2 to a7 and h2 to h7. A position that comes back a fourth time draws the game.')}
+ <p class="hint" style="margin-top:.6em">Lines of Action — Claude Soucie (1969); rules retold here in our own words.</p>`
+},es:{
+ title:LO_TEXTES.es.nom,lede:LO_TEXTES.es.phrase,by:"Un juego de Claude Soucie.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién empieza",needConfirm:"Confirmar cada jugada",
+ st_pick:"Elige una de tus piezas.",st_dest:"Elige adónde va la pieza.",st_pass:"Ninguna jugada posible: pasas.",
+ grp:"{n} grupos",grp1:"un solo grupo",
+ lvd_ab:"búsqueda alfa-beta, profundidad {n}",
+ boardLbl:"Tablero de "+LO_TEXTES.es.nom,
+ rules:`<summary>Reglas en breve</summary>${ruleLi('es',['Inicio','Movimiento','Saltos y capturas','Final','Notación'],'una jugada se escribe casilla de salida y casilla de llegada («b1-d3»); columnas a a h desde la izquierda, filas 1 a 8 desde abajo. Al empezar, las negras ocupan de b1 a g1 y de b8 a g8, las blancas de a2 a a7 y de h2 a h7. Una posición que vuelve por cuarta vez hace tablas.')}
+ <p class="hint" style="margin-top:.6em">Lines of Action — Claude Soucie (1969); reglas contadas aquí con nuestras palabras.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(LO_I18N[L],LO_TEXTES[L].fins);
+const G=LO.geo(),NAME=i=>G.cells[i].name;
+// a move's code, cut in its two squares (indices); null for « pass » or an unreadable code
+function parseMv(mv){const m=/^([a-h][1-8])-([a-h][1-8])$/.exec(String(mv||''));if(!m)return null;return {f:G.byName[m[1]],t:G.byName[m[2]]};}
+const LOTX=()=>LO_TEXTES[lang]||LO_TEXTES.en;
+// a move in words; st (the position before it, when known) says whether it captures
+const describe=(mv,st)=>{if(mv==='pass')return LOTX().coup({code:'pass'});const m=parseMv(mv);if(!m)return String(mv);
+  return LOTX().coup({code:mv,f:NAME(m.f),t:NAME(m.t),x:st&&st.b&&st.b[m.t]>=0?1:0});};
+// the move list: a small piece of the mover's colour, then the move (× for a capture)
+function logNode(e){const s=document.createElement('span');s.className='lom';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code==='pass'?LOTX().coup(e):e.f+(e.x?' × ':'–')+e.t}</span>`;s.title=LOTX().coup(e);return s;}
+const logText=e=>LOTX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function loBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{   // what was prepared must still hold
+    if(ui.pending&&LO.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&ms.b[ui.sel]!==ms.turn)resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+// my turn: choose a piece, then its arrival; with no move at all, the only move is to pass (a button)
+function loTurnStatus({r,ms,idle,RST}){
+  if(LO.legal(ms,'pass')){const txt=t('st_pass');status(solo()?soloWho(ms.turn,txt):txt,'turn',[{label:t('pass'),on:()=>{resetUi();send('pass');}}]);return;}
+  const txt=t(ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Players' cards: how many groups the side's pieces make (one: joined, the game is won)
+function playerCard(el,p,d){const b=d.st.b,seen=new Set();let g=0;
+  for(let i=0;i<64;i++)if(b[i]===p&&!seen.has(i)){g++;const s=[i];seen.add(i);
+    while(s.length){const j=s.pop(),c=G.cells[j];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=c.x+dx,y=c.y+dy;
+      if(x>=0&&y>=0&&x<8&&y<8){const k=y*8+x;if(b[k]===p&&!seen.has(k)){seen.add(k);s.push(k);}}}}}
+  const x=document.createElement('div');x.className='grp';x.textContent=g===1?t('grp1'):t('grp',{n:g});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their arrival square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!out.has(m.t))out.set(m.t,c);}return out;}
+// Two clicks: one of my pieces (its arrivals then show), then its arrival; the move then awaits confirmation (a second
+// click on the arrival plays it), or is played at once with « Confirm each move » off and a mouse. A click on the piece
+// chosen puts it back; on another of my pieces, that one is chosen. What the input lets one play is exactly LO.dests,
+// the engine's own list.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r),p=st.turn,minePc=st.b[i]===p&&LO.dests(st.b,i).length>0;
+  if(ui.pending){const m=parseMv(ui.pending);if(m&&i===m.t){pendAgain();return;}
+    resetUi();if(minePc)ui.sel=i;renderGame();return;}
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    if(LO.dests(st.b,ui.sel).includes(i)){const code=NAME(ui.sel)+'-'+NAME(i);
+      if(!confirmOn()&&!touch){resetUi();send(code);return;}
+      ui.pending=code;renderGame();return;}
+    resetUi();if(minePc)ui.sel=i;renderGame();return;}
+  if(minePc){ui.sel=i;renderGame();}}
+$('needConfirm').checked=LS.get('loa-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('loa-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// An 8 × 8 board of squares of side S, rank 1 at the bottom (seen from Black's side; from White's over the network).
+const NS='http://www.w3.org/2000/svg',S=50,M=8;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(i){const c=G.cells[i],x=flipped()?7-c.x:c.x,y=flipped()?c.y:7-c.y;return [x*S+S/2,y*S+S/2];}
+// a piece: a disc with a light rim on its upper side
+function piece(g,i,c,op){const [x,y]=XY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  el('circle',{r:S*.38,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.8},e);
+  el('circle',{r:S*.26,fill:'none',stroke:HI[c],'stroke-width':1.4,opacity:.55},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.45,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.13,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const frame=(g,i,col)=>{const [x,y]=XY(i);return el('rect',{x:x-S/2+1.5,y:y-S/2+1.5,width:S-3,height:S-3,fill:'none',stroke:col,'stroke-width':3,'pointer-events':'none'},g);};
+// the joined group at the end: a line between each pair of its pieces that touch, under the pieces
+function links(g,cells){const set=new Set(cells);
+  for(const i of cells){const c=G.cells[i];for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){const x=c.x+dx,y=c.y+dy;if(x<0||y<0||x>7||y>7)continue;const j=y*8+x;
+    if(set.has(j)){const [x1,y1]=XY(i),[x2,y2]=XY(j);el('line',{x1,y1,x2,y2,stroke:'var(--link)','stroke-width':S*.16,'stroke-linecap':'round',opacity:.75},g);}}}}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:LO.init(LO.rules({}));
+  const pad=coordsOn?S*.6:S*.1,vb=[-pad,-S*.1,M*S+pad+S*.1,M*S+S*.1+(coordsOn?S*.6:S*.1)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // what the input or the suggestion shows: the move under way, the chosen piece's arrivals
+  const hint=mine&&hintOn()?parseMv(hintMv):null,pm=mine?(hint||parseMv(ui.pending)):null;
+  const from=pm?pm.f:mine?ui.sel:-1,to=pm?pm.t:-1;
+  const targets=mine&&!pm&&ui.sel>=0?LO.dests(ms.b,ui.sel):[];
+  const click=new Set(targets);
+  if(mine&&!hint){for(let i=0;i<64;i++)if(ms.b[i]===ms.turn&&LO.dests(ms.b,i).length)click.add(i);if(pm)click.add(pm.t);}
+  const sq=el('g',{},svg);
+  for(let i=0;i<64;i++){const [x,y]=XY(i),c=G.cells[i],e=el('g',{'data-i':i},sq);
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:(c.x+c.y)%2?'var(--sqL)':'var(--sqD)'},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<M;k++){const x=(flipped()?7-k:k)*S+S/2,y=(flipped()?k:7-k)*S+S/2;
+      el('text',{class:'coord',x,y:M*S+S*.35,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.32},svg).textContent=String.fromCharCode(97+k);
+      el('text',{class:'coord',x:-S*.32,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.32},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): its two squares framed
+  const L=sh&&sh.d.last&&sh.d.last.cells;
+  if(L&&L.length===2&&from<0){frame(pcs,L[0],'var(--muted)');frame(pcs,L[1],'var(--accent)');}
+  // the game over by a joined group: the winner's group, its pieces linked (both groups when a move joined both sides)
+  const ov=sh&&sh.over;
+  if(ov&&(ov.why==='w_conn'||ov.why==='w_both')&&from<0){for(const p of ov.why==='w_both'?[1-ov.w,ov.w]:[ov.w])links(pcs,LO.group(st.b,p));}
+  for(let i=0;i<64;i++){const v=st.b[i];if(v===0||v===1){if(i===from&&to>=0)piece(pcs,i,v,.25);else if(i!==to||!pm)piece(pcs,i,v);}}
+  if(ov&&(ov.why==='w_conn'||ov.why==='w_both')&&from<0)for(const i of LO.group(st.b,ov.w))ring(pcs,i,false,2.4,'var(--link)',S*.46);
+  // the move under way: the piece chosen ringed; once its arrival is chosen, drawn there, dashed
+  if(from>=0){const c=st.b[from];
+    if(to<0)ring(pcs,from,false,2.6,'var(--accent)');
+    else{piece(pcs,to,c);ring(pcs,to,true,2.4,'var(--accent)');}}
+  // the arrivals of the piece chosen: a dot on an empty square, a ring on a piece it would capture
+  for(const i of targets){if(st.b[i]>=0)ring(pcs,i,false,3,'var(--dest)');else dot(pcs,i);}
+  // analysis: the other variations of the move shown, a hollow mark on their arrival
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the piece on an arrival square
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||hintOn()||busy==='hint'||sending)return;const ms=sh.ms;
+  if(ui.sel>=0&&LO.dests(ms.b,ui.sel).includes(i))piece(gh,i,ms.turn,.45);}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: alpha-beta (negamax) with iterative deepening to a fixed depth, a transposition table, killer moves
+// and the history heuristic. The evaluation, from the side to move: the concentration of each side (the sum of its
+// pieces' distances to their centre of mass, less the least that sum can be for that many pieces), the number of
+// groups, and the centralisation of the pieces. A move that joins the mover's pieces wins (also when it joins both
+// sides); one that joins only the opponent's loses. Self-contained (the worker gets its text): pos = {b (64 cells:
+// -1 empty, 0 Black, 1 White; i = y*8 + x, y = 0 on rank 1), c (the side to move)}.
+function LoaAI(){
+'use strict';
+const N=8,NN=64,WIN=100000;
+const DX=[1,-1,0,0,1,-1,1,-1],DY=[0,0,1,-1,1,-1,-1,1];
+// LID[i*4+k]: the line through i (k: 0 rank, 1 file, 2 diagonal, 3 antidiagonal); lines numbered 0..45
+const LID=new Int8Array(NN*4);
+for(let i=0;i<NN;i++){const x=i&7,y=i>>3;LID[i*4]=y;LID[i*4+1]=8+x;LID[i*4+2]=16+(x-y+7);LID[i*4+3]=31+(x+y);}
+const NBR=[];for(let i=0;i<NN;i++){const l=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=(i&7)+dx,y=(i>>3)+dy;if((dx||dy)&&x>=0&&y>=0&&x<N&&y<N)l.push(y*N+x);}NBR.push(Int8Array.from(l));}
+// centralisation: 0 on the edge, 3 in the centre
+const CEN=new Int8Array(NN);for(let i=0;i<NN;i++){const x=i&7,y=i>>3;CEN[i]=Math.min(x,7-x,y,7-y);}
+// the least sum of distances to the centre of mass for n pieces (1 + 8 at distance 1 + 16 at distance 2)
+const MINS=[0,0,1,2,3,4,5,6,7,8,10,12,14];
+// Zobrist keys, two 32-bit halves
+let zs=0x9e3779b9;const zr=()=>{zs^=zs<<13;zs^=zs>>>17;zs^=zs<<5;return zs>>>0;};
+const ZA=new Uint32Array(NN*2),ZB=new Uint32Array(NN*2);for(let i=0;i<NN*2;i++){ZA[i]=zr();ZB[i]=zr();}
+const ZTA=zr(),ZTB=zr();
+const TTN=1<<20,TTM=TTN-1,TA=new Uint32Array(TTN),TB=new Uint32Array(TTN),TV=new Int32Array(TTN),TD=new Int8Array(TTN),TF=new Int8Array(TTN),TM=new Int16Array(TTN);
+let b=null,cnt=new Int8Array(46),ha=0,hb=0,nodes=0;
+const name=i=>String.fromCharCode(97+(i&7))+((i>>3)+1);
+function setup(B){b=Int8Array.from(B);cnt.fill(0);ha=0;hb=0;
+ for(let i=0;i<NN;i++)if(b[i]>=0){for(let k=0;k<4;k++)cnt[LID[i*4+k]]++;ha^=ZA[i*2+b[i]];hb^=ZB[i*2+b[i]];}}
+// moves of side p: f*64+t, into out (an Int16Array) from 0; returns the count
+function gen(p,out){let n=0;
+ for(let f=0;f<NN;f++)if(b[f]===p){const x0=f&7,y0=f>>3;
+  for(let d=0;d<8;d++){const s=cnt[LID[f*4+(d>>1)]],tx=x0+DX[d]*s,ty=y0+DY[d]*s;
+   if(tx<0||ty<0||tx>7||ty>7)continue;const t=ty*N+tx;if(b[t]===p)continue;
+   let ok=true,x=x0,y=y0;for(let k=1;k<s;k++){x+=DX[d];y+=DY[d];const v=b[y*N+x];if(v>=0&&v!==p){ok=false;break;}}
+   if(ok)out[n++]=f*64+t;}}
+ return n;}
+function make(m,p){const f=m>>6,t=m&63,cap=b[t];
+ for(let k=0;k<4;k++)cnt[LID[f*4+k]]--;
+ if(cap<0)for(let k=0;k<4;k++)cnt[LID[t*4+k]]++;else{ha^=ZA[t*2+cap];hb^=ZB[t*2+cap];}
+ ha^=ZA[f*2+p]^ZA[t*2+p]^ZTA;hb^=ZB[f*2+p]^ZB[t*2+p]^ZTB;b[f]=-1;b[t]=p;return cap;}
+function unmake(m,p,cap){const f=m>>6,t=m&63;
+ for(let k=0;k<4;k++)cnt[LID[f*4+k]]++;
+ if(cap<0)for(let k=0;k<4;k++)cnt[LID[t*4+k]]--;else{ha^=ZA[t*2+cap];hb^=ZB[t*2+cap];}
+ ha^=ZA[f*2+p]^ZA[t*2+p]^ZTA;hb^=ZB[f*2+p]^ZB[t*2+p]^ZTB;b[t]=cap;b[f]=p;}
+const STK=new Int8Array(NN),SEEN=new Uint8Array(NN);
+// the number of groups of side p (0 when it has no piece)
+function groups(p){SEEN.fill(0);let g=0;
+ for(let s=0;s<NN;s++)if(b[s]===p&&!SEEN[s]){g++;let h=0;STK[h++]=s;SEEN[s]=1;
+  while(h){const i=STK[--h],L=NBR[i];for(let k=0;k<L.length;k++){const j=L[k];if(b[j]===p&&!SEEN[j]){SEEN[j]=1;STK[h++]=j;}}}}
+ return g;}
+function side(p){let n=0,sx=0,sy=0,cen=0;
+ for(let i=0;i<NN;i++)if(b[i]===p){n++;sx+=i&7;sy+=i>>3;cen+=CEN[i];}
+ if(n<=1)return 0;
+ const cx=Math.round(sx/n),cy=Math.round(sy/n);let sd=0;
+ for(let i=0;i<NN;i++)if(b[i]===p)sd+=Math.max(Math.abs((i&7)-cx),Math.abs((i>>3)-cy));
+ const g=groups(p);
+ return -10*(sd-MINS[n])/Math.max(1,n-1)*6-8*(g-1)+2*cen/n*4;}
+function evaluate(p){return Math.round(side(p)-side(1-p))+4;}
+const MV=[];for(let i=0;i<64;i++)MV.push(new Int16Array(256));
+const SC=[];for(let i=0;i<64;i++)SC.push(new Int32Array(256));
+const KIL=new Int16Array(128),HIS=new Int32Array(4096);
+let bestRoot=-1,tell=null,rootNoise=0,curDepth=0;
+// after p's move: +1 p has won, -1 p has lost, 0 the game goes on
+function verdict(p){if(groups(p)===1)return 1;if(groups(1-p)===1)return -1;return 0;}
+function search(p,depth,alpha,beta,ply){
+ nodes++;
+ const a0=alpha,slot=ha&TTM;let ttm=-1;
+ if(TA[slot]===ha&&TB[slot]===hb){ttm=TM[slot];
+  if(ply>0&&TD[slot]>=depth){const v=TV[slot],f=TF[slot];
+   if(f===0)return v;if(f===1&&v>=beta)return v;if(f===2&&v<=alpha)return v;}}
+ if(depth<=0)return evaluate(p);
+ const L=MV[ply],S=SC[ply],n=gen(p,L);
+ if(!n){   // no move: a pass
+  ha^=ZTA;hb^=ZTB;const v=-search(1-p,depth-1,-beta,-alpha,ply+1);ha^=ZTA;hb^=ZTB;return v;}
+ for(let k=0;k<n;k++){const m=L[k];let s=HIS[m&4095];
+  if(m===ttm)s+=1e8;else if(b[m&63]>=0)s+=1e6;if(m===KIL[ply*2]||m===KIL[ply*2+1])s+=5e5;
+  if(ply===0&&rootNoise)s+=(Math.random()*rootNoise)|0;S[k]=s;}
+ let best=-WIN*2,bm=-1;
+ for(let k=0;k<n;k++){
+  let bi=k;for(let j=k+1;j<n;j++)if(S[j]>S[bi])bi=j;
+  const m=L[bi];L[bi]=L[k];L[k]=m;const ts=S[bi];S[bi]=S[k];S[k]=ts;
+  const cap=make(m,p);let v;const w=verdict(p);
+  if(w)v=w>0?WIN-ply-1:-WIN+ply+1;else v=-search(1-p,depth-1,-beta,-alpha,ply+1);
+  unmake(m,p,cap);
+  if(v>best){best=v;bm=m;if(ply===0){bestRoot=m;if(tell)tell(m,v);}}
+  if(v>alpha)alpha=v;
+  if(alpha>=beta){if(cap<0){if(KIL[ply*2]!==m){KIL[ply*2+1]=KIL[ply*2];KIL[ply*2]=m;}HIS[m&4095]+=depth*depth;}break;}}
+ TA[slot]=ha;TB[slot]=hb;TV[slot]=best;TD[slot]=depth;TM[slot]=bm;TF[slot]=best<=a0?2:best>=beta?1:0;
+ return best;}
+const code=m=>name(m>>6)+'-'+name(m&63);
+function aiSearchPos(P,opt){
+ setup(P.b);const p=P.c,root=new Int16Array(256),n=gen(p,root);nodes=0;
+ if(!n)return {move:'pass',score:0,depth:0,forced:true};
+ if(opt.random||opt.algo==='random')return {move:code(root[(Math.random()*n)|0]),score:0,depth:0,random:true};
+ if(n===1)return {move:code(root[0]),score:0,depth:0,forced:true};
+ // a winning move is played at once
+ for(let k=0;k<n;k++){const cap=make(root[k],p),w=verdict(p);unmake(root[k],p,cap);if(w>0)return {move:code(root[k]),score:WIN,depth:1};}
+ KIL.fill(0);HIS.fill(0);TA.fill(0);TB.fill(0);
+ const D=opt.d||1;let res=null;rootNoise=opt.noise===undefined?3:opt.noise;
+ for(let d=1;d<=D;d++){curDepth=d;bestRoot=-1;
+  tell=d===D&&typeof aiBest==='function'?(m,v)=>aiBest({move:code(m),score:v,depth:d}):null;
+  const v=search(p,d,-WIN*2,WIN*2,0);res={move:code(bestRoot),score:v,depth:d,nodes};
+  if(Math.abs(v)>=WIN-100)break;}
+ return res;}
+return {search:aiSearchPos,evaluate:(B,p)=>{setup(B);return evaluate(p);}};
+}
+/*AIEND*/
+// Levels (15.12.2026, PROVISIONAL: neither timed against players nor matched with care): level 0 plays at random, the
+// others search to a fixed depth (measured on the reference Mac under Node, from openings of two random moves: each
+// level beat the one below it in most of 8 games). A level is an amount of work, never a time.
+const LEVELS={l0:{algo:'random',random:true},l1:{algo:'ab',d:1},l2:{algo:'ab',d:2},l3:{algo:'ab',d:3},l4:{algo:'ab',d:4},l5:{algo:'ab',d:5},l6:{algo:'ab',d:6}};
+const HINT={...LEVELS[Object.keys(LEVELS).pop()]};   // the hint is always the strongest level
+const ENGINE={fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
+const levelDesc=o=>['lvd_ab',o.d];
+const aiPos=st=>({b:Array.from(st.b),c:st.turn});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>LoaAI.toString()+'\nconst LA=LoaAI();function aiSearch(pos,opt){return LA.search(pos,opt);}';
+// The computer's opinion: its score weighs how gathered each side's pieces are, from its side
+function evalInfo(r){if(r.random)return null;if(r.forced)return {k:'ai_forced'};const s=r.score;
+  if(s>=90000)return {k:'ai_win'};if(s<=-90000)return {k:'ai_lost'};
+  return {k:Math.abs(s)<=8?'ai_eq':s>0?(s>40?'ai_much':'ai_better'):(s<-40?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'loa',seatCol:s=>s?'cWhite':'cBlack',
+  size:'loa',i18n:LO_I18N,
+  rules:REGLES.rules,
+  form:()=>REGLES.rules({}),
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second click on its arrival plays it
+  board:loBoard,turnStatus:loTurnStatus,
+  playerCard,logNode,logText,
+  sgf:{gm:9,sz:8},   // SGF's number for Lines of Action; the moves' codes are the notation (« b1-d3 »)
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||LoaAI()).search(aiPos(st),opt),
+  evalInfo};
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
