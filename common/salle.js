@@ -296,6 +296,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   echecs:{k:'echecs',fr:"Mettez le roi adverse en échec et mat.",en:"Checkmate your opponent’s king.",es:"Da jaque mate al rey contrario."},
   entropy:{k:'entropy',fr:"L’Ordre aligne des palindromes de couleurs, le Chaos l’en empêche.",en:"Order lines up colour palindromes, Chaos gets in the way.",es:"El Orden alinea palíndromos de colores, el Caos se lo impide."},
   fanorona:{k:'fanorona',fr:"Prenez tous les pions adverses, en vous approchant d’eux ou en vous en éloignant.",en:"Capture all your opponent’s pieces, by moving towards them or away from them.",es:"Captura todas las piezas contrarias, acercándote a ellas o alejándote de ellas."},
+  neutron:{k:'neutron',fr:"Poussez le neutron sur votre rangée, ou laissez l’adversaire sans coup.",en:"Push the neutron onto your own row, or leave your opponent without a move.",es:"Lleva el neutrón a tu propia fila, o deja al adversario sin jugada."},
   gyges:{k:'gyges',fr:"Rebondissez jusqu'au but adverse.",en:"Bounce to the opponent's goal.",es:"Rebota hasta la meta adversaria."},
   hnefatafl:{k:'hnefatafl',fr:"Menez le roi à un coin, ou prenez-le.",en:"Lead the king to a corner, or capture him.",es:"Lleva al rey a una esquina, o captúralo."},
   gomoku:{k:'gomoku',fr:"Alignez cinq pierres.",en:"Line up five stones.",es:"Alinea cinco piedras."},

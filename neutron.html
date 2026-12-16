@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neutron</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=18">
+<style>
+/* Neutron: palette (light, dark), board, pieces and the neutron; the shared layout is in common/games.css. White (s0) starts,
+   from row 1. The two home rows are tinted, each in the shade of its owner's pieces. */
+:root{
+  --bg:#e8ebee;--panel:#f5f7f8;--ink:#1c2228;--muted:#5f6b76;--line:#cfd6dc;
+  --accent:#2a6f97;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#c7d1da;--board-edge:#aebbc6;--sq:#d5dde4;--h0:#eef2f5;--h1:#aab7c3;--grid:#8e9dab;--lab:#56636f;
+  --s0:#fbfaf6;--s0e:#6d7680;--s0h:#ffffff;--s1:#2a2e33;--s1e:#0c0d0f;--s1h:#69717a;
+  --nt:#c8372d;--nte:#7a1c15;--ntm:#ffffff;--mk:#1c2228;--dest:#2a6f97;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15181b;--panel:#1e2226;--ink:#e4e8ec;--muted:#98a3ad;--line:#353c43;
+  --accent:#6cb6de;--accent-ink:#0a2230;--danger:#ef8579;
+  --board:#2b3239;--board-edge:#22282e;--sq:#323a42;--h0:#46515c;--h1:#262c32;--grid:#56626d;--lab:#9aa6b1;
+  --s0:#eceae3;--s0e:#15181b;--s0h:#ffffff;--s1:#121416;--s1e:#8a939c;--s1h:#4a5158;
+  --nt:#e2564a;--nte:#ffb1a8;--ntm:#ffffff;--mk:#e4e8ec;--dest:#7cc6ec;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#15181b;--panel:#1e2226;--ink:#e4e8ec;--muted:#98a3ad;--line:#353c43;
+  --accent:#6cb6de;--accent-ink:#0a2230;--danger:#ef8579;
+  --board:#2b3239;--board-edge:#22282e;--sq:#323a42;--h0:#46515c;--h1:#262c32;--grid:#56626d;--lab:#9aa6b1;
+  --s0:#eceae3;--s0e:#15181b;--s0h:#ffffff;--s1:#121416;--s1e:#8a939c;--s1h:#4a5158;
+  --nt:#e2564a;--nte:#ffb1a8;--ntm:#ffffff;--mk:#e4e8ec;--dest:#7cc6ec;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small disc of the mover's colour, then the neutron's move (a small neutron) and the piece's */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+.mini.cn{width:9px;height:9px;background:var(--nt);border:1.5px solid var(--nte)}
+ol.log li{align-items:center}
+ol.log .kom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .grp{font-size:.72rem;color:var(--muted);white-space:nowrap}
+#rules p,#rulesHome p{margin:.5em 0}
+</style>
+<style>
+/* accueil : ce qui est propre à Neutron ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
+   (img/accueil/neutron.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/neutron.svg);--accImgD:url(../img/accueil/neutron-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2a6f97;--accTintD:#6cb6de}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="neutron.html"><b id="ttl" style="font-weight:inherit">Neutron</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="ne-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cVar"><span data-i18n="varOpt">Variant</span><select id="cVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aVar"><span data-i18n="varOpt">Variant</span><select id="aVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fVar"><span data-i18n="varOpt">Variant</span><select id="fVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tVar"><span data-i18n="varOpt">Variant</span><select id="tVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Neutron board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=15"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=23"></script>
+<script src="common/salle.js?v=26"></script>
+<script>
+// ===== Neutron =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/neutron-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for this game for now (choice of the pilot session, after the classic games): face to face and
+// analysis only.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par NE / ne.
+const NE=(()=>{
+ const N=5,EMPTY=-1,NEUTRON=2;
+ const DIRS=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
+ // ---- rules(src) : une option, la variante : Neutron (le neutron glisse) ou Bobail (la pièce neutre avance d'une case).
+ function rules(src){return{variante:src&&src.variante==='bobail'?'bobail':'neutron'};}
+
+ // ---- Géométrie : x de 0 (a) à 4, y de 0 (rangée 1) à 4 ; i = y*5 + x. Rangée de départ du siège 0 : y = 0 ; du siège 1 : y = 4.
+ const cells=[],byName={};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const name=String.fromCharCode(97+x)+(y+1);byName[name]=cells.length;cells.push({x,y,name});}
+ const G={n:N,cells,byName};
+ function geo(){return G;}
+ const homeOf=i=>cells[i].y===0?0:cells[i].y===N-1?1:-1;   // le siège dont i est sur la rangée de départ, sinon -1
+
+ // ---- init : les pions sur leurs rangées, le neutron au centre. ply : le nombre de coups joués.
+ function init(r){
+  const b=new Int8Array(N*N).fill(EMPTY);
+  for(let x=0;x<N;x++){b[x]=0;b[(N-1)*N+x]=1;}
+  b[2*N+2]=NEUTRON;
+  return{b,nt:2*N+2,turn:0,ply:0,bo:r&&r.variante==='bobail'?1:0};
+ }
+
+ // les arrivées de la pièce de la case f : une par direction où elle peut bouger (glissade jusqu'à l'obstacle)
+ function slides(b,f){
+  const out=[],c=cells[f];
+  for(const[dx,dy]of DIRS){let x=c.x,y=c.y;
+   while(x+dx>=0&&y+dy>=0&&x+dx<N&&y+dy<N&&b[(y+dy)*N+x+dx]===EMPTY){x+=dx;y+=dy;}
+   if(x!==c.x||y!==c.y)out.push(y*N+x);}
+  return out;
+ }
+ // les arrivées de la pièce neutre : une glissade à Neutron, un pas à Bobail
+ function ntMoves(st,b){if(!st.bo)return slides(b,st.nt);const out=[],c=cells[st.nt];
+  for(const[dx,dy]of DIRS){const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<N&&y<N&&b[y*N+x]===EMPTY)out.push(y*N+x);}return out;}
+ // les déplacements de pions du joueur p sur le plateau b : [[f, t], …]
+ function pieceMoves(b,p){const out=[];for(let f=0;f<N*N;f++)if(b[f]===p)for(const t of slides(b,f))out.push([f,t]);return out;}
+ const mv=(f,t)=>cells[f].name+'-'+cells[t].name;
+
+ // ---- legalMoves(st) : les tours complets, {code, n:[f,t] | null, m:[f,t] | null}.
+ function legalMoves(st){
+  const out=[];
+  if(st.ply===0){for(const m of pieceMoves(st.b,st.turn))out.push({code:mv(m[0],m[1]),n:null,m});return out;}
+  for(const t of ntMoves(st,st.b)){
+   const nc=mv(st.nt,t);
+   if(homeOf(t)>=0){out.push({code:nc,n:[st.nt,t],m:null});continue;}
+   const b=st.b.slice();b[st.nt]=EMPTY;b[t]=NEUTRON;
+   for(const m of pieceMoves(b,st.turn))out.push({code:nc+'/'+mv(m[0],m[1]),n:[st.nt,t],m});
+  }
+  return out;
+ }
+
+ // ---- legal(st, code) : le code canonique, ou null. Tolère majuscules et espaces.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const c=code.trim().toLowerCase().replace(/\s+/g,'');
+  return legalMoves(st).some(m=>m.code===c)?c:null;
+ }
+
+ // ---- play(st, code) : over = {w, why} — w_home : le joueur amène le neutron sur sa rangée ; w_gift : il l'amène
+ //      sur celle de l'adversaire ; w_block : l'adversaire n'a aucun tour complet (neutron bloqué, ou pions immobiles).
+ function play(st,code){
+  const p=st.turn,n={b:st.b.slice(),nt:st.nt,turn:1-p,ply:st.ply+1,bo:st.bo},e={p,code},cl=[];
+  const parts=code.split('/').map(s=>s.split('-').map(x=>byName[x]));
+  let k=0;
+  if(st.ply>0){const[f,t]=parts[k++];n.b[f]=EMPTY;n.b[t]=NEUTRON;n.nt=t;e.n=[cells[f].name,cells[t].name];cl.push(f,t);
+   const h=homeOf(t);
+   if(h>=0)return{st:n,e,last:{cells:cl,nt:[f,t]},over:{w:h,why:h===p?'w_home':'w_gift'}};}
+  const[f,t]=parts[k];n.b[f]=EMPTY;n.b[t]=p;e.m=[cells[f].name,cells[t].name];cl.push(f,t);
+  const last={cells:cl,nt:st.ply>0?[cl[0],cl[1]]:null,m:[f,t]};
+  if(legalMoves(n).length)return{st:n,e,last,over:null};
+  return{st:n,e,last,over:{w:p,why:ntMoves(n,n.b).length?'w_stuck':'w_block'}};
+ }
+
+ // ---- sig(st) : pièces, trait, et le premier tour à part (le neutron n'y bouge pas).
+ function sig(st){return(st.bo?'B':'')+(st.ply===0?'f':'')+st.turn+':'+Array.prototype.join.call(st.b,',');}
+
+ return{N,NEUTRON,rules,geo,init,slides,ntMoves,pieceMoves,homeOf,legalMoves,legal,play,sig};
+})();
+function neReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>NE.init(NE.rules(r)),sig:NE.sig,play:(st,code)=>{const c=NE.legal(st,code);return c===null?null:NE.play(st,c);}});
+}
+const REGLES={id:'neutron',v:1,rules:NE.rules,replay:neReplay,legal:(st,code)=>NE.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// The neutral piece is named after the variant: the neutron (Neutron), the bobail (Bobail)
+const homeVar=()=>REGLES.rules({variante:LS.get('neutron-variante','neutron')}).variante;
+const curVar=()=>(view?REGLES.rules(view):REGLES.rules({variante:homeVar()})).variante;
+const PCW={fr:{neutron:['neutron','le neutron'],bobail:['bobail','le bobail']},en:{neutron:['neutron','the neutron'],bobail:['bobail','the bobail']},es:{neutron:['neutrón','el neutrón'],bobail:['bobail','el bobail']}};
+const PCN=(L,k)=>(PCW[L]||PCW.en)[curVar()][k||0];
+// TEXTES of the engine (neutron-moteur.js), kept as they are: the name, the ends, the moves in words
+const NE_TEXTES={
+ fr:{nom:'Neutron',phrase:'Poussez le neutron sur votre rangée, ou laissez l’adversaire sans coup.',
+  fins:{w_home:'{pc} est sur sa rangée',w_gift:'l’adversaire a poussé {pc} sur sa rangée',w_block:'l’adversaire ne peut plus bouger {pc}',w_stuck:'l’adversaire ne peut plus bouger de pion'},
+  coup:e=>e.n?PCN('fr')+' '+e.n[0]+'→'+e.n[1]+(e.m?', pion '+e.m[0]+'→'+e.m[1]:''):'pion '+e.m[0]+'→'+e.m[1]},
+ en:{nom:'Neutron',phrase:'Push the neutron onto your own row, or leave your opponent without a move.',
+  fins:{w_home:'{pc} is on their row',w_gift:'the opponent pushed {pc} onto their row',w_block:'the opponent can no longer move {pc}',w_stuck:'the opponent can no longer move a piece'},
+  coup:e=>e.n?PCN('en')+' '+e.n[0]+'→'+e.n[1]+(e.m?', piece '+e.m[0]+'→'+e.m[1]:''):'piece '+e.m[0]+'→'+e.m[1]},
+ es:{nom:'Neutron',phrase:'Lleva el neutrón a tu propia fila, o deja al adversario sin jugada.',
+  fins:{w_home:'{pc} está en su fila',w_gift:'el adversario ha llevado {pc} a su fila',w_block:'el adversario ya no puede mover {pc}',w_stuck:'el adversario ya no puede mover ninguna pieza'},
+  coup:e=>e.n?PCN('es')+' '+e.n[0]+'→'+e.n[1]+(e.m?', pieza '+e.m[0]+'→'+e.m[1]:''):'pieza '+e.m[0]+'→'+e.m[1]},
+};
+// The rules (decision of Thibault, 15.12.2026): a link to the game's Wikipedia page in the language shown, then one line
+// only where our rule settles what that page leaves open or departs from it, then the notation.
+const WIKI={fr:'https://fr.wikipedia.org/wiki/Neutron_(jeu)',en:'https://en.wikipedia.org/wiki/Neutron_(game)',es:'https://es.wikipedia.org/wiki/Neutr%C3%B3n_(juego)'};
+const rulesHtml=(L,sum,link,notes)=>`<summary>${sum}</summary><p><a href="${WIKI[L]}" target="_blank" rel="noopener">${link}</a></p>${notes.map(x=>`<p class="hint">${x}</p>`).join('')}`;
+const NE_I18N={fr:{
+ title:NE_TEXTES.fr.nom,lede:NE_TEXTES.fr.phrase,by:"Un jeu de Robert A. Kraus (1978).",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Blanc (commence)",needConfirm:"Confirmer chaque coup",
+ st_first:"Premier tour : déplacez un de vos pions seulement.",st_nt:"Déplacez {pc}.",
+ st_pick:"Puis déplacez un de vos pions.",st_dest:"Choisissez où il glisse.",
+ homeRow:"rangée {n}",varOpt:"Variante",
+ boardLbl:"Plateau de Neutron",
+ rules:rulesHtml('fr','Règles','Les règles de Neutron sur Wikipédia',[
+  'Ici : Blanc part de la rangée 1, Noir de la rangée 5. Un tour n’est permis que s’il peut être achevé ; le joueur qui ne peut ni déplacer le neutron puis un pion, ni amener le neutron sur une rangée de départ, a perdu.',
+  'Variante Bobail : la pièce neutre, le bobail, avance d’une seule case au lieu de glisser ; tout le reste est comme à Neutron.',
+  'Un tour s’écrit par le déplacement du neutron puis celui du pion, case de départ et case d’arrivée (« c3-c2/a1-a4 ») ; colonnes depuis la gauche, rangées depuis le bas.'])
+},en:{
+ title:NE_TEXTES.en.nom,lede:NE_TEXTES.en.phrase,by:"A game by Robert A. Kraus (1978).",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays White (starts)",needConfirm:"Confirm each move",
+ st_first:"First turn: move one of your pieces only.",st_nt:"Move {pc}.",
+ st_pick:"Then move one of your pieces.",st_dest:"Choose where it slides.",
+ homeRow:"row {n}",varOpt:"Variant",
+ boardLbl:"Neutron board",
+ rules:rulesHtml('en','Rules','The rules of Neutron on Wikipedia',[
+  'Here, White starts from row 1 and Black from row 5. A turn may only be played if it can be completed; a player who can neither move the neutron and then a piece, nor bring the neutron onto a home row, loses.',
+  'Bobail variant: the neutral piece, the bobail, moves a single square instead of sliding; everything else is as in Neutron.',
+  'A turn is written as the neutron’s move then the piece’s, starting and arrival squares (“c3-c2/a1-a4”); files from the left, ranks from the bottom.'])
+},es:{
+ title:NE_TEXTES.es.nom,lede:NE_TEXTES.es.phrase,by:"Un juego de Robert A. Kraus (1978).",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién lleva Blancas (empieza)",needConfirm:"Confirmar cada jugada",
+ st_first:"Primer turno: mueve solo una de tus piezas.",st_nt:"Mueve {pc}.",
+ st_pick:"Luego mueve una de tus piezas.",st_dest:"Elige hacia dónde se desliza.",
+ homeRow:"fila {n}",varOpt:"Variante",
+ boardLbl:"Tablero de Neutron",
+ rules:rulesHtml('es','Reglas','Las reglas de Neutron en Wikipedia',[
+  'Aquí, el neutrón se desliza como las piezas, hasta el obstáculo, y no de una casilla en una. Blancas salen de la fila 1 y Negras de la fila 5. Un turno solo se puede jugar si puede completarse; quien no puede ni mover el neutrón y luego una pieza, ni llevar el neutrón a una fila de salida, pierde.',
+  'Variante Bobail: la pieza neutra, el bobail, avanza una sola casilla en lugar de deslizarse; todo lo demás es como en Neutron.',
+  'Un turno se escribe con el movimiento del neutrón y luego el de la pieza, casilla de salida y de llegada («c3-c2/a1-a4»); columnas desde la izquierda, filas desde abajo.'])
+}};
+// the ends name the piece of the variant: core says them with t(why) and no values, and copies the strings once
+// (coreStart), so after it each end is made a getter, read when it is said (finsLive, below)
+for(const L of ['fr','en','es'])Object.assign(NE_I18N[L],NE_TEXTES[L].fins);
+function finsLive(){for(const L of ['fr','en','es'])if(I18N[L])for(const[k,x]of Object.entries(NE_TEXTES[L].fins))Object.defineProperty(I18N[L],k,{enumerable:true,configurable:true,get:()=>x.replace('{pc}',PCN(L,1))});}
+const NETX=()=>NE_TEXTES[lang]||NE_TEXTES.en;
+const GEO=NE.geo(),CELLS=GEO.cells,NM=i=>CELLS[i].name;
+// a turn's code, cut in its squares (indices): {n: [from, to] | null, m: [from, to] | null}; null for an unreadable code.
+// A code of one move is the piece's on the very first turn, the neutron's otherwise (it then reached a home row).
+function parseMv(mv,st){const P=String(mv||'').split('/').map(x=>{const m=/^([a-e][1-5])-([a-e][1-5])$/.exec(x);return m?[GEO.byName[m[1]],GEO.byName[m[2]]]:null;});
+  if(!P.length||P.length>2||P.some(x=>!x))return null;
+  if(P.length===2)return {n:P[0],m:P[1]};
+  return st&&st.ply===0?{n:null,m:P[0]}:{n:P[0],m:null};}
+const finalSq=pm=>pm.m?pm.m[1]:pm.n[1];
+const describe=(mv,st)=>{const m=parseMv(mv,st);if(!m)return String(mv);
+  return NETX().coup({n:m.n&&[NM(m.n[0]),NM(m.n[1])],m:m.m&&[NM(m.m[0]),NM(m.m[1])]});};
+// the move list: a small disc of the mover's colour, then the neutron's move and the piece's
+function logNode(e){const s=document.createElement('span');s.className='kom';
+  s.innerHTML=`<span class="mini c${e.p}"></span>`+(e.n?`<span class="mini cn"></span><span>${e.n[0]}→${e.n[1]}</span>`:'')+(e.m?`<span>${e.n?'· ':''}${e.m[0]}→${e.m[1]}</span>`:'');
+  s.title=NETX().coup(e);return s;}
+const logText=e=>NETX().coup(e);
+
+// ---------- game view ----------
+// ui: nt (the neutron's square chosen, -1), sel (my piece chosen, -1), pending (the turn awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,nt:-1,sel:-1,hover:-1});
+const preparing=()=>ui.nt>=0||ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+// What the input offers is read off the engine's own list of turns (NE.legalMoves), so the interface lets one play
+// exactly the legal turns: the neutron's squares are those of the turns, then the pieces' moves those that follow it.
+let LMk=null,LMv=null;
+function turnsOf(st){const k=NE.sig(st);if(k!==LMk){LMk=k;LMv=NE.legalMoves(st);}return LMv;}
+const ntDests=st=>st.ply===0?[]:[...new Set(turnsOf(st).map(m=>m.n[1]))];
+// the piece moves open once the neutron is on square nt (nt = -1 on the first turn)
+const pcMoves=(st,nt)=>turnsOf(st).filter(m=>m.m&&(st.ply===0||m.n[1]===nt));
+function neBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(preparing())resetUi();}
+  else{if(ui.pending&&NE.legal(ms,ui.pending)===null)resetUi();
+    if(ui.nt>=0&&(ms.ply===0||!pcMoves(ms,ui.nt).length))resetUi();
+    if(ui.sel>=0&&!pcMoves(ms,ui.nt).some(m=>m.m[0]===ui.sel))ui.sel=-1;}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function neTurnStatus({ms,idle,RST}){
+  const txt=t(ms.ply===0?(ui.sel>=0?'st_dest':'st_first'):ui.nt<0?'st_nt':ui.sel>=0?'st_dest':'st_pick',{pc:PCN(lang,1)});
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',preparing()?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the side's home row
+function playerCard(el,p,d){const x=document.createElement('div');x.className='grp';x.textContent=t('homeRow',{n:p?5:1});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their last square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c,{ply:shown.d.st.ply-1});if(m&&!out.has(finalSq(m)))out.set(finalSq(m),c);}return out;}
+// A turn in two steps. First the neutron: each square where it may stop shows a dot; a click on one moves it there (a
+// click on it again takes the step back). A square on a home row ends the turn at once. Then a piece: a click on one of
+// mine, then on the square where it slides. The turn then awaits confirmation (a second click on its last square plays
+// it), or is played at once with « Confirm each move » off and a mouse. On the very first turn, only a piece moves.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),go=code=>{if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.sel=-1;ui.pending=code;renderGame();};
+  if(ui.pending){const m=parseMv(ui.pending,st);if(m&&i===finalSq(m)){pendAgain();return;}resetUi();}
+  if(st.ply>0&&ui.nt<0){   // the neutron's step
+    const ok=turnsOf(st).filter(m=>m.n[1]===i);
+    if(ok.length===1&&!ok[0].m){go(ok[0].code);return;}
+    if(ok.length)ui.nt=i;renderGame();return;}
+  if(st.ply>0&&i===ui.nt&&ui.sel<0){ui.nt=-1;renderGame();return;}
+  const opts=pcMoves(st,ui.nt);
+  if(ui.sel>=0){if(i===ui.sel){ui.sel=-1;renderGame();return;}
+    const hit=opts.find(m=>m.m[0]===ui.sel&&m.m[1]===i);if(hit){go(hit.code);return;}
+    ui.sel=-1;}
+  if(opts.some(m=>m.m[0]===i))ui.sel=i;renderGame();}
+$('needConfirm').checked=LS.get('neutron-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('neutron-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// A board of 5 × 5 squares of side S, row 1 at the bottom (White's side). The home rows are tinted: row 1 in the light
+// shade of White's pieces, row 5 in the dark shade of Black's. The neutron: a red disc with a white ring and centre, so
+// that it does not rest on colour alone.
+const NS='http://www.w3.org/2000/svg',S=60,W=5;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(i){const c=CELLS[i],x=flipped()?W-1-c.x:c.x,y=flipped()?c.y:W-1-c.y;return [x*S+S/2,y*S+S/2];}
+function piece(g,i,c,op){const [x,y]=XY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  if(c===2){el('circle',{r:S*.36,fill:'var(--nt)',stroke:'var(--nte)','stroke-width':2},e);
+    el('circle',{r:S*.2,fill:'none',stroke:'var(--ntm)','stroke-width':2.6},e);el('circle',{r:S*.065,fill:'var(--ntm)'},e);}
+  else{el('circle',{r:S*.38,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.8},e);
+    el('circle',{cx:-S*.08,cy:-S*.1,r:S*.17,fill:HI[c],opacity:.35},e);}
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.45,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.12,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const frame=(g,i,col)=>{const [x,y]=XY(i);return el('rect',{x:x-S/2+1.5,y:y-S/2+1.5,width:S-3,height:S-3,fill:'none',stroke:col,'stroke-width':3,'pointer-events':'none'},g);};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:NE.init(NE.rules({variante:homeVar()}));
+  const pad=coordsOn?S*.6:S*.1,vb=[-pad,-S*.1,W*S+pad+S*.1,W*S+S*.1+(coordsOn?S*.6:S*.1)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  // the turn under way: the pending turn, or the steps chosen so far
+  const pm=mine?parseMv(ui.pending,ms):null;
+  const ntTo=pm?(pm.n?pm.n[1]:-1):mine?ui.nt:-1,pcF=pm?(pm.m?pm.m[0]:-1):mine?ui.sel:-1,pcT=pm&&pm.m?pm.m[1]:-1;
+  const ntStep=mine&&!pm&&ms.ply>0&&ui.nt<0;
+  const nd=ntStep?ntDests(ms):[];
+  const opts=mine&&!pm&&!ntStep?pcMoves(ms,ui.nt):[];
+  const pd=ui&&ui.sel>=0?opts.filter(m=>m.m[0]===ui.sel).map(m=>m.m[1]):[];
+  const click=new Set([...nd,...pd]);
+  if(mine&&!pm&&!ntStep){for(const m of opts)click.add(m.m[0]);if(ui.nt>=0)click.add(ui.nt);}
+  if(pm)click.add(finalSq(pm));
+  const sq=el('g',{},svg);
+  for(let i=0;i<W*W;i++){const [x,y]=XY(i),c=CELLS[i],e=el('g',{'data-i':i},sq);
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:c.y===0?'var(--h0)':c.y===W-1?'var(--h1)':'var(--sq)',stroke:'var(--grid)','stroke-width':1.2},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<W;k++){const x=(flipped()?W-1-k:k)*S+S/2;
+      el('text',{class:'coord',x,y:W*S+S*.35,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String.fromCharCode(97+k);}
+    for(let k=0;k<W;k++){const y=(flipped()?k:W-1-k)*S+S/2;
+      el('text',{class:'coord',x:-S*.32,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.28},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last turn (until a turn is prepared): each move's squares framed, start in grey, arrival in the accent colour
+  const L=sh&&sh.d.last,busy=ntTo>=0||pcF>=0;
+  if(L&&!busy)for(let k=0;k+1<L.cells.length;k+=2){frame(pcs,L.cells[k],'var(--muted)');frame(pcs,L.cells[k+1],'var(--accent)');}
+  // the pieces, with the turn under way applied: the neutron at its new square, the piece at its arrival
+  const b=st.b.slice();
+  if(ntTo>=0){b[st.nt]=-1;b[ntTo]=2;}
+  if(pcT>=0){b[pcT]=b[pcF];b[pcF]=-1;}
+  for(let i=0;i<W*W;i++){const v=b[i];if(v>=0)piece(pcs,i,v);}
+  if(ntTo>=0){ring(pcs,st.nt,true,2,'var(--muted)',S*.36);ring(pcs,ntTo,true,2.4,'var(--accent)');}
+  if(pcT>=0){ring(pcs,pcF,true,2,'var(--muted)',S*.36);ring(pcs,pcT,true,2.4,'var(--accent)');}
+  else if(pcF>=0)ring(pcs,pcF,false,2.6,'var(--accent)');
+  // the neutron's step: a ring on the neutron, a dot where it may stop
+  if(ntStep){ring(pcs,ms.nt,false,2.6,'var(--accent)');for(const i of nd)dot(pcs,i);}
+  for(const i of pd)dot(pcs,i);
+  // analysis: the other variations of the move shown, a hollow mark on their last square
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the neutron or the piece chosen at the square where it would stop
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending)return;const ms=sh.ms;
+  if(ms.ply>0&&ui.nt<0){if(ntDests(ms).includes(i))piece(gh,i,2,.45);return;}
+  if(ui.sel>=0&&pcMoves(ms,ui.nt).some(m=>m.m[0]===ui.sel&&m.m[1]===i))piece(gh,i,ms.turn,.45);}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'neutron',seatCol:s=>s?'cBlack':'cWhite',
+  size:'neutron',i18n:NE_I18N,
+  rules:REGLES.rules,
+  form:p=>{const v=REGLES.rules({variante:$(p+'Var')?$(p+'Var').value:homeVar()}).variante;LS.set('neutron-variante',v);return {variante:v};},
+  applyStatic:()=>{for(const p of ['c','a','f','t'])if($(p+'Var'))$(p+'Var').value=homeVar();},
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a turn awaiting confirmation: a second click on its last square plays it
+  board:neBoard,turnStatus:neTurnStatus,
+  playerCard,logNode,logText,
+  sgf:{sz:()=>'5'},   // no SGF number for Neutron; the turns' codes are the notation
+  home:()=>{shown=null;drawBoard();}};
+coreStart();finsLive();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
