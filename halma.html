@@ -185,8 +185,8 @@ ol.log .ham{display:inline-flex;align-items:center;gap:5px;min-width:0;font-vari
 // Tous les noms de premier niveau de la section commencent par HA / ha.
 const HA=(()=>{
  const EMPTY=-1;
- // les plateaux : h16, h10, h8 (Halma), cc10, cc15 (dames chinoises, 10 ou 15 billes)
- const BOARDS=['h16','h10','h8','cc10','cc15'];
+ // les plateaux : h16 (Halma), cc10, cc15 (dames chinoises, 10 ou 15 billes)
+ const BOARDS=['h16','cc10','cc15'];
 
  // ---- rules(src) : une seule option, le plateau.
  function rules(src){const b=String(src&&src.board||'').toLowerCase().trim();return{board:BOARDS.includes(b)?b:'h16'};}
@@ -199,13 +199,13 @@ const HA=(()=>{
   if(geoCache[board])return geoCache[board];
   const cells=[],byName={},key={};let dirs,home=[[],[]],ban;
   if(board[0]==='h'){
-   const n=+board.slice(1),camp=board==='h16'?(x,y)=>x<=4&&y<=4&&x+y<=5:board==='h10'?(x,y)=>x+y<=4:(x,y)=>x+y<=3;
+   const n=+board.slice(1),camp=(x,y)=>x<=4&&y<=4&&x+y<=5;
    for(let y=0;y<n;y++)for(let x=0;x<n;x++){key[x+','+y]=cells.length;cells.push({x,y,name:String.fromCharCode(97+x)+(y+1)});}
    dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
    cells.forEach((c,i)=>{if(camp(c.x,c.y))home[0].push(i);if(camp(n-1-c.x,n-1-c.y))home[1].push(i);});
    ban=new Uint8Array(cells.length);
    const nb=cells.map(c=>dirs.map(([dx,dy])=>{const j=key[(c.x+dx)+','+(c.y+dy)];return j===undefined?-1:j;}));
-   return geoCache[board]={board,n,hex:false,cells,byName:mkNames(cells,byName),nb,home,ban,size:n};
+   return geoCache[board]={board,n,hex:false,cells,byName:mkNames(cells,byName),nb,home,ban,size:home[0].length};
   }
   // l'étoile : coordonnées axiales (q, r), s = -q-r ; un trou si q, r, s <= 4 ou q, r, s >= -4. r = 8 en bas.
   const big=board==='cc15',inHex=(q,r)=>Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=4,qr=[];
@@ -312,8 +312,6 @@ const HA_TEXTES={
 // the boards (OPTIONS of the engine)
 const HA_BOARDS={
  h16:{fr:'Halma 16 × 16, 19 pions',en:'Halma 16 × 16, 19 pieces',es:'Halma 16 × 16, 19 piezas'},
- h10:{fr:'Halma 10 × 10, 15 pions',en:'Halma 10 × 10, 15 pieces',es:'Halma 10 × 10, 15 piezas'},
- h8:{fr:'Halma 8 × 8, 10 pions',en:'Halma 8 × 8, 10 pieces',es:'Halma 8 × 8, 10 piezas'},
  cc10:{fr:'Dames chinoises, 10 billes',en:'Chinese checkers, 10 marbles',es:'Damas chinas, 10 canicas'},
  cc15:{fr:'Dames chinoises, 15 billes',en:'Chinese checkers, 15 marbles',es:'Damas chinas, 15 canicas'}};
 // The rules (decision of Thibault, 15.12.2026): a link to the game's Wikipedia page in the language shown (and the
@@ -329,7 +327,7 @@ const HA_I18N={fr:{
  boardLbl:"Plateau de Halma",boardLblCC:"Plateau de dames chinoises",
  rules:rulesHtml('fr','Règles','Les règles du Halma sur Wikipédia','Les dames chinoises sur Wikipédia',[
   'Ici : un pion entré dans le camp d’en face n’en ressort plus. Contre le pion laissé exprès chez soi, un camp d’arrivée plein donne la victoire dès qu’il porte au moins un de vos pions. Une position revenue quatre fois est nulle.',
-  'Petits plateaux : camps en triangle, de 15 pions (10 × 10) ou de 10 (8 × 8). Dames chinoises à deux, pointes opposées : on ne s’arrête pas dans les quatre autres pointes, on peut les traverser en sautant ; à 15 billes, le camp gagne la rangée de 5 qui le borde.',
+  'Dames chinoises à deux, pointes opposées : on ne s’arrête pas dans les quatre autres pointes, on peut les traverser en sautant ; à 15 billes, le camp gagne la rangée de 5 qui le borde.',
   'Un coup s’écrit par sa case de départ et sa case d’arrivée (« d2-f4 ») ; colonnes depuis la gauche, rangées depuis le bas. Sur l’étoile, la lettre compte les demi-trous : deux trous voisins d’une rangée sont à deux lettres d’écart.'])
 },en:{
  title:HA_TEXTES.en.nom,lede:HA_TEXTES.en.phrase,by:"A game by George Howard Monks (1883 or 1884); Chinese checkers as a variant.",
@@ -339,7 +337,7 @@ const HA_I18N={fr:{
  boardLbl:"Halma board",boardLblCC:"Chinese checkers board",
  rules:rulesHtml('en','Rules','The rules of Halma on Wikipedia','Chinese checkers on Wikipedia',[
   'Here, a piece that has entered the opposite camp never leaves it. Against a piece left at home on purpose, a full target camp wins as soon as it holds at least one of your pieces. A position that comes back four times is a draw.',
-  'Small boards: triangular camps of 15 pieces (10 × 10) or 10 (8 × 8). Chinese checkers for two, opposite points: you may not stop in the four other points, but may cross them while jumping; with 15 marbles, the camp takes in the row of 5 next to it.',
+  'Chinese checkers for two, opposite points: you may not stop in the four other points, but may cross them while jumping; with 15 marbles, the camp takes in the row of 5 next to it.',
   'A move is written as its starting and arrival squares (“d2-f4”); files from the left, ranks from the bottom. On the star, the letter counts half-holes: two neighbouring holes of a row are two letters apart.'])
 },es:{
  title:HA_TEXTES.es.nom,lede:HA_TEXTES.es.phrase,by:"Un juego de George Howard Monks (1883 o 1884); las damas chinas como variante.",
@@ -349,7 +347,7 @@ const HA_I18N={fr:{
  boardLbl:"Tablero de Halma",boardLblCC:"Tablero de damas chinas",
  rules:rulesHtml('es','Reglas','Las reglas del Halma en Wikipedia','Las damas chinas en Wikipedia',[
   'Aquí, una pieza que ha entrado en el campo de enfrente ya no sale. Contra la pieza dejada a propósito en casa, un campo de llegada lleno gana en cuanto contiene al menos una de tus piezas. Una posición repetida cuatro veces es tablas.',
-  'Tableros pequeños: campos en triángulo, de 15 piezas (10 × 10) o de 10 (8 × 8). Damas chinas entre dos, puntas opuestas: no se puede parar en las otras cuatro puntas, pero sí cruzarlas saltando; con 15 canicas, el campo incluye la fila de 5 que lo bordea.',
+  'Damas chinas entre dos, puntas opuestas: no se puede parar en las otras cuatro puntas, pero sí cruzarlas saltando; con 15 canicas, el campo incluye la fila de 5 que lo bordea.',
   'Una jugada se escribe con sus casillas de salida y de llegada («d2-f4»); columnas desde la izquierda, filas desde abajo. En la estrella, la letra cuenta medios huecos: dos huecos vecinos de una fila están a dos letras.'])
 }};
 for(const L of ['fr','en','es'])Object.assign(HA_I18N[L],HA_TEXTES[L].fins);
