@@ -87,19 +87,23 @@ ol.log .kom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-vari
         <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
       </div>
       <form class="form" id="createForm" hidden>
+        <label for="cVar"><span data-i18n="varOpt">Variant</span><select id="cVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
         <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
         <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
         <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
       </form>
       <form class="form" id="aiForm" hidden>
+        <label for="aVar"><span data-i18n="varOpt">Variant</span><select id="aVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
         <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="faceForm" hidden>
+        <label for="fVar"><span data-i18n="varOpt">Variant</span><select id="fVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
         <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="testForm" hidden>
+        <label for="tVar"><span data-i18n="varOpt">Variant</span><select id="tVar"><option value="neutron">Neutron</option><option value="bobail">Bobail</option></select></label>
         <button class="primary" type="submit" data-i18n="play">Play</button>
       </form>
       <form class="form" id="loadForm" hidden>
@@ -185,8 +189,8 @@ ol.log .kom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-vari
 const NE=(()=>{
  const N=5,EMPTY=-1,NEUTRON=2;
  const DIRS=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
- // ---- rules(src) : aucune option.
- function rules(src){return{};}
+ // ---- rules(src) : une option, la variante : Neutron (le neutron glisse) ou Bobail (la pièce neutre avance d'une case).
+ function rules(src){return{variante:src&&src.variante==='bobail'?'bobail':'neutron'};}
 
  // ---- Géométrie : x de 0 (a) à 4, y de 0 (rangée 1) à 4 ; i = y*5 + x. Rangée de départ du siège 0 : y = 0 ; du siège 1 : y = 4.
  const cells=[],byName={};
@@ -200,7 +204,7 @@ const NE=(()=>{
   const b=new Int8Array(N*N).fill(EMPTY);
   for(let x=0;x<N;x++){b[x]=0;b[(N-1)*N+x]=1;}
   b[2*N+2]=NEUTRON;
-  return{b,nt:2*N+2,turn:0,ply:0};
+  return{b,nt:2*N+2,turn:0,ply:0,bo:r&&r.variante==='bobail'?1:0};
  }
 
  // les arrivées de la pièce de la case f : une par direction où elle peut bouger (glissade jusqu'à l'obstacle)
@@ -211,6 +215,9 @@ const NE=(()=>{
    if(x!==c.x||y!==c.y)out.push(y*N+x);}
   return out;
  }
+ // les arrivées de la pièce neutre : une glissade à Neutron, un pas à Bobail
+ function ntMoves(st,b){if(!st.bo)return slides(b,st.nt);const out=[],c=cells[st.nt];
+  for(const[dx,dy]of DIRS){const x=c.x+dx,y=c.y+dy;if(x>=0&&y>=0&&x<N&&y<N&&b[y*N+x]===EMPTY)out.push(y*N+x);}return out;}
  // les déplacements de pions du joueur p sur le plateau b : [[f, t], …]
  function pieceMoves(b,p){const out=[];for(let f=0;f<N*N;f++)if(b[f]===p)for(const t of slides(b,f))out.push([f,t]);return out;}
  const mv=(f,t)=>cells[f].name+'-'+cells[t].name;
@@ -219,7 +226,7 @@ const NE=(()=>{
  function legalMoves(st){
   const out=[];
   if(st.ply===0){for(const m of pieceMoves(st.b,st.turn))out.push({code:mv(m[0],m[1]),n:null,m});return out;}
-  for(const t of slides(st.b,st.nt)){
+  for(const t of ntMoves(st,st.b)){
    const nc=mv(st.nt,t);
    if(homeOf(t)>=0){out.push({code:nc,n:[st.nt,t],m:null});continue;}
    const b=st.b.slice();b[st.nt]=EMPTY;b[t]=NEUTRON;
@@ -238,7 +245,7 @@ const NE=(()=>{
  // ---- play(st, code) : over = {w, why} — w_home : le joueur amène le neutron sur sa rangée ; w_gift : il l'amène
  //      sur celle de l'adversaire ; w_block : l'adversaire n'a aucun tour complet (neutron bloqué, ou pions immobiles).
  function play(st,code){
-  const p=st.turn,n={b:st.b.slice(),nt:st.nt,turn:1-p,ply:st.ply+1},e={p,code},cl=[];
+  const p=st.turn,n={b:st.b.slice(),nt:st.nt,turn:1-p,ply:st.ply+1,bo:st.bo},e={p,code},cl=[];
   const parts=code.split('/').map(s=>s.split('-').map(x=>byName[x]));
   let k=0;
   if(st.ply>0){const[f,t]=parts[k++];n.b[f]=EMPTY;n.b[t]=NEUTRON;n.nt=t;e.n=[cells[f].name,cells[t].name];cl.push(f,t);
@@ -247,13 +254,13 @@ const NE=(()=>{
   const[f,t]=parts[k];n.b[f]=EMPTY;n.b[t]=p;e.m=[cells[f].name,cells[t].name];cl.push(f,t);
   const last={cells:cl,nt:st.ply>0?[cl[0],cl[1]]:null,m:[f,t]};
   if(legalMoves(n).length)return{st:n,e,last,over:null};
-  return{st:n,e,last,over:{w:p,why:slides(n.b,n.nt).length?'w_stuck':'w_block'}};
+  return{st:n,e,last,over:{w:p,why:ntMoves(n,n.b).length?'w_stuck':'w_block'}};
  }
 
  // ---- sig(st) : pièces, trait, et le premier tour à part (le neutron n'y bouge pas).
- function sig(st){return(st.ply===0?'f':'')+st.turn+':'+Array.prototype.join.call(st.b,',');}
+ function sig(st){return(st.bo?'B':'')+(st.ply===0?'f':'')+st.turn+':'+Array.prototype.join.call(st.b,',');}
 
- return{N,NEUTRON,rules,geo,init,slides,pieceMoves,homeOf,legalMoves,legal,play,sig};
+ return{N,NEUTRON,rules,geo,init,slides,ntMoves,pieceMoves,homeOf,legalMoves,legal,play,sig};
 })();
 function neReplay(rules,moves){
  return replayKept(rules,moves,{init:r=>NE.init(NE.rules(r)),sig:NE.sig,play:(st,code)=>{const c=NE.legal(st,code);return c===null?null:NE.play(st,c);}});
@@ -262,17 +269,22 @@ const REGLES={id:'neutron',v:1,rules:NE.rules,replay:neReplay,legal:(st,code)=>N
 /*REGLES-FIN*/
 
 // ---------- strings ----------
+// The neutral piece is named after the variant: the neutron (Neutron), the bobail (Bobail)
+const homeVar=()=>REGLES.rules({variante:LS.get('neutron-variante','neutron')}).variante;
+const curVar=()=>(view?REGLES.rules(view):REGLES.rules({variante:homeVar()})).variante;
+const PCW={fr:{neutron:['neutron','le neutron'],bobail:['bobail','le bobail']},en:{neutron:['neutron','the neutron'],bobail:['bobail','the bobail']},es:{neutron:['neutrón','el neutrón'],bobail:['bobail','el bobail']}};
+const PCN=(L,k)=>(PCW[L]||PCW.en)[curVar()][k||0];
 // TEXTES of the engine (neutron-moteur.js), kept as they are: the name, the ends, the moves in words
 const NE_TEXTES={
  fr:{nom:'Neutron',phrase:'Poussez le neutron sur votre rangée, ou laissez l’adversaire sans coup.',
-  fins:{w_home:'le neutron est sur sa rangée',w_gift:'l’adversaire a poussé le neutron sur sa rangée',w_block:'l’adversaire ne peut plus bouger le neutron',w_stuck:'l’adversaire ne peut plus bouger de pion'},
-  coup:e=>e.n?'neutron '+e.n[0]+'→'+e.n[1]+(e.m?', pion '+e.m[0]+'→'+e.m[1]:''):'pion '+e.m[0]+'→'+e.m[1]},
+  fins:{w_home:'{pc} est sur sa rangée',w_gift:'l’adversaire a poussé {pc} sur sa rangée',w_block:'l’adversaire ne peut plus bouger {pc}',w_stuck:'l’adversaire ne peut plus bouger de pion'},
+  coup:e=>e.n?PCN('fr')+' '+e.n[0]+'→'+e.n[1]+(e.m?', pion '+e.m[0]+'→'+e.m[1]:''):'pion '+e.m[0]+'→'+e.m[1]},
  en:{nom:'Neutron',phrase:'Push the neutron onto your own row, or leave your opponent without a move.',
-  fins:{w_home:'the neutron is on their row',w_gift:'the opponent pushed the neutron onto their row',w_block:'the opponent can no longer move the neutron',w_stuck:'the opponent can no longer move a piece'},
-  coup:e=>e.n?'neutron '+e.n[0]+'→'+e.n[1]+(e.m?', piece '+e.m[0]+'→'+e.m[1]:''):'piece '+e.m[0]+'→'+e.m[1]},
+  fins:{w_home:'{pc} is on their row',w_gift:'the opponent pushed {pc} onto their row',w_block:'the opponent can no longer move {pc}',w_stuck:'the opponent can no longer move a piece'},
+  coup:e=>e.n?PCN('en')+' '+e.n[0]+'→'+e.n[1]+(e.m?', piece '+e.m[0]+'→'+e.m[1]:''):'piece '+e.m[0]+'→'+e.m[1]},
  es:{nom:'Neutron',phrase:'Lleva el neutrón a tu propia fila, o deja al adversario sin jugada.',
-  fins:{w_home:'el neutrón está en su fila',w_gift:'el adversario ha llevado el neutrón a su fila',w_block:'el adversario ya no puede mover el neutrón',w_stuck:'el adversario ya no puede mover ninguna pieza'},
-  coup:e=>e.n?'neutrón '+e.n[0]+'→'+e.n[1]+(e.m?', pieza '+e.m[0]+'→'+e.m[1]:''):'pieza '+e.m[0]+'→'+e.m[1]},
+  fins:{w_home:'{pc} está en su fila',w_gift:'el adversario ha llevado {pc} a su fila',w_block:'el adversario ya no puede mover {pc}',w_stuck:'el adversario ya no puede mover ninguna pieza'},
+  coup:e=>e.n?PCN('es')+' '+e.n[0]+'→'+e.n[1]+(e.m?', pieza '+e.m[0]+'→'+e.m[1]:''):'pieza '+e.m[0]+'→'+e.m[1]},
 };
 // The rules (decision of Thibault, 15.12.2026): a link to the game's Wikipedia page in the language shown, then one line
 // only where our rule settles what that page leaves open or departs from it, then the notation.
@@ -281,35 +293,41 @@ const rulesHtml=(L,sum,link,notes)=>`<summary>${sum}</summary><p><a href="${WIKI
 const NE_I18N={fr:{
  title:NE_TEXTES.fr.nom,lede:NE_TEXTES.fr.phrase,by:"Un jeu de Robert A. Kraus (1978).",
  cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Blanc (commence)",needConfirm:"Confirmer chaque coup",
- st_first:"Premier tour : déplacez un de vos pions, le neutron reste en place.",st_nt:"Déplacez le neutron.",
+ st_first:"Premier tour : déplacez un de vos pions seulement.",st_nt:"Déplacez {pc}.",
  st_pick:"Puis déplacez un de vos pions.",st_dest:"Choisissez où il glisse.",
- homeRow:"rangée {n}",
+ homeRow:"rangée {n}",varOpt:"Variante",
  boardLbl:"Plateau de Neutron",
  rules:rulesHtml('fr','Règles','Les règles de Neutron sur Wikipédia',[
   'Ici : Blanc part de la rangée 1, Noir de la rangée 5. Un tour n’est permis que s’il peut être achevé ; le joueur qui ne peut ni déplacer le neutron puis un pion, ni amener le neutron sur une rangée de départ, a perdu.',
+  'Variante Bobail : la pièce neutre, le bobail, avance d’une seule case au lieu de glisser ; tout le reste est comme à Neutron.',
   'Un tour s’écrit par le déplacement du neutron puis celui du pion, case de départ et case d’arrivée (« c3-c2/a1-a4 ») ; colonnes depuis la gauche, rangées depuis le bas.'])
 },en:{
  title:NE_TEXTES.en.nom,lede:NE_TEXTES.en.phrase,by:"A game by Robert A. Kraus (1978).",
  cWhite:"White",cBlack:"Black",firstIs:"Who plays White (starts)",needConfirm:"Confirm each move",
- st_first:"First turn: move one of your pieces; the neutron stays put.",st_nt:"Move the neutron.",
+ st_first:"First turn: move one of your pieces only.",st_nt:"Move {pc}.",
  st_pick:"Then move one of your pieces.",st_dest:"Choose where it slides.",
- homeRow:"row {n}",
+ homeRow:"row {n}",varOpt:"Variant",
  boardLbl:"Neutron board",
  rules:rulesHtml('en','Rules','The rules of Neutron on Wikipedia',[
   'Here, White starts from row 1 and Black from row 5. A turn may only be played if it can be completed; a player who can neither move the neutron and then a piece, nor bring the neutron onto a home row, loses.',
+  'Bobail variant: the neutral piece, the bobail, moves a single square instead of sliding; everything else is as in Neutron.',
   'A turn is written as the neutron’s move then the piece’s, starting and arrival squares (“c3-c2/a1-a4”); files from the left, ranks from the bottom.'])
 },es:{
  title:NE_TEXTES.es.nom,lede:NE_TEXTES.es.phrase,by:"Un juego de Robert A. Kraus (1978).",
  cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién lleva Blancas (empieza)",needConfirm:"Confirmar cada jugada",
- st_first:"Primer turno: mueve una de tus piezas; el neutrón no se mueve.",st_nt:"Mueve el neutrón.",
+ st_first:"Primer turno: mueve solo una de tus piezas.",st_nt:"Mueve {pc}.",
  st_pick:"Luego mueve una de tus piezas.",st_dest:"Elige hacia dónde se desliza.",
- homeRow:"fila {n}",
+ homeRow:"fila {n}",varOpt:"Variante",
  boardLbl:"Tablero de Neutron",
  rules:rulesHtml('es','Reglas','Las reglas de Neutron en Wikipedia',[
   'Aquí, el neutrón se desliza como las piezas, hasta el obstáculo, y no de una casilla en una. Blancas salen de la fila 1 y Negras de la fila 5. Un turno solo se puede jugar si puede completarse; quien no puede ni mover el neutrón y luego una pieza, ni llevar el neutrón a una fila de salida, pierde.',
+  'Variante Bobail: la pieza neutra, el bobail, avanza una sola casilla en lugar de deslizarse; todo lo demás es como en Neutron.',
   'Un turno se escribe con el movimiento del neutrón y luego el de la pieza, casilla de salida y de llegada («c3-c2/a1-a4»); columnas desde la izquierda, filas desde abajo.'])
 }};
+// the ends name the piece of the variant: core says them with t(why) and no values, and copies the strings once
+// (coreStart), so after it each end is made a getter, read when it is said (finsLive, below)
 for(const L of ['fr','en','es'])Object.assign(NE_I18N[L],NE_TEXTES[L].fins);
+function finsLive(){for(const L of ['fr','en','es'])if(I18N[L])for(const[k,x]of Object.entries(NE_TEXTES[L].fins))Object.defineProperty(I18N[L],k,{enumerable:true,configurable:true,get:()=>x.replace('{pc}',PCN(L,1))});}
 const NETX=()=>NE_TEXTES[lang]||NE_TEXTES.en;
 const GEO=NE.geo(),CELLS=GEO.cells,NM=i=>CELLS[i].name;
 // a turn's code, cut in its squares (indices): {n: [from, to] | null, m: [from, to] | null}; null for an unreadable code.
@@ -348,7 +366,7 @@ function neBoard({r,d,mine,ms}){const live=navAt===null;
     if(ui.sel>=0&&!pcMoves(ms,ui.nt).some(m=>m.m[0]===ui.sel))ui.sel=-1;}
   shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
 function neTurnStatus({ms,idle,RST}){
-  const txt=t(ms.ply===0?(ui.sel>=0?'st_dest':'st_first'):ui.nt<0?'st_nt':ui.sel>=0?'st_dest':'st_pick');
+  const txt=t(ms.ply===0?(ui.sel>=0?'st_dest':'st_first'):ui.nt<0?'st_nt':ui.sel>=0?'st_dest':'st_pick',{pc:PCN(lang,1)});
   status(solo()?soloWho(ms.turn,txt):txt,'turn',preparing()?[RST]:idle);}
 function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
 // Players' cards: the side's home row
@@ -408,7 +426,7 @@ const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,
 const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.12,fill:col||'var(--dest)','pointer-events':'none'},g);};
 const frame=(g,i,col)=>{const [x,y]=XY(i);return el('rect',{x:x-S/2+1.5,y:y-S/2+1.5,width:S-3,height:S-3,fill:'none',stroke:col,'stroke-width':3,'pointer-events':'none'},g);};
 function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
-  const sh=shown&&view?shown:null,st=sh?sh.d.st:NE.init(NE.rules({}));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:NE.init(NE.rules({variante:homeVar()}));
   const pad=coordsOn?S*.6:S*.1,vb=[-pad,-S*.1,W*S+pad+S*.1,W*S+S*.1+(coordsOn?S*.6:S*.1)];
   svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
   const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
@@ -458,7 +476,8 @@ function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=
 const GAME={id:'neutron',seatCol:s=>s?'cBlack':'cWhite',
   size:'neutron',i18n:NE_I18N,
   rules:REGLES.rules,
-  form:p=>({}),
+  form:p=>{const v=REGLES.rules({variante:$(p+'Var')?$(p+'Var').value:homeVar()}).variante;LS.set('neutron-variante',v);return {variante:v};},
+  applyStatic:()=>{for(const p of ['c','a','f','t'])if($(p+'Var'))$(p+'Var').value=homeVar();},
   replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
   enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
   again:mv=>!!parseMv(mv),   // a turn awaiting confirmation: a second click on its last square plays it
@@ -466,7 +485,7 @@ const GAME={id:'neutron',seatCol:s=>s?'cBlack':'cWhite',
   playerCard,logNode,logText,
   sgf:{sz:()=>'5'},   // no SGF number for Neutron; the turns' codes are the notation
   home:()=>{shown=null;drawBoard();}};
-coreStart();
+coreStart();finsLive();
 </script>
 <script src="common/accueil.js?v=6"></script>
 </body></html>
