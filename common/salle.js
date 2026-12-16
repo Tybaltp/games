@@ -300,6 +300,7 @@ const SL_JEUX={arimaa:{k:'arimaa',fr:"Menez votre pièce la plus faible au bout 
   hnefatafl:{k:'hnefatafl',fr:"Menez le roi à un coin, ou prenez-le.",en:"Lead the king to a corner, or capture him.",es:"Lleva al rey a una esquina, o captúralo."},
   gomoku:{k:'gomoku',fr:"Alignez cinq pierres.",en:"Line up five stones.",es:"Alinea cinco piedras."},
   hex:{k:'hex',fr:"Reliez vos deux bords par une chaîne de pierres.",en:"Link your two edges with a chain of stones.",es:"Une tus dos bordes con una cadena de piedras."},
+  nex:{k:'nex',fr:"Reliez vos deux bords ; les pierres neutres ne relient rien, et chacun peut les reprendre.",en:"Link your two edges; neutral stones link nothing, and either player may take them over.",es:"Une tus dos bordes; las piedras neutras no unen nada, y cualquiera puede tomarlas."},
   fendo:{k:'fendo',fr:"Clôturez le plus grand territoire, un pion par enclos.",en:"Fence in the largest territory, one piece per enclosure.",es:"Cerca el mayor territorio, una pieza por recinto."},
   oware:{k:'oware',fr:"Semez vos graines et prenez-en plus que l’adversaire.",en:"Sow your seeds and capture more than your opponent.",es:"Siembra tus semillas y captura más que tu adversario."},
   lasca:{k:'lasca',fr:"Sautez les colonnes adverses et faites prisonnière la pièce du dessus.",en:"Jump the enemy columns and take their top piece prisoner.",es:"Salta las columnas contrarias y haz prisionera su pieza de arriba."},

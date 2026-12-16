@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-16', t: 'jeu', l: 'nex.html',
+    fr: 'Nex, de João Pedro Neto, rejoint les jeux en beta : le Hex avec des pierres neutres que chacun peut reprendre, à deux sur le même écran.',
+    en: 'Nex, by João Pedro Neto, joins the games in beta: Hex with neutral stones that either player may take over, for two players on the same screen.',
+    es: 'Nex, de João Pedro Neto, se suma a los juegos en beta: el Hex con piedras neutras que cualquiera puede tomar, entre dos en la misma pantalla.' },
   { d: '2026-12-15', t: 'jeu', l: 'lasca.html',
     fr: 'Lasca, d’Emanuel Lasker, rejoint les jeux en beta : des dames où les pièces prises ne quittent pas le plateau, elles deviennent prisonnières sous la colonne qui les a sautées. À deux sur le même écran, ou en analyse.',
     en: 'Lasca, by Emanuel Lasker, joins the games in beta: draughts where captured pieces stay on the board, taken prisoner under the column that jumped them. Two players on the same screen, or in analysis.',
