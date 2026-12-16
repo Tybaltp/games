@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-16', t: 'jeu', l: 'nex.html',
+    fr: 'Nex, de João Pedro Neto, rejoint les jeux en beta : le Hex avec des pierres neutres que chacun peut reprendre, à deux sur le même écran.',
+    en: 'Nex, by João Pedro Neto, joins the games in beta: Hex with neutral stones that either player may take over, for two players on the same screen.',
+    es: 'Nex, de João Pedro Neto, se suma a los juegos en beta: el Hex con piedras neutras que cualquiera puede tomar, entre dos en la misma pantalla.' },
   { d: '2026-12-15', t: 'jeu', l: 'xiangqi.html',
     fr: 'Le xiangqi, les échecs chinois, rejoint les jeux en beta, avec le janggi coréen en variante : à deux sur le même écran, pièces en idéogrammes ou en symboles.',
     en: 'Xiangqi, Chinese chess, joins the games in beta, with Korean janggi as a variant: two players on the same screen, pieces as characters or symbols.',
