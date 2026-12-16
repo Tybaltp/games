@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'neutreeko.html',
+    fr: 'Le Neutreeko, de Jan Kristian Haugland, rejoint les jeux en beta : trois pions chacun sur un plateau de 5 × 5, qui glissent jusqu’à l’obstacle ; le premier qui aligne les siens gagne. À deux sur le même écran, ou en analyse.',
+    en: 'Neutreeko, by Jan Kristian Haugland, joins the games in beta: three pieces each on a 5 × 5 board, sliding until they hit something; the first to line theirs up wins. For two players on the same screen, or in analysis.',
+    es: 'El Neutreeko, de Jan Kristian Haugland, se suma a los juegos en beta: tres piezas cada uno en un tablero de 5 × 5, que se deslizan hasta el obstáculo; gana quien primero alinea las suyas. Entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'neutron.html',
     fr: 'Neutron, de Robert A. Kraus, rejoint les jeux en beta : chacun pousse d’abord le neutron, puis un de ses pions, pour l’amener sur sa rangée. À deux sur le même écran.',
     en: 'Neutron, by Robert A. Kraus, joins the games in beta: each player first pushes the neutron, then one of their pieces, to bring it onto their own row. For two players on the same screen.',
