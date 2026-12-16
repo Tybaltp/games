@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-15', t: 'jeu', l: 'lasca.html',
+    fr: 'Lasca, d’Emanuel Lasker, rejoint les jeux en beta : des dames où les pièces prises ne quittent pas le plateau, elles deviennent prisonnières sous la colonne qui les a sautées. À deux sur le même écran, ou en analyse.',
+    en: 'Lasca, by Emanuel Lasker, joins the games in beta: draughts where captured pieces stay on the board, taken prisoner under the column that jumped them. Two players on the same screen, or in analysis.',
+    es: 'Lasca, de Emanuel Lasker, se suma a los juegos en beta: damas en las que las piezas capturadas no salen del tablero, sino que quedan prisioneras bajo la columna que las saltó. Entre dos en la misma pantalla, o en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'xiangqi.html',
     fr: 'Le xiangqi, les échecs chinois, rejoint les jeux en beta, avec le janggi coréen en variante : à deux sur le même écran, pièces en idéogrammes ou en symboles.',
     en: 'Xiangqi, Chinese chess, joins the games in beta, with Korean janggi as a variant: two players on the same screen, pieces as characters or symbols.',
