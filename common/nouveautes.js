@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-16', t: 'fonction',
+    fr: 'TwixT et Quoridor ne se jouent plus contre l’ordinateur pour le moment ; à deux sur le même écran et l’analyse restent proposés.',
+    en: 'TwixT and Quoridor can no longer be played against the computer for now; two players on the same screen and analysis remain available.',
+    es: 'Por ahora ya no se puede jugar contra el ordenador a TwixT ni a Quoridor; siguen disponibles entre dos en la misma pantalla y en análisis.' },
   { d: '2026-12-15', t: 'jeu', l: 'xiangqi.html',
     fr: 'Le xiangqi, les échecs chinois, rejoint les jeux en beta, avec le janggi coréen en variante : à deux sur le même écran, pièces en idéogrammes ou en symboles.',
     en: 'Xiangqi, Chinese chess, joins the games in beta, with Korean janggi as a variant: two players on the same screen, pieces as characters or symbols.',
