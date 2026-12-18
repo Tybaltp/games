@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Halma</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=19">
+<style>
+/* Halma: palette (light, dark), boards (square, star) and pieces; the shared layout is in common/games.css. Black (s0) starts. */
+:root{
+  --bg:#e9e7de;--panel:#f6f4ee;--ink:#1f211c;--muted:#666a5f;--line:#d3d2c4;
+  --accent:#9a3a2a;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#d6d9c2;--board-edge:#bfc3a6;--sqL:#e4e6d3;--sqD:#d3d7bd;--grid:#9ea27f;--lab:#6c7055;--hole:#c2c6a8;
+  --camp0:#b9bca3;--camp1:#eef0e2;--campE:#8b8f70;
+  --s0:#26282b;--s0e:#0b0c0d;--s0h:#62676d;--s1:#fbf9f3;--s1e:#7a7466;--s1h:#ffffff;--mk:#1f211c;--dest:#9a3a2a;--path:#9a3a2a;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#181a16;--panel:#22251f;--ink:#e8e9df;--muted:#a1a493;--line:#383b31;
+  --accent:#ec9a85;--accent-ink:#2b0d07;--danger:#ef8579;
+  --board:#30342a;--board-edge:#262920;--sqL:#3b4033;--sqD:#33382c;--grid:#61664f;--lab:#a3a88c;--hole:#22261d;
+  --camp0:#1f221a;--camp1:#585e48;--campE:#80866a;
+  --s0:#141516;--s0e:#80878d;--s0h:#4a5055;--s1:#ece9e1;--s1e:#191714;--s1h:#ffffff;--mk:#e8e9df;--dest:#ec9a85;--path:#ec9a85;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#181a16;--panel:#22251f;--ink:#e8e9df;--muted:#a1a493;--line:#383b31;
+  --accent:#ec9a85;--accent-ink:#2b0d07;--danger:#ef8579;
+  --board:#30342a;--board-edge:#262920;--sqL:#3b4033;--sqD:#33382c;--grid:#61664f;--lab:#a3a88c;--hole:#22261d;
+  --camp0:#1f221a;--camp1:#585e48;--campE:#80866a;
+  --s0:#141516;--s0e:#80878d;--s0h:#4a5055;--s1:#ece9e1;--s1e:#191714;--s1h:#ffffff;--mk:#e8e9df;--dest:#ec9a85;--path:#ec9a85;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's colour, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .ham{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+.player .grp{font-size:.72rem;color:var(--muted);white-space:nowrap}
+#rules p,#rulesHome p{margin:.5em 0}
+</style>
+<style>
+/* accueil : ce qui est propre au Halma ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
+   (img/accueil/halma.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/halma.svg);--accImgD:url(../img/accueil/halma-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#9a3a2a;--accTintD:#ec9a85}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="halma.html"><b id="ttl" style="font-weight:inherit">Halma</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="ha-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Halma board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=15"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=29"></script>
+<script src="common/salle.js?v=27"></script>
+<script>
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/halma-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for this game for now (choice of the pilot session, 15.12.2026, in line with the classic games): face to face
+// and analysis only. Chinese checkers for two is a variant of the same engine (option « board »).
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par HA / ha.
+const HA=(()=>{
+ const EMPTY=-1;
+ // les plateaux : h16 (Halma), cc10, cc15 (dames chinoises, 10 ou 15 billes)
+ const BOARDS=['h16','cc10','cc15'];
+
+ // ---- rules(src) : une seule option, le plateau.
+ function rules(src){const b=String(src&&src.board||'').toLowerCase().trim();return{board:BOARDS.includes(b)?b:'h16'};}
+
+ // ---- Géométrie. cells[i] = {x, y, name} : x, y de dessin (Halma : colonne et rangée depuis le bas ; étoile : x en
+ //      demi-trous, y = rangée depuis le bas). nb[i][d] = la voisine dans la direction d, ou -1. home[p] = le camp de
+ //      départ du siège p (son camp d'arrivée est home[1-p]) ; ban[i] = 1 si on ne peut pas s'arrêter en i.
+ const geoCache={};
+ function geo(board){
+  if(geoCache[board])return geoCache[board];
+  const cells=[],byName={},key={};let dirs,home=[[],[]],ban;
+  if(board[0]==='h'){
+   const n=+board.slice(1),camp=(x,y)=>x<=4&&y<=4&&x+y<=5;
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++){key[x+','+y]=cells.length;cells.push({x,y,name:String.fromCharCode(97+x)+(y+1)});}
+   dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+   cells.forEach((c,i)=>{if(camp(c.x,c.y))home[0].push(i);if(camp(n-1-c.x,n-1-c.y))home[1].push(i);});
+   ban=new Uint8Array(cells.length);
+   const nb=cells.map(c=>dirs.map(([dx,dy])=>{const j=key[(c.x+dx)+','+(c.y+dy)];return j===undefined?-1:j;}));
+   return geoCache[board]={board,n,hex:false,cells,byName:mkNames(cells,byName),nb,home,ban,size:home[0].length};
+  }
+  // l'étoile : coordonnées axiales (q, r), s = -q-r ; un trou si q, r, s <= 4 ou q, r, s >= -4. r = 8 en bas.
+  const big=board==='cc15',inHex=(q,r)=>Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=4,qr=[];
+  for(let r=8;r>=-8;r--)for(let q=-8;q<=8;q++){const s=-q-r;if((q<=4&&r<=4&&s<=4)||(q>=-4&&r>=-4&&s>=-4))qr.push([q,r]);}
+  qr.sort((a,b)=>b[1]-a[1]||(2*a[0]+a[1])-(2*b[0]+b[1]));
+  for(const[q,r]of qr){const x=2*q+r+12,y=8-r;key[q+','+r]=cells.length;cells.push({x,y,q,r,name:String.fromCharCode(97+x)+(y+1)});}
+  dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+  ban=new Uint8Array(cells.length);
+  cells.forEach((c,i)=>{const{q,r}=c,s=-q-r;
+   if(r>4||(big&&r===4&&inHex(q,r)))home[0].push(i);
+   if(r<-4||(big&&r===-4&&inHex(q,r)))home[1].push(i);
+   if(Math.abs(q)>4||Math.abs(s)>4)ban[i]=1;});
+  const nb=cells.map(c=>dirs.map(([dq,dr])=>{const j=key[(c.q+dq)+','+(c.r+dr)];return j===undefined?-1:j;}));
+  return geoCache[board]={board,n:17,hex:true,cells,byName:mkNames(cells,byName),nb,home,ban,size:big?15:10};
+ }
+ function mkNames(cells,byName){cells.forEach((c,i)=>{byName[c.name]=i;});return byName;}
+ const inSet=(arr,i)=>arr.indexOf(i)>=0;
+
+ // ---- init(r) : chaque camp garni de ses pions.
+ function init(r){
+  const g=geo(r.board),b=new Int8Array(g.cells.length).fill(EMPTY);
+  for(const p of [0,1])for(const i of g.home[p])b[i]=p;
+  return{board:r.board,b,turn:0};
+ }
+
+ // les arrivées du pion de la case f : Map t -> chemin [f, …, t] (un pas, ou la chaîne de sauts la plus courte).
+ // Les étapes d'une chaîne ne sont soumises qu'à la règle du saut ; l'arrivée doit être permise.
+ function dests(st,f){
+  const g=geo(st.board),p=st.b[f],out=new Map();if(p!==0&&p!==1)return out;
+  const goal=g.home[1-p],stay=inSet(goal,f),ok=t=>!g.ban[t]&&(!stay||inSet(goal,t));
+  for(const t of g.nb[f])if(t>=0&&st.b[t]===EMPTY&&ok(t))out.set(t,[f,t]);
+  // sauts : parcours en largeur, la case de départ comptée vide (le pion l'a quittée)
+  const prev=new Map([[f,-1]]),q=[f];
+  for(let h=0;h<q.length;h++){const c=q[h];
+   for(let d=0;d<g.nb[c].length;d++){const o=g.nb[c][d];if(o<0||o===f||st.b[o]===EMPTY)continue;
+    const t=g.nb[o][d];if(t<0||prev.has(t)||(st.b[t]!==EMPTY&&t!==f))continue;
+    prev.set(t,c);q.push(t);}}
+  for(const t of q){if(t===f||out.has(t)||!ok(t))continue;const path=[];for(let c=t;c>=0;c=prev.get(c))path.unshift(c);out.set(t,path);}
+  return out;
+ }
+
+ // ---- legalMoves(st) : {code, f, t, path} ; « pass » seulement si aucun pion ne peut bouger.
+ function legalMoves(st){
+  const g=geo(st.board),out=[];
+  for(let f=0;f<st.b.length;f++)if(st.b[f]===st.turn)for(const[t,path]of dests(st,f))out.push({code:g.cells[f].name+'-'+g.cells[t].name,f,t,path});
+  if(!out.length)out.push({code:'pass'});
+  return out;
+ }
+
+ // ---- legal(st, code) : le code canonique, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const g=geo(st.board),c=code.trim().toLowerCase().replace(/\s+/g,'');
+  if(c==='pass')return legalMoves(st)[0].code==='pass'?'pass':null;
+  const m=c.match(/^([a-z]\d+)[-x:]([a-z]\d+)$/);if(!m)return null;
+  const f=g.byName[m[1]],t=g.byName[m[2]];
+  if(f===undefined||t===undefined||st.b[f]!==st.turn||!dests(st,f).has(t))return null;
+  return m[1]+'-'+m[2];
+ }
+
+ // le camp d'arrivée du siège p est-il gagné ? (plein, au moins un pion de p)
+ function arrived(st,p){const g=geo(st.board);let mine=false;
+  for(const i of g.home[1-p]){if(st.b[i]===EMPTY)return false;if(st.b[i]===p)mine=true;}return mine;}
+ // le nombre de pions du siège p dans son camp d'arrivée
+ function inGoal(st,p){let k=0;for(const i of geo(st.board).home[1-p])if(st.b[i]===p)k++;return k;}
+
+ // ---- play(st, code) : over = {w, why:'w_home', v:{n}} quand un camp d'arrivée est gagné.
+ function play(st,code){
+  const p=st.turn,n={board:st.board,b:st.b.slice(),turn:1-p};
+  if(code==='pass')return{st:n,e:{p,code},last:{cells:[],path:[]},over:null};
+  const g=geo(st.board),[fs,ts]=code.split('-'),f=g.byName[fs],t=g.byName[ts],path=dests(st,f).get(t);
+  n.b[f]=EMPTY;n.b[t]=p;
+  const jump=!(path.length===2&&g.nb[f].includes(t));
+  const e={p,code,f:fs,t:ts,k:jump?path.length-1:0};
+  const w=arrived(n,p)?p:arrived(n,1-p)?1-p:-1;
+  return{st:n,e,last:{cells:[f,t],path},over:w<0?null:{w,why:'w_home',v:{n:inGoal(n,w),of:g.size}}};
+ }
+
+ // ---- sig(st) : la clé d'une position (pions et trait), pour les répétitions.
+ function sig(st){let s=st.turn+':';for(const v of st.b)s+=v<0?'.':v;return s;}
+
+ return{BOARDS,rules,geo,init,dests,legalMoves,legal,play,sig,arrived,inGoal};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées et compte les répétitions
+function haReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>HA.init(HA.rules(r)),play:(st,code)=>{const c=HA.legal(st,code);return c===null?null:HA.play(st,c);},sig:HA.sig});
+}
+const REGLES={id:'halma',v:1,rules:HA.rules,replay:haReplay,legal:(st,code)=>HA.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (halma-moteur.js), kept as they are: the name, the ends, the moves in words
+const HA_TEXTES={
+ fr:{nom:'Halma',phrase:'Faites passer tous vos pions dans le camp d’en face, en sautant par-dessus les autres.',
+  fins:{w_home:'camp d’en face rempli'},
+  coup:e=>e.code==='pass'?'passe':e.f+(e.k?' saute en ':' va en ')+e.t+(e.k>1?' ('+e.k+' sauts)':'')},
+ en:{nom:'Halma',phrase:'Bring all your pieces into the opposite camp, jumping over the others.',
+  fins:{w_home:'opposite camp filled'},
+  coup:e=>e.code==='pass'?'passes':e.f+(e.k?' jumps to ':' moves to ')+e.t+(e.k>1?' ('+e.k+' jumps)':'')},
+ es:{nom:'Halma',phrase:'Lleva todas tus piezas al campo de enfrente, saltando por encima de las demás.',
+  fins:{w_home:'campo de enfrente lleno'},
+  coup:e=>e.code==='pass'?'pasa':e.f+(e.k?' salta a ':' va a ')+e.t+(e.k>1?' ('+e.k+' saltos)':'')},
+};
+// the boards (OPTIONS of the engine)
+const HA_BOARDS={
+ h16:{fr:'Halma 16 × 16, 19 pions',en:'Halma 16 × 16, 19 pieces',es:'Halma 16 × 16, 19 piezas'},
+ cc10:{fr:'Dames chinoises, 10 billes',en:'Chinese checkers, 10 marbles',es:'Damas chinas, 10 canicas'},
+ cc15:{fr:'Dames chinoises, 15 billes',en:'Chinese checkers, 15 marbles',es:'Damas chinas, 15 canicas'}};
+// The rules (decision of Thibault, 15.12.2026): a link to the game's Wikipedia page in the language shown (and the
+// variant's), then one line only where our rule settles what that page leaves open or departs from it, then the notation.
+const WIKI={fr:'https://fr.wikipedia.org/wiki/Halma_(jeu)',en:'https://en.wikipedia.org/wiki/Halma',es:'https://es.wikipedia.org/wiki/Halma'};
+const WIKI_CC={fr:'https://fr.wikipedia.org/wiki/Dames_chinoises',en:'https://en.wikipedia.org/wiki/Chinese_checkers',es:'https://es.wikipedia.org/wiki/Damas_chinas'};
+const rulesHtml=(L,sum,link,linkCC,notes)=>`<summary>${sum}</summary><p><a href="${WIKI[L]}" target="_blank" rel="noopener">${link}</a></p><p><a href="${WIKI_CC[L]}" target="_blank" rel="noopener">${linkCC}</a></p>${notes.map(x=>`<p class="hint">${x}</p>`).join('')}`;
+const HA_I18N={fr:{
+ title:HA_TEXTES.fr.nom,lede:HA_TEXTES.fr.phrase,by:"Un jeu de George Howard Monks (1883 ou 1884) ; les dames chinoises en variante.",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Noir (commence)",needConfirm:"Confirmer chaque coup",sizeOpt:"Plateau",
+ st_pick:"Choisissez un pion à déplacer.",st_dest:"Choisissez où il s’arrête.",st_pass:"Aucun pion ne peut bouger : passez.",passBtn:"Passer",
+ home_n:"{n} sur {m} arrivés",
+ boardLbl:"Plateau de Halma",boardLblCC:"Plateau de dames chinoises",
+ rules:rulesHtml('fr','Règles','Les règles du Halma sur Wikipédia','Les dames chinoises sur Wikipédia',[
+  'Ici : un pion entré dans le camp d’en face n’en ressort plus. Contre le pion laissé exprès chez soi, un camp d’arrivée plein donne la victoire dès qu’il porte au moins un de vos pions. Une position revenue quatre fois est nulle.',
+  'Dames chinoises à deux, pointes opposées : on ne s’arrête pas dans les quatre autres pointes, on peut les traverser en sautant ; à 15 billes, le camp gagne la rangée de 5 qui le borde.',
+  'Un coup s’écrit par sa case de départ et sa case d’arrivée (« d2-f4 ») ; colonnes depuis la gauche, rangées depuis le bas. Sur l’étoile, la lettre compte les demi-trous : deux trous voisins d’une rangée sont à deux lettres d’écart.'])
+},en:{
+ title:HA_TEXTES.en.nom,lede:HA_TEXTES.en.phrase,by:"A game by George Howard Monks (1883 or 1884); Chinese checkers as a variant.",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays Black (starts)",needConfirm:"Confirm each move",sizeOpt:"Board",
+ st_pick:"Choose a piece to move.",st_dest:"Choose where it stops.",st_pass:"No piece can move: pass.",passBtn:"Pass",
+ home_n:"{n} of {m} home",
+ boardLbl:"Halma board",boardLblCC:"Chinese checkers board",
+ rules:rulesHtml('en','Rules','The rules of Halma on Wikipedia','Chinese checkers on Wikipedia',[
+  'Here, a piece that has entered the opposite camp never leaves it. Against a piece left at home on purpose, a full target camp wins as soon as it holds at least one of your pieces. A position that comes back four times is a draw.',
+  'Chinese checkers for two, opposite points: you may not stop in the four other points, but may cross them while jumping; with 15 marbles, the camp takes in the row of 5 next to it.',
+  'A move is written as its starting and arrival squares (“d2-f4”); files from the left, ranks from the bottom. On the star, the letter counts half-holes: two neighbouring holes of a row are two letters apart.'])
+},es:{
+ title:HA_TEXTES.es.nom,lede:HA_TEXTES.es.phrase,by:"Un juego de George Howard Monks (1883 o 1884); las damas chinas como variante.",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién lleva Negras (empieza)",needConfirm:"Confirmar cada jugada",sizeOpt:"Tablero",
+ st_pick:"Elige una pieza para mover.",st_dest:"Elige dónde se detiene.",st_pass:"Ninguna pieza puede moverse: pasa.",passBtn:"Pasar",
+ home_n:"{n} de {m} llegadas",
+ boardLbl:"Tablero de Halma",boardLblCC:"Tablero de damas chinas",
+ rules:rulesHtml('es','Reglas','Las reglas del Halma en Wikipedia','Las damas chinas en Wikipedia',[
+  'Aquí, una pieza que ha entrado en el campo de enfrente ya no sale. Contra la pieza dejada a propósito en casa, un campo de llegada lleno gana en cuanto contiene al menos una de tus piezas. Una posición repetida cuatro veces es tablas.',
+  'Damas chinas entre dos, puntas opuestas: no se puede parar en las otras cuatro puntas, pero sí cruzarlas saltando; con 15 canicas, el campo incluye la fila de 5 que lo bordea.',
+  'Una jugada se escribe con sus casillas de salida y de llegada («d2-f4»); columnas desde la izquierda, filas desde abajo. En la estrella, la letra cuenta medios huecos: dos huecos vecinos de una fila están a dos letras.'])
+}};
+for(const L of ['fr','en','es'])Object.assign(HA_I18N[L],HA_TEXTES[L].fins);
+const HATX=()=>HA_TEXTES[lang]||HA_TEXTES.en;
+const homeBoard=()=>HA.rules({board:LS.get('halma-board','h16')}).board;
+const curBoard=()=>view?HA.rules(view).board:homeBoard();
+const geoNow=()=>HA.geo(curBoard());
+// a move's code, cut in its squares (indices): {f, t}; {pass:true}; null for an unreadable code
+function parseMv(mv,G){G=G||geoNow();const s=String(mv||'');if(s==='pass')return {pass:true};
+  const m=/^([a-z]\d+)-([a-z]\d+)$/.exec(s);if(!m)return null;const f=G.byName[m[1]],t=G.byName[m[2]];return f===undefined||t===undefined?null:{f,t};}
+// the path of a move from st (for the jumps' count and the drawing): [f, …, t], or null
+const pathOf=(st,m)=>{if(!st||!m||m.pass)return null;const p=HA.dests(st,m.f).get(m.t);return p||null;};
+const isStep=(G,p)=>p&&p.length===2&&G.nb[p[0]].includes(p[1]);
+const describe=(mv,st)=>{const m=parseMv(mv);if(!m)return String(mv);if(m.pass)return HATX().coup({code:'pass'});
+  const G=geoNow(),N=i=>G.cells[i].name,p=pathOf(st,m);
+  return HATX().coup({code:mv,f:N(m.f),t:N(m.t),k:p&&!isStep(G,p)?p.length-1:0});};
+// the move list: a small piece of the mover's colour, then the move (→ a step, ⤳ jumps)
+function logNode(e){const s=document.createElement('span');s.className='ham';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code==='pass'?'—':e.f+(e.k?' ⤳ ':' → ')+e.t}</span>`;s.title=HATX().coup(e);return s;}
+const logText=e=>HATX().coup(e);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+const canMove=(ms,i)=>ms.b[i]===ms.turn&&HA.dests(ms,i).size>0;
+function haBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{if(ui.pending&&HA.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&!canMove(ms,ui.sel))resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function haTurnStatus({ms,idle,RST}){
+  if(HA.legalMoves(ms)[0].code==='pass'){const txt=t('st_pass');
+    status(solo()?soloWho(ms.turn,txt):txt,'turn',[{label:t('passBtn'),primary:true,on:()=>send('pass')},...idle]);return;}
+  const txt=t(ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+// Players' cards: the side's pieces already in its target camp
+function playerCard(el,p,d){const x=document.createElement('div');x.className='grp';x.textContent=t('home_n',{n:HA.inGoal(d.st,p),m:HA.geo(d.st.board).size});el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!m.pass&&!out.has(m.t))out.set(m.t,c);}return out;}
+// Two clicks: one of my pieces that can move (each square where it may stop then shows a dot), then that square: the
+// final square is enough, the path (the shortest chain of jumps) is drawn. The move then awaits confirmation (a second
+// click on it plays it), or is played at once with « Confirm each move » off and a mouse; on a touch screen it always
+// awaits confirmation (16 × 16 squares are small under a finger). A click on the chosen piece puts it back; on another
+// of my pieces, that one is chosen. What the input lets one play is exactly HA.dests, of which HA.legalMoves is made;
+// « pass » is a button, offered only when HA.legalMoves is « pass ».
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),G=HA.geo(st.board),go=code=>{if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.pending=code;renderGame();};
+  if(ui.pending){const m=parseMv(ui.pending,G);if(m&&i===m.t){pendAgain();return;}resetUi();}
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    if(HA.dests(st,ui.sel).has(i)){const code=G.cells[ui.sel].name+'-'+G.cells[i].name;ui.sel=-1;go(code);return;}
+    resetUi();}
+  if(canMove(st,i))ui.sel=i;renderGame();}
+$('needConfirm').checked=LS.get('halma-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('halma-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// Halma: n × n squares of side S, rank 1 at the bottom. The star: holes S apart, rows of the triangle lattice; the cells'
+// x counts half-holes (0 to 24), y the row from the bottom (0 to 16). Seen from Black's side (from White's over the network).
+const NS='http://www.w3.org/2000/svg',S=50,RH=S*Math.sqrt(3)/2;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+let G=HA.geo('h16');
+function XY(i){const c=G.cells[i];
+  if(G.hex){const x=flipped()?24-c.x:c.x,y=flipped()?c.y:16-c.y;return [x*S/2,y*RH];}
+  const x=flipped()?G.n-1-c.x:c.x,y=flipped()?c.y:G.n-1-c.y;return [x*S+S/2,y*S+S/2];}
+const PR=()=>G.hex?S*.36:S*.38;   // a piece's radius
+// a piece: a disc with a light spot on its upper side
+function stone(g,i,c,op){const [x,y]=XY(i),R=PR(),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  el('circle',{r:R,fill:FILL[c],stroke:EDGE[c],'stroke-width':1.8},e);
+  el('circle',{cx:-R*.21,cy:-R*.26,r:R*.45,fill:HI[c],opacity:.35},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||PR()*1.18,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'4 3'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.13,fill:col||'var(--dest)','pointer-events':'none'},g);};
+// a path: a line through the squares of the move, a small dot at each stop of the chain
+function pathLine(g,p,col,dash,op){if(!p||p.length<2)return;const pts=p.map(XY);
+  el('polyline',{points:pts.map(q=>q.join(',')).join(' '),fill:'none',stroke:col,'stroke-width':S*.07,'stroke-linecap':'round','stroke-linejoin':'round',opacity:op||.85,...(dash?{'stroke-dasharray':`${S*.14} ${S*.1}`}:{}),'pointer-events':'none'},g);
+  for(let k=1;k<p.length-1;k++){const [x,y]=pts[k];el('circle',{cx:x,cy:y,r:S*.07,fill:col,opacity:op||.85,'pointer-events':'none'},g);}}
+const campOf=i=>G.home[0].includes(i)?0:G.home[1].includes(i)?1:-1;
+function drawBoard(){const svg=$('svg');svg.textContent='';
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:HA.init(HA.rules({board:homeBoard()}));G=HA.geo(st.board);const N=G.cells.length;
+  svg.setAttribute('aria-label',t(G.hex?'boardLblCC':'boardLbl'));
+  let vb;
+  if(G.hex){const m=S*.6,cp=coordsOn?S*.6:0;vb=[-m-cp,-m,24*S/2+2*m+cp,16*RH+2*m+cp];}
+  else{const pad=coordsOn?S*.6:S*.1;vb=[-pad,-S*.1,G.n*S+pad+S*.1,G.n*S+S*.1+(coordsOn?S*.6:S*.1)];}
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const pm=mine?parseMv(ui.pending,G):null,pmv=pm&&!pm.pass?pm:null;
+  const from=pmv?pmv.f:mine?ui.sel:-1;
+  const targets=mine&&!pmv&&ui.sel>=0?[...HA.dests(ms,ui.sel).keys()]:[];
+  const click=new Set(targets);
+  if(mine){if(!pmv){for(let i=0;i<N;i++)if(canMove(ms,i))click.add(i);}else click.add(pmv.t);}
+  const sq=el('g',{},svg);
+  if(G.hex){   // the lines between neighbouring holes, then the holes (the camps tinted)
+    const ln=el('g',{'pointer-events':'none'},sq);
+    for(let i=0;i<N;i++)for(const j of G.nb[i])if(j>i){const [a,b]=XY(i),[c,d]=XY(j);el('line',{x1:a,y1:b,x2:c,y2:d,stroke:'var(--grid)','stroke-width':1.4,opacity:.6},ln);}
+    for(let i=0;i<N;i++){const [x,y]=XY(i),k=campOf(i),e=el('g',{'data-i':i},sq);
+      el('circle',{cx:x,cy:y,r:S*.5,fill:'transparent'},e);
+      el('circle',{cx:x,cy:y,r:S*.24,fill:k<0?'var(--hole)':`var(--camp${k})`,stroke:k<0?'none':'var(--campE)','stroke-width':1.2},e);
+      if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+    if(coordsOn){const rows=new Map();for(const c of G.cells){const r=rows.get(c.y);if(r===undefined||c.x<r)rows.set(c.y,c.x);}
+      for(const [y,x0] of rows){const Y=(flipped()?y:16-y)*RH;el('text',{class:'coord',x:-S*.6-S*.3,y:Y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String(y+1);}
+      for(let x=0;x<=24;x++){const X=(flipped()?24-x:x)*S/2;el('text',{class:'coord',x:X,y:16*RH+S*.6+S*.25,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.26},svg).textContent=String.fromCharCode(97+x);}}}
+  else{for(let i=0;i<N;i++){const [x,y]=XY(i),c=G.cells[i],k=campOf(i),e=el('g',{'data-i':i},sq);
+      el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:(c.x+c.y)%2?'var(--sqL)':'var(--sqD)'},e);
+      if(k>=0)el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:`var(--camp${k})`,opacity:.75},e);
+      if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+    // the camps' edges
+    const ed=el('g',{'pointer-events':'none'},sq);
+    for(let i=0;i<N;i++){const k=campOf(i);if(k<0)continue;const [x,y]=XY(i),c=G.cells[i];
+      for(const [dx,dy,x1,y1,x2,y2] of [[1,0,1,-1,1,1],[-1,0,-1,-1,-1,1],[0,1,-1,-1,1,-1],[0,-1,-1,1,1,1]]){
+        const nx=c.x+dx,ny=c.y+dy,j=nx>=0&&ny>=0&&nx<G.n&&ny<G.n?ny*G.n+nx:-1;if(j>=0&&campOf(j)===k)continue;
+        const sx=flipped()?-1:1,sy=flipped()?1:-1;   // board x and y to screen
+        const p1=[x+sx*dx*S/2+(dx?0:x1*S/2),y+sy*dy*S/2+(dy?0:y1*S/2)],p2=[x+sx*dx*S/2+(dx?0:x2*S/2),y+sy*dy*S/2+(dy?0:y2*S/2)];
+        el('line',{x1:p1[0],y1:p1[1],x2:p2[0],y2:p2[1],stroke:'var(--campE)','stroke-width':2.4,'stroke-linecap':'square'},ed);}}
+    if(coordsOn){for(let k=0;k<G.n;k++){const x=(flipped()?G.n-1-k:k)*S+S/2;
+        el('text',{class:'coord',x,y:G.n*S+S*.35,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.32},svg).textContent=String.fromCharCode(97+k);}
+      for(let k=0;k<G.n;k++){const y=(flipped()?k:G.n-1-k)*S+S/2;
+        el('text',{class:'coord',x:-S*.32,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.3},svg).textContent=String(k+1);}}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): its path, its start ringed faintly, its arrival ringed
+  const L=sh&&sh.d.last;
+  if(L&&from<0&&!pmv&&L.path&&L.path.length>1){pathLine(pcs,L.path,'var(--muted)',false,.7);ring(pcs,L.path[0],false,2,'var(--muted)',S*.18);}
+  // the move under way: the piece at its stop, its start faded, the path dashed
+  for(let i=0;i<N;i++){const v=st.b[i];if(v===0||v===1)stone(pcs,i,v,pmv&&i===pmv.f?.28:undefined);}
+  if(L&&from<0&&!pmv&&L.cells&&L.cells.length===2)ring(pcs,L.cells[1],false,2.4,'var(--accent)');
+  if(pmv){pathLine(pcs,pathOf(ms,pmv),'var(--path)',true);stone(pcs,pmv.t,st.b[pmv.f]);ring(pcs,pmv.t,true,2.4,'var(--accent)');}
+  else if(from>=0)ring(pcs,from,false,2.6,'var(--accent)');
+  for(const i of targets)dot(pcs,i);
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.2,fill:'none',stroke:'var(--mk)','stroke-width':2.2},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the piece on a square where it may stop, and its path
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending)return;const ms=sh.ms;
+  if(ui.sel>=0){const p=HA.dests(ms,ui.sel).get(i);if(p){pathLine(gh,p,'var(--path)',true,.6);stone(gh,i,ms.turn,.45);}}}
+
+// ---------- the interface with common/core.js ----------
+const boardOpts=()=>HA.BOARDS.map(b=>`<option value="${b}">${(HA_BOARDS[b][lang]||HA_BOARDS[b].en)}</option>`).join('');
+const GAME={id:'halma',seatCol:s=>s?'cWhite':'cBlack',
+  size:'halma',i18n:HA_I18N,
+  rules:REGLES.rules,
+  form:p=>{const b=HA.rules({board:$(p+'Size')?$(p+'Size').value:homeBoard()}).board;LS.set('halma-board',b);return {board:b};},
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>{const m=parseMv(mv);return !!m&&!m.pass;},   // a move awaiting confirmation: a second click on its square plays it
+  board:haBoard,turnStatus:haTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>{const b=HA.rules(r).board;return HA_BOARDS[b][lang]||HA_BOARDS[b].en;},
+  sgf:{sz:v=>{const b=HA.rules(v).board;return b[0]==='h'?b.slice(1):'17';}},   // no SGF number for Halma; the moves' codes are the notation, the board in XR
+  applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeBoard();s.innerHTML=boardOpts();s.value=v;}},
+  home:()=>{shown=null;drawBoard();}};
+for(const p of ['c','a','f','t'])if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('halma-board',e.target.value);if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>

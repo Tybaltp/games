@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neutreeko</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=19">
+<style>
+/* Neutreeko: palette (light, dark), board and pieces; the shared layout is in common/games.css. Black (s0) starts. */
+:root{
+  --bg:#e9ebe4;--panel:#f6f7f2;--ink:#1f231f;--muted:#646b62;--line:#d3d8cc;
+  --accent:#a2502c;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#c9d2c0;--board-edge:#b3bfa8;--sqL:#dfe5d6;--sqD:#d0d9c5;--grid:#9aa88c;--lab:#5f6c55;
+  --s0:#26282b;--s0e:#0b0c0d;--s0h:#62676d;--s1:#fbf9f3;--s1e:#7a7466;--s1h:#ffffff;--mk:#1f231f;--dest:#a2502c;--win:#a2502c;
+  --board-ar:1/1;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171a17;--panel:#202420;--ink:#e6e9e2;--muted:#9da597;--line:#363c35;
+  --accent:#e59a72;--accent-ink:#2a1206;--danger:#ef8579;
+  --board:#2f372d;--board-edge:#232a22;--sqL:#3a4337;--sqD:#333b30;--grid:#56634f;--lab:#a3b096;
+  --s0:#141516;--s0e:#80878d;--s0h:#4a5055;--s1:#ece9e1;--s1e:#171a17;--s1h:#ffffff;--mk:#e6e9e2;--dest:#e59a72;--win:#e59a72;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#171a17;--panel:#202420;--ink:#e6e9e2;--muted:#9da597;--line:#363c35;
+  --accent:#e59a72;--accent-ink:#2a1206;--danger:#ef8579;
+  --board:#2f372d;--board-edge:#232a22;--sqL:#3a4337;--sqD:#333b30;--grid:#56634f;--lab:#a3b096;
+  --s0:#141516;--s0e:#80878d;--s0h:#4a5055;--s1:#ece9e1;--s1e:#171a17;--s1h:#ffffff;--mk:#e6e9e2;--dest:#e59a72;--win:#e59a72;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+/* move list: a small piece of the mover's colour, then the move */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1.5px solid var(--s0e)}
+.mini.c1{background:var(--s1);border:1.5px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .kom{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+#rules p,#rulesHome p{margin:.5em 0}
+</style>
+<style>
+/* accueil : ce qui est propre au Neutreeko ; le reste dans common/accueil.css. Le fond : un plateau en cours de partie
+   (img/accueil/neutreeko.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/neutreeko.svg);--accImgD:url(../img/accueil/neutreeko-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#a2502c;--accTintD:#e59a72}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="neutreeko.html"><b id="ttl" style="font-weight:inherit">Neutreeko</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="nk-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxt">Both sides on this screen: stepping back, variations, hints.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      <form class="form" id="createForm" hidden>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 400 400" role="img" aria-label="Neutreeko board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=15"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=29"></script>
+<script src="common/salle.js?v=27"></script>
+<script>
+// ===== Neutreeko =====
+// The rules engine was written after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/neutreeko-moteur.js,
+// 15.12.2026); its section below is taken as it is, line for line. The board, the input and the texts are written
+// around it. No computer for this game for now (choice of the pilot session, after the classic games): face to face and
+// analysis only.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) :
+//   - la page : document, window, navigator, localStorage, $( … ), ui., renderGame, et le mot « view » (même comme nom
+//     de variable) ;
+//   - les langues : aucun texte affiché, aucun appel t( … ), pas de I18N. Le journal garde des données, pas des phrases ;
+//   - le hasard : ni Math.random ni l'heure. Ce qui est tiré au hasard passe par « tirage » (plus bas) ;
+//   - l'ordinateur : la recherche d'un bon coup n'est pas une règle, elle s'écrit hors de la section.
+// Tous les noms de premier niveau de la section commencent par NK (nk), pour ne heurter aucun nom du socle commun.
+const NK=(()=>{
+ const N=5,REP=3;   // la troisième apparition d'une position est nulle (règle de l'auteur)
+
+ // ---- rules(src) : aucune option.
+ function rules(src){return{};}
+
+ // ---- Géométrie : case i = y*5 + x, x = colonne (a = 0), y = rangée depuis le bas (1 = 0).
+ const cells=[],byName={};
+ for(let i=0;i<N*N;i++){const x=i%N,y=(i/N)|0,name=String.fromCharCode(97+x)+(y+1);byName[name]=i;cells.push({x,y,name});}
+ const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ // les alignements gagnants : trois cases voisines en ligne, colonne ou diagonale
+ const LINES=[];
+ for(let i=0;i<N*N;i++){const{x,y}=cells[i];for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){
+  const x2=x+2*dx,y2=y+2*dy;if(x2>=0&&x2<N&&y2>=0&&y2<N)LINES.push([i,(y+dy)*N+x+dx,y2*N+x2]);}}
+ function geo(){return{n:N,cells,byName,lines:LINES};}
+
+ function key(b,turn){return Array.from(b,v=>v<0?'.':v).join('')+turn;}
+ // ---- init(r) : Noir (siège 0) en b1 d1 c4, Blanc (siège 1) en b5 d5 c2 ; Noir joue.
+ //      h : combien de fois chaque position (pions et trait) s'est présentée, celle-ci comprise.
+ function init(r){
+  const b=new Int8Array(N*N).fill(-1);
+  for(const s of['b1','d1','c4'])b[byName[s]]=0;
+  for(const s of['b5','d5','c2'])b[byName[s]]=1;
+  return{b,turn:0,h:{[key(b,0)]:1}};
+ }
+
+ // la case où s'arrête un pion parti de i dans la direction (dx,dy), ou -1 s'il ne peut pas bouger
+ function slide(b,i,dx,dy){let x=cells[i].x,y=cells[i].y,end=-1;
+  for(;;){const nx=x+dx,ny=y+dy;if(nx<0||nx>=N||ny<0||ny>=N||b[ny*N+nx]>=0)break;x=nx;y=ny;end=y*N+x;}
+  return end;}
+
+ // ---- legalMoves(st) : chaque glissade d'un pion du joueur au trait. {code:'b1-c1', from, to}
+ function legalMoves(st){
+  const out=[];
+  for(let i=0;i<N*N;i++)if(st.b[i]===st.turn)for(const[dx,dy]of DIRS){const t=slide(st.b,i,dx,dy);
+   if(t>=0)out.push({code:cells[i].name+'-'+cells[t].name,from:i,to:t});}
+  return out;
+ }
+
+ // ---- legal(st, code) : « b1-c1 », « B1 C1 », « b1c1 » → « b1-c1 » si le coup est légal, sinon null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  const m=code.trim().toLowerCase().match(/^([a-e][1-5])\s*[-\s]?\s*([a-e][1-5])$/);
+  if(!m)return null;
+  const c=m[1]+'-'+m[2];
+  return legalMoves(st).some(x=>x.code===c)?c:null;
+ }
+
+ function aligned(b,p){return LINES.some(l=>b[l[0]]===p&&b[l[1]]===p&&b[l[2]]===p);}
+
+ // ---- play(st, code) : un code canonique et légal. La position reçue n'est jamais modifiée.
+ function play(st,code){
+  const p=st.turn,[a,z]=code.split('-'),from=byName[a],to=byName[z];
+  const b=st.b.slice();b[to]=p;b[from]=-1;
+  const turn=1-p,k=key(b,turn),h=Object.assign({},st.h);h[k]=(h[k]||0)+1;
+  let over=null;
+  if(aligned(b,p))over={w:p,why:'w_line'};
+  else if(h[k]>=REP)over={w:-1,why:'w_rep3'};
+  return{st:{b,turn,h},e:{p,code,from,to},last:{from,to,line:over&&over.why==='w_line'?LINES.find(l=>l.every(i=>b[i]===p)):null},over};
+ }
+
+ return{rules,geo,init,legalMoves,legal,play,aligned};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées. La répétition est comptée par
+// le moteur lui-même (st.h), pas par le socle : pas de sig.
+function nkReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>NK.init(NK.rules(r)),play:(st,code)=>{const c=NK.legal(st,code);return c===null?null:NK.play(st,c);}});
+}
+const REGLES={id:'neutreeko',v:1,rules:NK.rules,replay:nkReplay,legal:(st,code)=>NK.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (neutreeko-moteur.js), kept as they are: the name, the rules in short, the ends, the moves in words
+const NK_TEXTES={
+ fr:{nom:'Neutreeko',phrase:'Alignez vos trois pions.',
+  regles:['Chaque pion glisse en ligne droite, dans l’une des huit directions, jusqu’au bord ou jusqu’à un autre pion.','Le premier qui aligne ses trois pions côte à côte, en ligne, en colonne ou en diagonale, gagne. La même position trois fois : nulle.'],
+  fins:{w_line:'trois pions alignés',w_rep3:'la même position s’est présentée trois fois'},
+  coup:e=>e.code},
+ en:{nom:'Neutreeko',phrase:'Line up your three pieces.',
+  regles:['Each piece slides in a straight line, in any of eight directions, until it hits the edge or another piece.','The first to line up their three pieces side by side, in a row, a column or a diagonal, wins. The same position three times: a draw.'],
+  fins:{w_line:'three pieces in a row',w_rep3:'the same position occurred three times'},
+  coup:e=>e.code},
+ es:{nom:'Neutreeko',phrase:'Alinea tus tres piezas.',
+  regles:['Cada pieza se desliza en línea recta, en una de las ocho direcciones, hasta el borde o hasta otra pieza.','Gana quien primero alinea sus tres piezas juntas, en fila, en columna o en diagonal. La misma posición tres veces: tablas.'],
+  fins:{w_line:'tres piezas en línea',w_rep3:'la misma posición se ha dado tres veces'},
+  coup:e=>e.code},
+};
+// The rules: Wikipedia has no page on Neutreeko (fr, en, es), so a few lines of our own (the engine's TEXTES) and a link to
+// the author's page, then the notation.
+const AUTHOR_URL='https://www.neutreeko.net/neutreeko.htm';
+const rulesHtml=(L,sum,start,link,notes)=>`<summary>${sum}</summary>${NK_TEXTES[L].regles.map(x=>`<p>${x}</p>`).join('')}<p>${start}</p><p><a href="${AUTHOR_URL}" target="_blank" rel="noopener">${link}</a></p>${notes.map(x=>`<p class="hint">${x}</p>`).join('')}`;
+const NK_I18N={fr:{
+ title:NK_TEXTES.fr.nom,lede:NK_TEXTES.fr.phrase,by:"Un jeu de Jan Kristian Haugland (2001).",
+ cWhite:"Blanc",cBlack:"Noir",firstIs:"Qui joue Noir (commence)",needConfirm:"Confirmer chaque coup",
+ st_pick:"Choisissez un de vos pions.",st_dest:"Choisissez où il s’arrête.",
+ boardLbl:"Plateau de Neutreeko",
+ rules:rulesHtml('fr','Règles','Au départ, chacun a trois pions ; Noir commence. Un pion s’arrête toujours au bout de sa glissade, jamais avant.','Le Neutreeko sur la page de son auteur (en anglais)',[
+  'Un coup s’écrit par la case de départ et la case d’arrivée (« b1-c1 ») ; colonnes depuis la gauche, rangées depuis le bas, Noir en bas.'])
+},en:{
+ title:NK_TEXTES.en.nom,lede:NK_TEXTES.en.phrase,by:"A game by Jan Kristian Haugland (2001).",
+ cWhite:"White",cBlack:"Black",firstIs:"Who plays Black (starts)",needConfirm:"Confirm each move",
+ st_pick:"Choose one of your pieces.",st_dest:"Choose where it stops.",
+ boardLbl:"Neutreeko board",
+ rules:rulesHtml('en','Rules','Each player starts with three pieces; Black moves first. A piece always stops at the end of its slide, never before.','Neutreeko on its author’s page',[
+  'A move is written as its starting and arrival squares (“b1-c1”); files from the left, ranks from the bottom, Black at the bottom.'])
+},es:{
+ title:NK_TEXTES.es.nom,lede:NK_TEXTES.es.phrase,by:"Un juego de Jan Kristian Haugland (2001).",
+ cWhite:"Blancas",cBlack:"Negras",firstIs:"Quién lleva Negras (empieza)",needConfirm:"Confirmar cada jugada",
+ st_pick:"Elige una de tus piezas.",st_dest:"Elige dónde se detiene.",
+ boardLbl:"Tablero de Neutreeko",
+ rules:rulesHtml('es','Reglas','Al principio, cada jugador tiene tres piezas; empiezan las Negras. Una pieza se detiene siempre al final de su deslizamiento, nunca antes.','El Neutreeko en la página de su autor (en inglés)',[
+  'Una jugada se escribe con las casillas de salida y de llegada («b1-c1»); columnas desde la izquierda, filas desde abajo, Negras abajo.'])
+}};
+for(const L of ['fr','en','es'])Object.assign(NK_I18N[L],NK_TEXTES[L].fins);
+const NKTX=()=>NK_TEXTES[lang]||NK_TEXTES.en;
+const G=NK.geo();
+// a move's code, cut in its squares (indices): {f, t}; null for an unreadable code
+function parseMv(mv){const m=/^([a-e][1-5])-([a-e][1-5])$/.exec(String(mv||''));if(!m)return null;return {f:G.byName[m[1]],t:G.byName[m[2]]};}
+const describe=(mv,st)=>{const m=parseMv(mv);return m?NKTX().coup({code:mv}):String(mv);};
+// the move list: a small piece of the mover's colour, then the move
+function logNode(e){const s=document.createElement('span');s.className='kom';
+  s.innerHTML=`<span class="mini c${e.p}"></span><span>${e.code.replace('-','–')}</span>`;s.title=NKTX().coup(e);return s;}
+const logText=e=>NKTX().coup(e);
+// where the piece on square f may stop: one square per open direction
+const stops=(st,f)=>NK.legalMoves(st).filter(m=>m.from===f).map(m=>m.to);
+
+// ---------- game view ----------
+// ui: sel (my piece chosen, -1), pending (the move awaiting confirmation), hover (-1)
+const newUi=()=>({pending:null,sel:-1,hover:-1});
+const preparing=()=>ui.sel>=0||!!ui.pending;
+function cancelPrep(){resetUi();renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function nkBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!mine||!live){if(ui.sel>=0||ui.pending)resetUi();}
+  else{if(ui.pending&&NK.legal(ms,ui.pending)===null)resetUi();
+    if(ui.sel>=0&&ms.b[ui.sel]!==ms.turn)resetUi();}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function nkTurnStatus({ms,idle,RST}){
+  const txt=t(ui.sel>=0?'st_dest':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',ui.sel>=0?[RST]:idle);}
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the move shown are marked on their square; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const m=parseMv(c);if(m&&!out.has(m.t))out.set(m.t,c);}return out;}
+// Two clicks: one of my pieces (each square where it may stop then shows a dot), then that square. The move then awaits
+// confirmation (a second click on it plays it), or is played at once with « Confirm each move » off and a mouse. A click on
+// the piece chosen puts it back; on another of my pieces, that one is chosen. What the input lets one play is exactly
+// NK.legalMoves, the engine's own list.
+function onCell(i,touch){if(!view||navAt!==null)return;
+  if(i<0){if(preparing()&&!ui.pending){resetUi();renderGame();}return;}
+  const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;
+  const st=meSt(r),go=code=>{if(!confirmOn()&&!touch){resetUi();send(code);return;}ui.pending=code;renderGame();};
+  if(ui.pending){const m=parseMv(ui.pending);if(m&&i===m.t){pendAgain();return;}resetUi();}
+  const minePc=st.b[i]===st.turn&&stops(st,i).length>0;
+  if(ui.sel>=0){
+    if(i===ui.sel){resetUi();renderGame();return;}
+    if(stops(st,ui.sel).includes(i)){const code=G.cells[ui.sel].name+'-'+G.cells[i].name;ui.sel=-1;go(code);return;}
+    resetUi();}
+  if(minePc)ui.sel=i;renderGame();}
+$('needConfirm').checked=LS.get('neutreeko-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('neutreeko-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;resetUi();send(mv);}};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)PA.hit=true;onCell(g?+g.dataset.i:-1,lastPT==='touch');lastPT='mouse';});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui&&preparing()&&!ui.pending){cancelPrep();}});
+
+// ---------- drawing ----------
+// A board of 5 × 5 squares of side S, rank 1 at the bottom (seen from Black's side; from White's over the network).
+const NS='http://www.w3.org/2000/svg',S=80,W=5;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],HI=['var(--s0h)','var(--s1h)'];
+const flipped=()=>typeof flip!=='undefined'&&!!flip;
+function XY(i){const c=G.cells[i],x=flipped()?W-1-c.x:c.x,y=flipped()?c.y:W-1-c.y;return [x*S+S/2,y*S+S/2];}
+// a piece: a disc with a light spot on its upper side
+function piece(g,i,c,op){const [x,y]=XY(i),e=el('g',{transform:`translate(${x} ${y})`,'pointer-events':'none'},g);
+  el('circle',{r:S*.36,fill:FILL[c],stroke:EDGE[c],'stroke-width':2.2},e);
+  el('circle',{cx:-S*.08,cy:-S*.1,r:S*.16,fill:HI[c],opacity:.35},e);
+  if(op!==undefined)e.setAttribute('opacity',op);return e;}
+const ring=(g,i,dash,w,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.43,fill:'none',stroke:col||'var(--mk)','stroke-width':w||2,...(dash?{'stroke-dasharray':'5 4'}:{}),'pointer-events':'none'},g);};
+const dot=(g,i,col,r)=>{const [x,y]=XY(i);return el('circle',{cx:x,cy:y,r:r||S*.12,fill:col||'var(--dest)','pointer-events':'none'},g);};
+const frame=(g,i,col)=>{const [x,y]=XY(i);return el('rect',{x:x-S/2+2,y:y-S/2+2,width:S-4,height:S-4,fill:'none',stroke:col,'stroke-width':3.5,'pointer-events':'none'},g);};
+// a slide: a thin line from the square left to the square reached
+const trail=(g,f,t,col,op)=>{const [x1,y1]=XY(f),[x2,y2]=XY(t);return el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':3,'stroke-linecap':'round',opacity:op||.55,'pointer-events':'none'},g);};
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:NK.init(NK.rules({})),N=W*W;
+  const pad=coordsOn?S*.55:S*.08,vb=[-pad,-S*.08,W*S+pad+S*.08,W*S+S*.08+(coordsOn?S*.55:S*.08)];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map();
+  const pm=mine?parseMv(ui.pending):null;
+  const from=pm?pm.f:mine?ui.sel:-1;
+  const targets=mine&&!pm&&ui.sel>=0?stops(ms,ui.sel):[];
+  const click=new Set(targets);
+  if(mine){if(!pm)for(let i=0;i<N;i++)if(ms.b[i]===ms.turn&&stops(ms,i).length)click.add(i);
+    if(pm)click.add(pm.t);}
+  const sq=el('g',{},svg);
+  for(let i=0;i<N;i++){const [x,y]=XY(i),c=G.cells[i],e=el('g',{'data-i':i},sq);
+    el('rect',{x:x-S/2,y:y-S/2,width:S,height:S,fill:(c.x+c.y)%2?'var(--sqL)':'var(--sqD)',stroke:'var(--grid)','stroke-width':1,'stroke-opacity':.55},e);
+    if(click.has(i)||alt.has(i))e.setAttribute('class','pt');}
+  if(coordsOn){for(let k=0;k<W;k++){const x=(flipped()?W-1-k:k)*S+S/2;
+      el('text',{class:'coord',x,y:W*S+S*.32,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.28},svg).textContent=String.fromCharCode(97+k);}
+    for(let k=0;k<W;k++){const y=(flipped()?k:W-1-k)*S+S/2;
+      el('text',{class:'coord',x:-S*.3,y,'text-anchor':'middle','dominant-baseline':'central','font-size':S*.27},svg).textContent=String(k+1);}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  // the last move (until a move is prepared): the square left and the square reached framed, the slide drawn
+  const L=sh&&sh.d.last;
+  if(L&&from<0&&!pm){frame(pcs,L.from,'var(--muted)');frame(pcs,L.to,'var(--accent)');trail(pcs,L.from,L.to,'var(--muted)',.45);}
+  // the move under way: the piece faded at its start, shown at its stop
+  for(let i=0;i<N;i++){const v=st.b[i];if(v===0||v===1)piece(pcs,i,v,pm&&pm.f===i?.28:undefined);}
+  if(pm){trail(pcs,pm.f,pm.t,'var(--accent)');piece(pcs,pm.t,st.b[pm.f]);ring(pcs,pm.t,true,2.6,'var(--accent)');}
+  else if(from>=0)ring(pcs,from,false,2.8,'var(--accent)');
+  // the stops of the piece chosen, a dot on each
+  for(const i of targets)dot(pcs,i);
+  // the end: the three pieces in a row, ringed and joined
+  if(L&&L.line&&!pm&&from<0){const [a,,c]=L.line,[x1,y1]=XY(a),[x2,y2]=XY(c);
+    el('line',{x1,y1,x2,y2,stroke:'var(--win)','stroke-width':6,'stroke-linecap':'round',opacity:.75},pcs);
+    for(const i of L.line)ring(pcs,i,false,3.5,'var(--win)',S*.42);}
+  // analysis: the other variations of the move shown, a hollow mark on their square
+  for(const [i] of alt)el('circle',{cx:XY(i)[0],cy:XY(i)[1],r:S*.18,fill:'none',stroke:'var(--mk)','stroke-width':2.4},pcs);
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the piece on a square where it may stop, and its slide
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||sending)return;const ms=sh.ms;
+  if(ui.sel>=0&&stops(ms,ui.sel).includes(i)){trail(gh,ui.sel,i,'var(--accent)',.4);piece(gh,i,ms.turn,.45);}}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'neutreeko',seatCol:s=>s?'cWhite':'cBlack',
+  size:'neutreeko',i18n:NK_I18N,
+  rules:REGLES.rules,
+  form:p=>({}),
+  replay:(rules,moves)=>REGLES.replay(rules,moves),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>!!parseMv(mv),   // a move awaiting confirmation: a second click on its square plays it
+  board:nkBoard,turnStatus:nkTurnStatus,
+  logNode,logText,
+  sgf:{sz:v=>'5'},   // no SGF number for Neutreeko; the moves' codes are the notation
+  home:()=>{shown=null;drawBoard();}};
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
