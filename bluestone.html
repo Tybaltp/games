@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bluestone</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=21">
+<style>
+/* Bluestone: a cool, flat board; black and white stones, the blue stones of the perimeter in the page's accent. The shared
+   layout is in common/games.css */
+:root{
+  --bg:#e9edef;--panel:#f6f8f9;--ink:#1d2429;--muted:#5f6d76;--line:#cfd8dd;
+  --accent:#1f69ad;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#dde5e9;--board-edge:#cfd9de;--grid:#8c9ca6;--lab:#556570;
+  --s0:#20262b;--s0e:#0c1013;--s1:#fcfdfd;--s1e:#66747d;--bl:#2f86d6;--ble:#1b5a96;--mk:#1d2429;
+  --board-ar:1/1;color-scheme:light;   /* set by the page from the board's viewBox */
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14191c;--panel:#1d2428;--ink:#e5eaed;--muted:#98a6af;--line:#323c42;
+  --accent:#6fb1ee;--accent-ink:#0b1f33;--danger:#ef8579;
+  --board:#28323a;--board-edge:#20282e;--grid:#61717c;--lab:#a9b7c0;
+  --s0:#0a0d0f;--s0e:#8f9fa9;--s1:#edf1f3;--s1e:#b4c0c7;--bl:#4a9beb;--ble:#a4d0f8;--mk:#e5eaed;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#14191c;--panel:#1d2428;--ink:#e5eaed;--muted:#98a6af;--line:#323c42;
+  --accent:#6fb1ee;--accent-ink:#0b1f33;--danger:#ef8579;
+  --board:#28323a;--board-edge:#20282e;--grid:#61717c;--lab:#a9b7c0;
+  --s0:#0a0d0f;--s0e:#8f9fa9;--s1:#edf1f3;--s1e:#b4c0c7;--bl:#4a9beb;--ble:#a4d0f8;--mk:#e5eaed;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board [data-i].pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono);pointer-events:none;paint-order:stroke;stroke:var(--board);stroke-width:4px;stroke-linejoin:round}
+.dot.c0{background:var(--s0);border:1px solid var(--muted)}
+.dot.c1{background:var(--s1);border:1px solid var(--s1e)}
+/* players' cards: the blue stones touched by the best group, then by the others */
+.player .grp{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.player .grp i{width:9px;height:9px;border-radius:50%;background:var(--bl);align-self:center}
+.player .grp span{font-size:.72rem;color:var(--muted)}
+/* move list: a small stone, then the points */
+.mini{display:inline-block;width:13px;height:13px;border-radius:50%;box-sizing:border-box;flex:none}
+.mini.c0{background:var(--s0);border:1px solid var(--muted)}
+.mini.c1{background:var(--s1);border:1px solid var(--s1e)}
+ol.log li{align-items:center}
+ol.log .hxm{display:inline-flex;align-items:center;gap:5px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .hxm .tag{color:var(--muted);font-size:.72rem}
+</style>
+<style>
+/* accueil : ce qui est propre à Bluestone ; le reste dans common/accueil.css. Le fond : une partie finie de l'ordinateur
+   contre lui-même (img/accueil/bluestone.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/bluestone.svg);--accImgD:url(../img/accueil/bluestone-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1.018;--accTintL:#1f69ad;--accTintD:#6fb1ee}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="bluestone.html"><b id="ttl" style="font-weight:inherit">Bluestone</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="lede"></span> <span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="bs-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxtN">Both sides on this screen: stepping back, variations.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cSize"><span data-i18n="sizeOpt">Board</span><select id="cSize"></select></label>
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aSize"><span data-i18n="sizeOpt">Board</span><select id="aSize"></select></label>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fSize"><span data-i18n="sizeOpt">Board</span><select id="fSize"></select></label>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <label for="tSize"><span data-i18n="sizeOpt">Board</span><select id="tSize"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 500" role="img" aria-label="Bluestone board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=15"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=32"></script>
+<script src="common/salle.js?v=29"></script>
+<script>
+// ===== Bluestone =====
+// The rules engine was written first after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/bluestone-moteur.js,
+// 19.12.2026; its sources are listed there) and checked against a second calculation written apart; its section below is
+// taken as it is. The board, the input, the texts and the computer are written around it.
+
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Ce qu'une section REGLES n'a pas le droit de contenir (l'extraction du serveur la refuse) : la page, les textes
+// affichés, le hasard, l'heure, la recherche d'un bon coup. Tous les noms de premier niveau commencent par BS / bs.
+const BS=(()=>{
+ const SIZES=[76,108,141],NEED=4;   // NEED : le nombre de pierres bleues qu'un groupe doit pouvoir toucher
+
+ // ---- rules(src) : options normalisées ; rules({}) donne les valeurs par défaut.
+ function rules(src){const n=+(src&&src.size);return{size:SIZES.includes(n)?n:76};}
+
+ // ---- Géométrie, calculée une fois par plateau. cells[i] = {name, r, k, nb (voisins), bl (pierres bleues touchées)} ;
+ //      per : les points du bord, dans l'ordre du tour ; la pierre bleue j est entre per[j] et per[j+1].
+ const geoCache={};
+ function geo(size){
+  if(geoCache[size])return geoCache[size];
+  const cells=[],byName={},at={},per=[];
+  const add=(r,k)=>{const name=String.fromCharCode(97+r)+(k+1);at[r+':'+k]=byName[name]=cells.length;cells.push({name,r,k,nb:[],bl:[]});};
+  const link=(a,b)=>{if(a===undefined||b===undefined||a===b||cells[a].nb.includes(b))return;cells[a].nb.push(b);cells[b].nb.push(a);};
+  if(size===108){   // hexagone : douze rangées, de 6 à 12 points puis jusqu'à 7
+   const H=12,W=r=>r<=6?6+r:18-r;
+   for(let r=0;r<H;r++)for(let k=0;k<W(r);k++)add(r,k);
+   for(let r=0;r<H;r++)for(let k=0;k<W(r);k++){const i=at[r+':'+k];link(i,at[r+':'+(k+1)]);
+    if(r<H-1){const s=r<6?0:-1;link(i,at[(r+1)+':'+(k+s)]);link(i,at[(r+1)+':'+(k+s+1)]);}}
+   for(let k=0;k<W(0);k++)per.push(at['0:'+k]);
+   for(let r=1;r<H;r++)per.push(at[r+':'+(W(r)-1)]);
+   for(let k=W(H-1)-2;k>=0;k--)per.push(at[(H-1)+':'+k]);
+   for(let r=H-2;r>0;r--)per.push(at[r+':0']);
+  }else{            // cinq côtés : le centre, puis des anneaux de 5, 10, 15… points
+   const R=size===141?7:5;
+   add(0,0);for(let r=1;r<=R;r++)for(let k=0;k<5*r;k++)add(r,k);
+   for(let k=0;k<5;k++)link(0,at['1:'+k]);
+   for(let r=1;r<=R;r++)for(let k=0;k<5*r;k++){const i=at[r+':'+k];link(i,at[r+':'+((k+1)%(5*r))]);
+    if(r<R){const s=Math.floor(k/r),o=k%r,q=5*(r+1),b=s*(r+1)+o;link(i,at[(r+1)+':'+b]);link(i,at[(r+1)+':'+(b+1)]);if(o===0)link(i,at[(r+1)+':'+((b-1+q)%q)]);}}
+   for(let k=0;k<5*R;k++)per.push(at[R+':'+k]);
+  }
+  per.forEach((i,j)=>{cells[i].bl.push(j);cells[per[(j+1)%per.length]].bl.push(j);});
+  for(const c of cells)c.nb.sort((a,b)=>a-b);
+  return geoCache[size]={size,cells,byName,per,blues:per.length};
+ }
+
+ // ---- init(r) : b[i] = -1 vide, 0 noir, 1 blanc (le siège 0 joue Noir) ; n = le nombre de tours joués.
+ function init(r){return{size:r.size,b:new Int8Array(geo(r.size).cells.length).fill(-1),turn:0,passes:0,n:0};}
+
+ // ---- la zone de i : les points reliés à i sans traverser une pierre de `wall` (0 ou 1), et les bleues qu'elle touche
+ function zone(st,i,wall,seen){
+  const C=geo(st.size).cells,cells=[i],bl=new Set();seen[i]=1;
+  for(let h=0;h<cells.length;h++){const c=C[cells[h]];for(const x of c.bl)bl.add(x);
+   for(const j of c.nb)if(!seen[j]&&st.b[j]!==wall){seen[j]=1;cells.push(j);}}
+  return{cells,n:bl.size};
+ }
+ // les points fermés au siège p : vides, dans une zone murée par l'adversaire qui touche moins de NEED bleues
+ function closed(st,p){
+  const N=st.b.length,seen=new Uint8Array(N),out=new Uint8Array(N);
+  for(let i=0;i<N;i++)if(!seen[i]&&st.b[i]!==1-p){const z=zone(st,i,1-p,seen);if(z.n<NEED)for(const j of z.cells)out[j]=1;}
+  return out;
+ }
+ // le groupe de la pierre i (même couleur, de proche en proche)
+ function group(st,i){
+  const C=geo(st.size).cells,p=st.b[i],seen=new Uint8Array(st.b.length),cells=[i],bl=new Set();seen[i]=1;
+  for(let h=0;h<cells.length;h++){const c=C[cells[h]];for(const x of c.bl)bl.add(x);
+   for(const j of c.nb)if(!seen[j]&&st.b[j]===p){seen[j]=1;cells.push(j);}}
+  return{cells,bl:[...bl].sort((a,b)=>a-b)};
+ }
+ // pose une pierre de p en i dans st (modifié) et retire les groupes adverses enfermés ; renvoie les points pris
+ function put(st,i,p){
+  const N=st.b.length,q=1-p,seen=new Uint8Array(N),cap=[];st.b[i]=p;
+  for(let j=0;j<N;j++)if(!seen[j]&&st.b[j]!==p){const z=zone(st,j,p,seen);if(z.n<NEED)for(const x of z.cells)if(st.b[x]===q)cap.push(x);}
+  for(const x of cap)st.b[x]=-1;
+  return cap.sort((a,b)=>a-b);
+ }
+ const copy=st=>({size:st.size,b:st.b.slice(),turn:st.turn,passes:st.passes,n:st.n});
+
+ // ---- firsts(st) : les points où peut aller la première pierre ; seconds(st, i) : ceux de la seconde après i
+ //      (vide au tout premier tour). Servent à legal(), à legalMoves() et à la saisie de la page.
+ function firsts(st){const c=closed(st,st.turn),out=[];for(let i=0;i<st.b.length;i++)if(st.b[i]===-1&&!c[i])out.push(i);return out;}
+ function seconds(st,i){
+  if(st.n===0)return[];
+  const s=copy(st),p=st.turn;put(s,i,p);
+  const C=geo(st.size).cells,near=new Uint8Array(s.b.length),c=closed(s,p),out=[];
+  for(const x of group(s,i).cells)for(const j of C[x].nb)near[j]=1;
+  for(let j=0;j<s.b.length;j++)if(s.b[j]===-1&&!near[j]&&!c[j])out.push(j);
+  return out;
+ }
+ const takes=(st,i)=>put(copy(st),i,st.turn).length>0;
+
+ // ---- legalMoves(st) : les coups légaux. Deux pierres dont aucune ne prend seule : un seul code, dans l'ordre du
+ //      plateau ; sinon l'ordre de pose compte et chaque ordre a son code.
+ function legalMoves(st){
+  const C=geo(st.size).cells,F=firsts(st),T=new Uint8Array(st.b.length),out=[];
+  for(const i of F)T[i]=takes(st,i)?1:0;
+  for(const i of F){const S=seconds(st,i);
+   if(!S.length){out.push({code:C[i].name,i:[i]});continue;}
+   for(const j of S)if(T[i]||T[j]||st.b[j]!==-1||i<j)out.push({code:C[i].name+'/'+C[j].name,i:[i,j]});}
+  out.push({code:'pass',i:[]});
+  return out;
+ }
+
+ // ---- legal(st, code) : le code canonique d'un coup légal, ou null.
+ function legal(st,code){
+  if(typeof code!=='string')return null;
+  code=code.trim().toLowerCase();if(code==='pass')return code;
+  const m=/^([a-z]\d{1,2})(?:\/([a-z]\d{1,2}))?$/.exec(code);if(!m)return null;
+  const g=geo(st.size),i=g.byName[m[1]];
+  if(i===undefined||st.b[i]!==-1||closed(st,st.turn)[i])return null;
+  const S=seconds(st,i);
+  if(m[2]===undefined)return S.length?null:m[1];
+  const j=g.byName[m[2]];if(j===undefined||!S.includes(j))return null;
+  return i<j||st.b[j]!==-1||takes(st,i)||takes(st,j)?code:m[2]+'/'+m[1];
+ }
+
+ // ---- play(st, code) : joue un code canonique et légal.
+ //      e.cap : le nombre de pierres prises ; last = {cells : les points posés, cap : les points pris}.
+ function play(st,code){
+  const n=copy(st),p=st.turn,g=geo(st.size);n.turn=1-p;n.n++;
+  if(code==='pass'){n.passes++;return{st:n,e:{p,code},last:{cells:[],cap:[]},over:n.passes>=2?fin(n):null};}
+  n.passes=0;const cells=code.split('/').map(x=>g.byName[x]),cap=[];
+  for(const i of cells)for(const x of put(n,i,p))cap.push(x);
+  const e={p,code};if(cap.length)e.cap=cap.length;
+  return{st:n,e,last:{cells,cap},over:n.b.includes(-1)?null:fin(n)};
+ }
+
+ // ---- le décompte. groups(st) : pour chaque siège ses groupes qui touchent au moins une bleue, le meilleur d'abord ;
+ //      scores(st) : leurs valeurs ; fin(st) : le premier écart décide.
+ function groups(st){
+  const out=[[],[]],seen=new Uint8Array(st.b.length);
+  for(let i=0;i<st.b.length;i++)if(st.b[i]>=0&&!seen[i]){const x=group(st,i);for(const j of x.cells)seen[j]=1;if(x.bl.length)out[st.b[i]].push(x);}
+  for(const L of out)L.sort((a,b)=>b.bl.length-a.bl.length||a.cells[0]-b.cells[0]);
+  return out;
+ }
+ const scores=st=>groups(st).map(L=>L.map(x=>x.bl.length));
+ function fin(st){
+  const [A,B]=scores(st);let k=0;while(k<A.length&&k<B.length&&A[k]===B[k])k++;
+  const a=A[k]||0,b=B[k]||0,say=L=>L.length?L.join(', '):'0';
+  if(a===b)return{w:-1,why:'w_tie',v:{a:say(A)}};
+  const w=a>b?0:1,W=w?B:A,L=w?A:B;
+  return k===0?{w,why:'w_best',v:{a:W[0],b:L[0]||0}}:{w,why:'w_next',v:{a:say(W),b:say(L)}};
+ }
+
+ return{rules,geo,init,firsts,seconds,closed,legalMoves,legal,play,group,groups,scores};
+})();
+// le rejeu d'une partie : le socle commun (replayKept) garde les positions déjà rejouées
+function bsReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>BS.init(BS.rules(r)),play:(st,code)=>{const c=BS.legal(st,code);return c===null?null:BS.play(st,c);}});
+}
+const REGLES={id:'bluestone',v:1,rules:BS.rules,replay:bsReplay,legal:(st,code)=>BS.legal(st,code)};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine (bluestone-moteur.js), kept as they are
+const BS_TEXTES={
+ fr:{nom:'Bluestone',phrase:'Reliez un même groupe à plus de pierres bleues que l’adversaire.',
+  regles:['Noir pose une pierre au premier tour. Ensuite, chacun pose deux pierres par tour, ou passe. La seconde ne peut pas entrer dans le groupe de la première.',
+   'Un groupe enfermé qui ne peut plus toucher quatre pierres bleues est pris aussitôt.',
+   'La partie finit quand le plateau est plein ou après deux passes de suite. Un groupe vaut le nombre de pierres bleues qu’il touche : le meilleur groupe gagne. À égalité, on compare les deuxièmes, puis les suivants.'],
+  fins:{w_best:'meilleur groupe, {a} à {b}',w_next:'groupes de {a} contre {b}',w_tie:'égalité complète, {a} partout'},
+  coup:e=>(e.code==='pass'?'passe':e.code.replace('/',' '))+(e.cap?' ×'+e.cap:'')},
+ en:{nom:'Bluestone',phrase:'Link a single group to more blue stones than your opponent.',
+  regles:['Black places one stone on the first turn. After that, each player places two stones per turn, or passes. The second may not join the group of the first.',
+   'An enclosed group that can no longer reach four blue stones is captured at once.',
+   'The game ends when the board is full or after two passes in a row. A group is worth the number of blue stones it touches: the best group wins. If they tie, compare the second best, and so on.'],
+  fins:{w_best:'best group, {a} to {b}',w_next:'groups of {a} against {b}',w_tie:'complete tie, {a} each'},
+  coup:e=>(e.code==='pass'?'pass':e.code.replace('/',' '))+(e.cap?' ×'+e.cap:'')},
+ es:{nom:'Bluestone',phrase:'Une un mismo grupo a más piedras azules que tu adversario.',
+  regles:['Negro coloca una piedra en el primer turno. Después, cada jugador coloca dos piedras por turno, o pasa. La segunda no puede entrar en el grupo de la primera.',
+   'Un grupo encerrado que ya no puede tocar cuatro piedras azules se captura enseguida.',
+   'La partida termina cuando el tablero está lleno o tras dos pases seguidos. Un grupo vale el número de piedras azules que toca: gana el mejor grupo. En caso de empate, se comparan los segundos, y así sucesivamente.'],
+  fins:{w_best:'mejor grupo, {a} a {b}',w_next:'grupos de {a} contra {b}',w_tie:'empate completo, {a} cada uno'},
+  coup:e=>(e.code==='pass'?'pasa':e.code.replace('/',' '))+(e.cap?' ×'+e.cap:'')},
+};
+const AUTHOR='https://docs.google.com/document/d/1xWrOEW3vB_aqVFXiofKTU2pbNO-pXj3jq1u-Co9jkQs/';
+const BS_I18N={fr:{
+ title:BS_TEXTES.fr.nom,lede:BS_TEXTES.fr.phrase,by:"Un jeu de Craig Duncan.",
+ cBlack:"Noir",cWhite:"Blanc",cBlackL:"noire",cWhiteL:"blanche",cBlackP:"noires",cWhiteP:"blanches",
+ sizeOpt:"Plateau",size_76:"5 côtés, 76 points",size_108:"6 côtés, 108 points",size_141:"5 côtés, 141 points",firstIs:"Qui commence",needConfirm:"Confirmer chaque tour",
+ st_one:"Posez une pierre {c}.",st_two:"Posez deux pierres {c}, dans deux groupes différents.",
+ st_snd:"Posez la seconde pierre, hors du groupe de la première.",
+ st_passed:" {name} a passé.",st_passedY:" L’adversaire a passé.",
+ backBtn:"Étape précédente",confirmPass:"Passer",
+ p_one:"Votre pierre en {a}.",p_two:"Vos pierres en {a} et {b}.",p_cap:" Pierres prises : {n}.",p_pass:"Vous passez votre tour.",p_end:"Si vous passez aussi, la partie finit : vos groupes {a}, en face {b}.",
+ d_pass:"passer",l_pass:"passe",grpT:"Pierres bleues touchées par chaque groupe, le meilleur d’abord",
+ boardLbl:"Plateau de Bluestone",
+ lvd_mc:"recherche Monte-Carlo, {n} simulations par tour",
+ rules:`<summary>Règles</summary><ul>${BS_TEXTES.fr.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Précisions :</p><ul><li>une pierre bleue peut compter pour les deux camps ; la taille d’un groupe ne compte pas, ni le total de vos groupes ;</li><li>si la seconde pierre n’a aucune place permise, elle est perdue ;</li><li>on ne peut pas jouer dans une zone fermée par l’adversaire où l’on ne pourrait plus toucher quatre pierres bleues.</li></ul><p><a href="${AUTHOR}" target="_blank" rel="noopener">La règle de l’auteur, avec des exemples</a> (en anglais)</p>
+ <p class="hint">Notation : « c4 f12 », une pierre en c4, puis une en f12 ; ×3, trois pierres prises. Plateaux à cinq côtés : la lettre dit l’anneau depuis le centre, le nombre la place en tournant depuis le haut.</p>`
+},en:{
+ title:BS_TEXTES.en.nom,lede:BS_TEXTES.en.phrase,by:"A game by Craig Duncan.",
+ cBlack:"Black",cWhite:"White",cBlackL:"black",cWhiteL:"white",cBlackP:"black",cWhiteP:"white",
+ sizeOpt:"Board",size_76:"5 sides, 76 points",size_108:"6 sides, 108 points",size_141:"5 sides, 141 points",firstIs:"Who starts",needConfirm:"Confirm each turn",
+ st_one:"Place one {c} stone.",st_two:"Place two {c} stones, in two different groups.",
+ st_snd:"Place the second stone, outside the group of the first.",
+ st_passed:" {name} passed.",st_passedY:" Your opponent passed.",
+ backBtn:"Step back",confirmPass:"Pass",
+ p_one:"Your stone on {a}.",p_two:"Your stones on {a} and {b}.",p_cap:" Stones captured: {n}.",p_pass:"You pass your turn.",p_end:"If you pass too, the game ends: your groups {a}, theirs {b}.",
+ d_pass:"pass",l_pass:"pass",grpT:"Blue stones touched by each group, best first",
+ boardLbl:"Bluestone board",
+ lvd_mc:"Monte Carlo search, {n} simulations a turn",
+ rules:`<summary>Rules</summary><ul>${BS_TEXTES.en.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Details:</p><ul><li>a blue stone may count for both sides; the size of a group does not matter, nor does the total of your groups;</li><li>if the second stone has no permitted place, it is lost;</li><li>you may not play in a zone closed by your opponent where you could no longer reach four blue stones.</li></ul><p><a href="${AUTHOR}" target="_blank" rel="noopener">The author’s rules, with examples</a></p>
+ <p class="hint">Notation: “c4 f12”, a stone on c4, then one on f12; ×3, three stones captured. Five-sided boards: the letter is the ring from the centre, the number the place going round from the top.</p>`
+},es:{
+ title:BS_TEXTES.es.nom,lede:BS_TEXTES.es.phrase,by:"Un juego de Craig Duncan.",
+ cBlack:"Negro",cWhite:"Blanco",cBlackL:"negra",cWhiteL:"blanca",cBlackP:"negras",cWhiteP:"blancas",
+ sizeOpt:"Tablero",size_76:"5 lados, 76 puntos",size_108:"6 lados, 108 puntos",size_141:"5 lados, 141 puntos",firstIs:"Quién empieza",needConfirm:"Confirmar cada turno",
+ st_one:"Coloca una piedra {c}.",st_two:"Coloca dos piedras {c}, en dos grupos distintos.",
+ st_snd:"Coloca la segunda piedra, fuera del grupo de la primera.",
+ st_passed:" {name} ha pasado.",st_passedY:" El adversario ha pasado.",
+ backBtn:"Paso anterior",confirmPass:"Pasar",
+ p_one:"Tu piedra en {a}.",p_two:"Tus piedras en {a} y {b}.",p_cap:" Piedras capturadas: {n}.",p_pass:"Pasas tu turno.",p_end:"Si tú también pasas, la partida termina: tus grupos {a}, los del adversario {b}.",
+ d_pass:"pasar",l_pass:"pasa",grpT:"Piedras azules que toca cada grupo, el mejor primero",
+ boardLbl:"Tablero de Bluestone",
+ lvd_mc:"búsqueda Monte Carlo, {n} simulaciones por turno",
+ rules:`<summary>Reglas</summary><ul>${BS_TEXTES.es.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Detalles:</p><ul><li>una piedra azul puede contar para los dos bandos; no cuenta el tamaño de un grupo ni el total de tus grupos;</li><li>si la segunda piedra no tiene ningún lugar permitido, se pierde;</li><li>no se puede jugar en una zona cerrada por el adversario donde ya no se podrían tocar cuatro piedras azules.</li></ul><p><a href="${AUTHOR}" target="_blank" rel="noopener">Las reglas del autor, con ejemplos</a> (en inglés)</p>
+ <p class="hint">Notación: «c4 f12», una piedra en c4 y luego otra en f12; ×3, tres piedras capturadas. Tableros de cinco lados: la letra indica el anillo desde el centro, el número el lugar girando desde arriba.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(BS_I18N[L],BS_TEXTES[L].fins);
+const CN=c=>t(c?'cWhite':'cBlack'),CNL=c=>t(c?'cWhiteL':'cBlackL'),CNP=c=>t(c?'cWhiteP':'cBlackP');
+// The end's reason with its values (core shows t(why); a text that is no key stays as it is), as in Reversi
+const finText=(why,v)=>v?t(why,v):t(why);
+function bsGameReplay(rules,moves){const r=REGLES.replay(rules,moves);
+  if(r.over&&r.over.v&&BS_I18N.fr[r.over.why])return {...r,over:{...r.over,why:finText(r.over.why,r.over.v)}};return r;}
+// the move list: a small stone, then the points; ×n, the stones captured
+function logNode(e){const s=document.createElement('span');s.className='hxm';
+  s.innerHTML=`<span class="mini c${e.p}"></span>`+(e.code==='pass'?`<span class="tag">${t('l_pass')}</span>`:`<span>${e.code.replace('/',' ')}</span>`)+(e.cap?`<span class="tag">×${e.cap}</span>`:'');return s;}
+const logText=e=>(BS_TEXTES[lang]||BS_TEXTES.en).coup(e);
+function describe(mv){mv=String(mv);return mv==='pass'?t('d_pass'):mv.replace('/',', ');}
+
+// ---------- the turn, stone by stone ----------
+// steps: the points chosen, in order. A step is taken only where the rules allow it (BS.firsts, BS.seconds): every legal
+// turn can be entered, and only those. A chosen point touched again takes it back, with what follows; another point for
+// the second stone replaces it.
+function bsTry(st,steps,i){
+  const at=steps.indexOf(i);if(at>=0)return steps.slice(0,at);
+  if(!steps.length)return firsts(st).includes(i)?[i]:null;
+  const S=seconds(st,steps[0]);if(S.includes(i))return [steps[0],i];
+  return st.n===0&&firsts(st).includes(i)?[i]:null;}
+// the turn's points as they are read again and again at each drawing: kept for the position shown
+let memo={st:null};
+const firsts=st=>{if(memo.st!==st)memo={st};return memo.f||(memo.f=BS.firsts(st));};
+const seconds=(st,i)=>{if(memo.st!==st)memo={st};return memo.i===i?memo.s:(memo.i=i,memo.s=BS.seconds(st,i));};
+// the code of the steps, once the turn is complete; null before
+function bsCode(st,steps){const C=BS.geo(st.size).cells;
+  return steps.length?BS.legal(st,steps.map(i=>C[i].name).join('/')):null;}
+
+// ---------- game view ----------
+// ui: steps (points chosen so far), pending (the complete turn awaiting confirmation), hover (the point under the mouse, -1)
+const newUi=()=>({steps:[],pending:null,hover:-1});
+const preparing=()=>ui.steps.length>0||!!ui.pending;
+function cancelPrep(){ui.steps=[];ui.pending=null;renderGame();}
+function stepBack(){ui.pending=null;ui.steps=ui.steps.slice(0,-1);renderGame();}
+const BACK=()=>({label:t('backBtn'),on:stepBack});
+const confirmOn=()=>$('needConfirm').checked;
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function bsBoard({r,d,mine,ms}){const live=navAt===null;
+  if(!(mine&&live)||(ui.pending&&BS.legal(ms,ui.pending)===null)||ui.steps.some(i=>i>=ms.b.length||ms.b[i]!==-1)){ui.steps=[];ui.pending=null;}
+  shown={d,ms,mine:mine&&live,over:live?r.over:d.over};drawBoard();return {};}
+function bsTurnStatus({r,ms,idle,RST}){const st=ms,S=solo(),one=ui.steps.length>0;
+  const pas=st.passes&&!one?(S?t('st_passed',{name:seatName(1-st.turn)}):t('st_passedY')):'';
+  const txt=(one?t('st_snd'):t(st.n?'st_two':'st_one',{c:st.n?CNP(st.turn):CNL(st.turn)}))+pas;
+  status(S?soloWho(st.turn,txt):txt,'turn',one?[RST]:[{id:'bPass',label:t('pass'),on:passBtn},...idle]);}
+const say=L=>L.length?L.join(', '):'0';
+function pendText(mv,st){
+  if(mv==='pass'){if(!st.passes)return [t('p_pass'),t('confirmPass')];const s=BS.scores(st);return [t('p_end',{a:say(s[st.turn]),b:say(s[1-st.turn])}),t('confirmPass')];}
+  const n=BS.play(st,mv).e.cap;const [a,b]=mv.split('/');return [(b?t('p_two',{a,b}):t('p_one',{a}))+(n?t('p_cap',{n}):''),t('confirmMv')];}
+const pendBtns=mv=>String(mv).includes('/')?[BACK()]:[];
+function myState(){if(!view)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}
+// Pass: at once, unless « Confirm each turn », or when it ends the game (the opponent has just passed)
+function passBtn(){dropHint();const st=myState();if(!st)return;ui.steps=[];ui.pending=null;
+  if(confirmOn()||st.passes){ui.pending='pass';renderGame();return;}send('pass');}
+// Players' cards: the seat's colour instead of the seat dot, and what its groups are worth
+function playerCard(el,p,d){const dot=el.querySelector&&el.querySelector('.dot');
+  if(dot){dot.className='dot c'+p;dot.title=CN(p);}
+  const s=BS.scores(d.st)[p],x=document.createElement('div');x.className='grp';x.title=t('grpT');
+  x.innerHTML=`<i></i><b>${s[0]||0}</b>`+(s.length>1?`<span>${s.slice(1,5).join(' · ')}</span>`:'');el.appendChild(x);}
+
+// ---------- input ----------
+// Analysis (core): the other variations of the turn shown are marked on their first point; a click on one switches to it
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;const g=BS.geo(shown.d.st.size);
+  for(const c of anaAlts()){const i=g.byName[String(c).split('/')[0]];if(i!==undefined)out.set(i,c);}return out;}
+function onCell(i){if(!view||navAt!==null)return;const ac=altCells().get(i);if(ac!==undefined&&!preparing()){anaAltGo(ac);return;}
+  const r=replay(view,view.moves,view.result);if(!isMyTurn(r))return;dropHint();
+  const st=meSt(r);if(ui.pending==='pass')ui.pending=null;
+  if(ui.pending&&ui.steps.length===1&&ui.steps[0]===i){pendAgain();return;}   // a single stone: the second click plays it
+  const nx=bsTry(st,ui.steps,i);
+  if(nx===null){renderGame();return;}
+  ui.steps=nx;ui.pending=null;const code=bsCode(st,nx);
+  if(code){if(!confirmOn()){ui.steps=[];send(code);return;}ui.pending=code;}
+  renderGame();}
+$('needConfirm').checked=LS.get('bluestone-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('bluestone-confirm',e.target.checked);if(!e.target.checked&&ui&&ui.pending&&view&&myState()){const mv=ui.pending;ui.steps=[];send(mv);}};
+$('svg').addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-i]');if(g)onCell(+g.dataset.i);});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const g=e.target.closest&&e.target.closest('[data-i]');hoverAt(g?+g.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+// Five-sided boards: five sixths of the triangular grid opened out into a full turn (the angles times 6/5, the radius to
+// a power just above 1 so that the centre is not crowded), slightly rounded. Six-sided board: the grid as it is. The
+// blue stones stand where the next ring would be.
+const NS='http://www.w3.org/2000/svg',U=40,SR=U*.41,BR=U*.27,SQ3=Math.sqrt(3);
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const F2=v=>v.toFixed(2);
+const geomCache={};
+function geom(size){if(geomCache[size])return geomCache[size];const g=BS.geo(size),pts=[],blue=[];
+  if(size===108){
+    const XY=(x,y)=>[U*1.08*x,U*1.08*y*SQ3/2],w=r=>r<=6?6+r:18-r;
+    for(const c of g.cells)pts.push(XY(c.k-(w(c.r)-1)/2,c.r-5.5));
+    // outwards from the middle of two neighbours of the edge: the third corner of the triangle
+    for(let j=0;j<g.blues;j++){const a=pts[g.per[j]],b=pts[g.per[(j+1)%g.blues]],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[1]-a[1],ny=a[0]-b[0],k=.78*(nx*mx+ny*my>0?1:-1);blue.push([mx+nx*k,my+ny*k]);}
+  }else{const R=g.cells[g.cells.length-1].r;
+    const XY=(r,k)=>{if(!r)return [0,0];const s=Math.floor(k/r),o=k%r,x=r-o/2,y=o*SQ3/2,ro=Math.hypot(x,y),an=(60*s+Math.atan2(y,x)*180/Math.PI)*1.2-90,
+        q=U*Math.pow(ro*(1+.45*(r/ro-1)),1.05),a=an*Math.PI/180;return [q*Math.cos(a),q*Math.sin(a)];};
+    for(const c of g.cells)pts.push(XY(c.r,c.k));
+    for(let j=0;j<g.blues;j++){const s=Math.floor(j/R),o=j%R,[x,y]=XY(R+1,s*(R+1)+o+1),f=1-.18/(R+1);blue.push([x*f,y*f]);}
+  }
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const m=U*.62;
+  for(const [x,y] of blue){x0=Math.min(x0,x-m);x1=Math.max(x1,x+m);y0=Math.min(y0,y-m);y1=Math.max(y1,y+m);}
+  for(const [x,y] of pts){y0=Math.min(y0,y-m);y1=Math.max(y1,y+m);}
+  let d='';g.cells.forEach((c,i)=>{for(const j of c.nb)if(j>i)d+=`M${F2(pts[i][0])} ${F2(pts[i][1])}L${F2(pts[j][0])} ${F2(pts[j][1])}`;});
+  blue.forEach(([x,y],j)=>{for(const i of [g.per[j],g.per[(j+1)%g.blues]])d+=`M${F2(x)} ${F2(y)}L${F2(pts[i][0])} ${F2(pts[i][1])}`;});
+  return geomCache[size]={g,pts,blue,vb:[x0,y0,x1-x0,y1-y0].map(v=>+F2(v)),lines:d};}
+const FILL=['var(--s0)','var(--s1)'],EDGE=['var(--s0e)','var(--s1e)'],MKON=['var(--s1)','var(--s0)'];
+const circ=(g,[x,y],r,a)=>el('circle',{cx:F2(x),cy:F2(y),r:F2(r),...a},g);
+const stone=(g,p,c,op)=>circ(g,p,SR,{fill:FILL[c],stroke:EDGE[c],'stroke-width':1.5,...(op!==undefined?{opacity:op}:{})});
+const homeSize=()=>BS.rules({size:LS.get('bluestone-size',76)}).size;
+// the group that decides the end: the winner's first one that the other cannot match
+function decisive(st,w){const G=BS.groups(st),A=G[w],B=G[1-w];for(let k=0;k<A.length;k++)if(!B[k]||A[k].bl.length>B[k].bl.length)return A[k];return null;}
+function drawBoard(){const svg=$('svg');svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:BS.init({size:homeSize()}),{g,pts,blue,vb,lines}=geom(st.size),N=pts.length;
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh?altCells():new Map(),hint=mine&&hintOn()?String(hintMv):null;
+  const steps=hint?(hint==='pass'?[]:hint.split('/').map(x=>g.byName[x])):mine?ui.steps:[];
+  el('path',{d:lines,fill:'none',stroke:'var(--grid)','stroke-width':1.4,'stroke-linecap':'round','pointer-events':'none'},svg);
+  const b=steps.length?BS.play(ms,steps.map(i=>g.cells[i].name).join('/')).st.b:st.b;
+  // the blue stones; at the end, those of the deciding group ringed
+  const over=sh&&sh.over,dec=over&&over.w>=0?decisive(st,over.w):null,bg=el('g',{'pointer-events':'none'},svg);
+  blue.forEach((p,j)=>{circ(bg,p,BR,{fill:'var(--bl)',stroke:'var(--ble)','stroke-width':1.2});if(dec&&dec.bl.includes(j))circ(bg,p,BR+4,{fill:'none',stroke:'var(--mk)','stroke-width':2.2});});
+  const crossed=sh&&!steps.length&&sh.d.last&&sh.d.last.cap||[];
+  // the points: a small label on the empty ones when the coordinates are shown
+  const hit=el('g',{},svg);
+  for(let i=0;i<N;i++){const can=mine&&!hint&&bsTry(ms,ui.steps,i)!==null||alt.has(i);
+    circ(hit,pts[i],U*.5,{'data-i':i,fill:'transparent',...(can?{class:'pt'}:{})});
+    if(coordsOn&&b[i]<0&&!crossed.includes(i)){const [x,y]=pts[i];el('text',{class:'coord',x:F2(x),y:F2(y),'text-anchor':'middle','dominant-baseline':'central','font-size':U*.25},hit).textContent=g.cells[i].name;}}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  for(let i=0;i<N;i++){if(b[i]>=0)stone(pcs,pts[i],b[i]);else if(steps.length&&st.b[i]>=0)stone(pcs,pts[i],st.b[i],.3);}   // a stone this turn takes: in transparency
+  const last=sh&&sh.d.last;
+  if(dec)for(const i of dec.cells)circ(pcs,pts[i],SR*.3,{fill:MKON[over.w]});
+  // the last turn, until a turn is prepared: a dot on each stone placed, a cross where stones were taken
+  else if(last&&!steps.length){for(const i of last.cells)if(st.b[i]>=0)circ(pcs,pts[i],SR*.3,{fill:MKON[st.b[i]]});}
+  if(last&&!steps.length)for(const i of last.cap||[])if(st.b[i]<0){const [x,y]=pts[i],q=U*.15;el('path',{d:`M${F2(x-q)} ${F2(y-q)}L${F2(x+q)} ${F2(y+q)}M${F2(x+q)} ${F2(y-q)}L${F2(x-q)} ${F2(y+q)}`,stroke:'var(--danger)','stroke-width':2.4,'stroke-linecap':'round'},pcs);}
+  // analysis: the other variations of the turn shown, a hollow mark
+  for(const [i] of alt)circ(pcs,pts[i],U*.2,{fill:'none',stroke:'var(--mk)','stroke-width':2.2});
+  // the turn being prepared, or the suggestion: a dashed ring on each stone
+  for(const i of steps)circ(pcs,pts[i],U*.47,{fill:'none',stroke:'var(--mk)','stroke-width':2,'stroke-dasharray':'4 3'});
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the stone the next click would place
+function drawHover(){const gh=$('hov');if(!gh)return;gh.textContent='';const sh=shown,i=ui?ui.hover:-1;
+  if(!sh||!view||!sh.mine||i<0||ui.pending||hintOn()||busy==='hint'||sending)return;
+  if(ui.steps.includes(i)||altCells().has(i)&&!preparing()||bsTry(sh.ms,ui.steps,i)===null)return;
+  stone(gh,geom(sh.ms.size).pts[i],sh.ms.turn,.5);}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: UCT with RAVE, one stone at a time (the two stones of a turn are two searches); random playouts that
+// fill the board two stones a turn and keep the bridges (a stone played into one of the two points joining two of the
+// opponent's stones: the opponent answers in the other). The winner of a full board is the one whose best group touches
+// the most blue stones, then the second best… In the tree a zone closed by a player counts as filled by that player.
+// A level is its number of simulations, never a time. It passes when nothing can change the result any more, or to end a
+// game it is winning. Self-contained (the worker gets its text): pos = {size, b, c (the side to move: 0 Black, 1 White),
+// n (turns played), passes, nb (neighbours of each point), per (the perimeter, in order),
+// names (of the points)}.
+function BluestoneAI(){
+'use strict';
+const GEO={};
+function geo(P){if(GEO[P.size])return GEO[P.size];const N=P.b.length,nb=new Int16Array(6*N).fill(-1),deg=new Uint8Array(N),M=P.per.length;
+  P.nb.forEach((L,i)=>{deg[i]=L.length;L.forEach((j,k)=>{nb[6*i+k]=j;});});
+  const at=new Int16Array(N).fill(-1);P.per.forEach((i,j)=>{at[i]=j;});   // the blue stones of per[j]: j − 1 and j
+  const adj=(a,b)=>P.nb[a].includes(b),br=[];
+  // br[i]: the bridges point i is a carrier of, as triples P, Q, Y (P and Q joined through i and Y)
+  for(let i=0;i<N;i++){const L=[];for(let a=0;a<deg[i];a++)for(let b=a+1;b<deg[i];b++){const p=nb[6*i+a],q=nb[6*i+b];if(adj(p,q))continue;
+      for(const y of P.nb[p])if(y!==i&&adj(y,q)&&adj(y,i))L.push(p,q,y);}
+    br.push(Int16Array.from(L));}
+  return GEO[P.size]={N,nb,deg,at,M,per:Int16Array.from(P.per),br};}
+const SEEN=new Uint32Array(200),STK=new Int16Array(200),BL=new Uint32Array(64);let mark=0,bmk=0;
+// flood from i over the points x with ok(b[x]): mode 0, not a stone of w; mode 1, a stone of w. Returns [points (in STK), blue stones]
+let fN=0;
+function flood(g,b,i,w,same){let sp=0,bl=0;fN=0;bmk++;SEEN[i]=mark;STK[fN++]=i;
+  while(sp<fN){const x=STK[sp++],t=g.at[x];
+    if(t>=0){const u=t?t-1:g.M-1;if(BL[t]!==bmk){BL[t]=bmk;bl++;}if(BL[u]!==bmk){BL[u]=bmk;bl++;}}
+    for(let k=6*x,e=k+g.deg[x];k<e;k++){const j=g.nb[k];if(SEEN[j]!==mark&&(b[j]===w)===same){SEEN[j]=mark;STK[fN++]=j;}}}
+  return bl;}
+// p's stone on i, in the search: every zone p closes becomes p's
+function put(g,b,i,p){b[i]=p;mark++;for(let k=6*i,e=k+g.deg[i];k<e;k++){const j=g.nb[k];if(SEEN[j]!==mark&&b[j]!==p&&flood(g,b,j,p,false)<4)for(let a=0;a<fN;a++)b[STK[a]]=p;}}
+// the same by the rules: the opponent's stones in the zones p closes are removed
+function put0(g,b,i,p){b[i]=p;mark++;const cap=[];for(let j=0;j<g.N;j++)if(SEEN[j]!==mark&&b[j]!==p&&flood(g,b,j,p,false)<4)for(let a=0;a<fN;a++)if(b[STK[a]]===1-p)cap.push(STK[a]);for(const x of cap)b[x]=-1;}
+// the points where p may place (near: those joining the turn's first stone are out)
+function open0(g,b,p,first){const no=new Uint8Array(g.N),out=[];
+  mark++;for(let j=0;j<g.N;j++)if(SEEN[j]!==mark&&b[j]!==1-p&&flood(g,b,j,1-p,false)<4)for(let a=0;a<fN;a++)no[STK[a]]=1;
+  if(first>=0){mark++;flood(g,b,first,p,true);for(let a=0;a<fN;a++)for(let k=6*STK[a],e=k+g.deg[STK[a]];k<e;k++)no[g.nb[k]]=1;}
+  for(let j=0;j<g.N;j++)if(b[j]<0&&!no[j])out.push(j);return out;}
+// who wins as the board stands: 0, 1, or -1 when every group is matched
+const SA=new Int16Array(64),SB=new Int16Array(64);
+function winner(g,b){let na=0,nb=0;mark++;
+  for(let k=0;k<g.M;k++){const i=g.per[k];if(b[i]<0||SEEN[i]===mark)continue;const v=flood(g,b,i,b[i],true);if(b[i])SB[nb++]=v;else SA[na++]=v;}
+  for(;;){let a=0,c=0,x=-1,y=-1;for(let i=0;i<na;i++)if(SA[i]>a){a=SA[i];x=i;}for(let i=0;i<nb;i++)if(SB[i]>c){c=SB[i];y=i;}
+    if(a!==c)return a>c?0:1;if(!a)return -1;SA[x]=0;SB[y]=0;}}
+// nothing can change the result: p gets every point it may still take (and what it then closes); who wins?
+function fillFor(g,b0,p){const b=b0.slice();for(const i of open0(g,b,p,-1))b[i]=p;
+  mark++;for(let j=0;j<g.N;j++)if(SEEN[j]!==mark&&b[j]!==p&&flood(g,b,j,p,false)<4)for(let a=0;a<fN;a++)b[STK[a]]=p;
+  return winner(g,b);}
+const E=new Int16Array(200),EI=new Int16Array(200);
+function playout(g,b,c,left,last){let L=0;for(let i=0;i<g.N;i++)if(b[i]<0){EI[i]=L;E[L++]=i;}
+  while(L){let m=-1;
+    if(last>=0){const T=g.br[last];for(let k=0;k<T.length;k+=3)if(b[T[k]]===c&&b[T[k+1]]===c&&b[T[k+2]]<0){m=T[k+2];break;}}
+    if(m<0)m=E[(Math.random()*L)|0];
+    const p=EI[m],z=E[--L];E[p]=z;EI[z]=p;b[m]=c;
+    if(--left<=0){last=m;c^=1;left=2;}else last=-1;}
+  return winner(g,b);}
+function node(mv){const k=mv.length;return {mv:Int16Array.from(mv),n:new Int32Array(k),w:new Float32Array(k),rn:new Int32Array(k),rw:new Float32Array(k),kids:new Array(k).fill(null),t:0};}
+// the points to consider in the tree: empty, and for a second stone not joining the first one's group
+function cand(g,b,c,first){const out=[];if(first>=0){mark++;flood(g,b,first,c,true);const T=mark;
+    for(let i=0;i<g.N;i++)if(b[i]<0){let ok=true;for(let k=6*i,e=k+g.deg[i];k<e;k++)if(SEEN[g.nb[k]]===T){ok=false;break;}if(ok)out.push(i);}}
+  else for(let i=0;i<g.N;i++)if(b[i]<0)out.push(i);return out;}
+const K=300,CX=0.1;let EXP=1;
+function pick(nd){let best=0,bv=-1;const lt=Math.log(nd.t+1);
+  for(let i=0;i<nd.mv.length;i++){const n=nd.n[i],rn=nd.rn[i],q=n?nd.w[i]/n:.5,rq=rn?nd.rw[i]/rn:.5,be=rn/(rn+n+rn*n/K+1e-9);
+    const v=(1-be)*q+be*rq+CX*Math.sqrt(lt/(n+1));if(v>bv){bv=v;best=i;}}
+  return best;}
+// the search for one stone of c0 (left0: the stones it still has this turn, itself included; first0: the turn's first stone, or -1)
+function mcts(g,b0,c0,left0,first0,mv,sims,tell){const root=node(mv),b=new Int8Array(g.N),path=[],cols=[],at=[];
+  for(let s=0;s<sims;s++){b.set(b0);let nd=root,c=c0,left=left0,last=-1;path.length=cols.length=at.length=0;
+    for(;;){const i=pick(nd);path.push(nd);cols.push(c);at.push(i);const m=nd.mv[i];put(g,b,m,c);let first=-1;
+      if(--left<=0){last=m;c^=1;left=2;}else{last=-1;first=m;}
+      if(nd.kids[i]){nd=nd.kids[i];if(!nd.mv.length)break;continue;}
+      if(nd.n[i]>=EXP){let C=cand(g,b,c,first);if(C.length)nd.kids[i]=node(C);}
+      break;}
+    const w=playout(g,b,c,left,last);
+    for(let k=0;k<path.length;k++){const nd=path[k],cm=cols[k],win=w===cm?1:w<0?.5:0,i=at[k];nd.t++;nd.n[i]++;nd.w[i]+=win;
+      for(let j=0;j<nd.mv.length;j++)if(b[nd.mv[j]]===cm){nd.rn[j]++;nd.rw[j]+=win;}}
+    if(tell&&(s&255)===255)tell(root,s+1);}
+  return root;}
+const bestOf=r=>{let bi=0;for(let i=1;i<r.mv.length;i++)if(r.n[i]>r.n[bi])bi=i;return bi;};
+const logit=q=>3*Math.log(Math.max(1e-3,q)/Math.max(1e-3,1-q));
+// the zones p has closed counted as filled by p, for both sides (what the search reads)
+function model(g,b0){const b=b0.slice();for(const p of [0,1]){mark++;for(let j=0;j<g.N;j++)if(SEEN[j]!==mark&&b0[j]!==p&&flood(g,b0,j,p,false)<4)for(let a=0;a<fN;a++)b[STK[a]]=p;}return b;}
+// P: the position; returns {move: [the stones] or [] to pass, score, depth}
+function search(P,opt){const g=geo(P),b=Int8Array.from(P.b),c=P.c;
+  const pass=(s,kind)=>({move:P.names?'pass':[],score:s,depth:0,kind});
+  if(P.n>0){if(P.passes&&winner(g,b)===c)return pass(1000,'pass');
+    if(fillFor(g,b,1-c)===c)return pass(1000,'pass');if(fillFor(g,b,c)===1-c)return pass(-1000,'pass');}
+  // the simulations of a level: shared between the two stones of the turn, fewer on a larger board (each is longer there)
+  const two=P.n>0,sims=Math.round((opt.sims||2000)*Math.min(1,76/g.N)),out=[];let depth=0,q=.5;EXP=sims>=20000?6:sims>=5000?3:1;
+  for(let s=0;s<(two?2:1);s++){const left=two?2-s:1,first=s?out[0]:-1,L=open0(g,b,c,first);if(!L.length)break;
+    const mb=model(g,b);let C=L.filter(i=>mb[i]<0),m;
+    if(!C.length){   // only points in my own zones are left: the one that joins the most of my groups
+      let bv=-1;mark++;const id=new Int16Array(g.N).fill(-1);for(let i=0;i<g.N;i++)if(b[i]===c&&SEEN[i]!==mark){flood(g,b,i,c,true);for(let a=0;a<fN;a++)id[STK[a]]=i;}
+      for(const i of L){const S=new Set();for(let k=6*i;k<6*i+g.deg[i];k++)if(id[g.nb[k]]>=0)S.add(id[g.nb[k]]);if(S.size>bv){bv=S.size;m=i;}}}
+    else if(C.length===1)m=C[0];
+    else{const tell=typeof aiBest==='function'&&!s?(r,k)=>{globalThis.__aiN=k;}:null;
+      const r=mcts(g,mb,c,left,first,C,Math.round(sims*(s?.4:.6)),tell),i=bestOf(r);m=r.mv[i];q=r.w[i]/Math.max(1,r.n[i]);
+      let d=0;for(let x=r;x;){d++;x=x.kids[bestOf(x)];}if(d>depth)depth=d;}
+    out.push(m);put0(g,b,m,c);}
+  if(!out.length)return pass(0,'pass');
+  return {move:P.names?out.map(i=>P.names[i]).join('/'):out,score:logit(q),q,depth};}
+return {search,geo,winner,open0,put0};
+}
+/*AIEND*/
+// Levels (19.12.2026, PROVISIONAL: not matched against players): simulations a turn, six to eight times more from one
+// level to the next; each beat the one below it in most of a few short matches (Node, 76 points). The strongest takes
+// 1 to 2 s a turn on the reference Mac. A level is an amount of work, never a time.
+const LEVELS={l0:{sims:300},l1:{sims:2000},l2:{sims:12000},l3:{sims:90000}};
+const HINT={...LEVELS.l3};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche Monte-Carlo (UCT et RAVE)",en:"Monte Carlo search (UCT and RAVE)",es:"búsqueda Monte Carlo (UCT y RAVE)"};
+const levelDesc=o=>['lvd_mc',o.sims.toLocaleString(lang)];
+const aiPos=st=>{const g=BS.geo(st.size);return {size:st.size,b:Array.from(st.b),c:st.turn,n:st.n,passes:st.passes,nb:g.cells.map(c=>c.nb),per:g.per,names:g.cells.map(c=>c.name)};};
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>BluestoneAI.toString()+'\nconst BA=BluestoneAI();function aiSearch(pos,opt){return BA.search(pos,opt);}';
+// The computer's opinion: its score is a logit of its winning chances (×3)
+function evalInfo(r,st){if(st&&st.n===0)return null;const s=r.score;if(s>=1000)return {k:'ai_win'};if(s<=-1000)return {k:'ai_lost'};
+  return {k:Math.abs(s)<=.6?'ai_eq':s>0?(s>2.1?'ai_much':'ai_better'):(s<-2.1?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const SIZES=[76,108,141],sizeOpts=()=>SIZES.map(n=>`<option value="${n}">${t('size_'+n)}</option>`).join('');
+const GAME={id:'bluestone',seatCol:s=>s?'cWhite':'cBlack',
+  size:'bluestone',i18n:BS_I18N,
+  rules:REGLES.rules,
+  form:p=>{const r=REGLES.rules({size:+$(p+'Size').value});LS.set('bluestone-size',r.size);return r;},
+  replay:bsGameReplay,legal:REGLES.legal,whyText:finText,
+  // a move as the page or the computer writes it: its canonical code (the order of two stones that take nothing is free)
+  enc:mv=>{const st=view?replay(view,view.moves,view.result).st:null;return st&&BS.legal(st,String(mv))||String(mv);},
+  describe,newUi,preparing,cancel:cancelPrep,
+  again:mv=>/^[a-z]\d+$/.test(String(mv)),   // a single stone awaiting confirmation: a second click on it plays it
+  pendText,pendBtns,
+  board:bsBoard,turnStatus:bsTurnStatus,
+  playerCard,logNode,logText,
+  rulesTxt:r=>t('size_'+r.size),
+  applyStatic:()=>{for(const p of ['c','a','f','t']){const s=$(p+'Size');if(!s)continue;const v=s.value||homeSize();s.innerHTML=sizeOpts();s.value=v;}},
+  home:()=>{shown=null;drawBoard();},
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||BluestoneAI()).search(aiPos(st),opt),
+  evalInfo};
+for(const p of ['c','a','f','t'])if($(p+'Size'))$(p+'Size').addEventListener('change',e=>{LS.set('bluestone-size',+e.target.value);if(!view)GAME.home();});
+coreStart();
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>

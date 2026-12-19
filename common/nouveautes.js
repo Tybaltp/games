@@ -7,6 +7,10 @@
 //   l    facultatif : la page concernée, par exemple 'slither.html'
 // N'annoncer que ce qui est en ligne sur waya.games. Puis monter ?v= de ce fichier dans nouveautes.html.
 const NOUVEAUTES = [
+  { d: '2026-12-19', t: 'jeu', l: 'bluestone.html',
+    fr: 'Bluestone, de Craig Duncan, rejoint les jeux en beta : deux pierres par tour pour relier un même groupe au plus de pierres bleues du bord. En ligne, contre l’ordinateur ou à deux sur le même écran.',
+    en: 'Bluestone, by Craig Duncan, joins the games in beta: two stones a turn to link a single group to as many of the blue stones around the board as you can. Online, against the computer or two on the same screen.',
+    es: 'Bluestone, de Craig Duncan, se suma a los juegos en beta: dos piedras por turno para unir un mismo grupo al mayor número de piedras azules del borde. En línea, contra el ordenador o entre dos en la misma pantalla.' },
   { d: '2026-12-18', t: 'fonction', l: 'beta.html',
     fr: 'Tous les jeux en beta se jouent maintenant en ligne, contre un autre joueur.',
     en: 'All the games in beta can now be played online, against another player.',
