@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="fr" data-band="bas"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Battle of LITS</title>
+<link rel="icon" href="img/onglet.png" sizes="64x64" type="image/png">
+<link rel="icon" href="img/onglet.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/onglet-180.png">
+<script src="common/theme.js?v=8"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined')document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<link rel="stylesheet" href="common/games.css?v=65">
+<link rel="stylesheet" href="common/site.css?v=22">
+<style>
+/* Battle of LITS: palette (light, dark), board, symbols and pieces; the shared layout is in common/games.css. X (sx) and O
+   (so) are the symbols' colours, not the seats': the swap exchanges them. The four shapes: kL kI kT kS, with their edges */
+:root{
+  --bg:#ecebe6;--panel:#f7f6f2;--ink:#22252a;--muted:#676a70;--line:#d4d2ca;
+  --accent:#2c6e63;--accent-ink:#ffffff;--danger:#b3261e;
+  --board:#dcdad2;--board-edge:#cfccc2;--cell:#fbfaf6;--cell-edge:#d9d6cc;--lab:#74726a;
+  --sx:#b8322b;--so:#24508f;--mk:#22252a;
+  --kL:#e3a94b;--kLe:#9a6510;--kI:#8db56a;--kIe:#4c7130;--kT:#b08cc6;--kTe:#6b4585;--kS:#74aebd;--kSe:#2e6777;
+  --board-ar:1/1;color-scheme:light;   /* set by the page from the board's viewBox */
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#191b1d;--panel:#222528;--ink:#e8e8e4;--muted:#9da1a5;--line:#383c40;
+  --accent:#7cc7b8;--accent-ink:#0c2621;--danger:#ef8579;
+  --board:#282b2e;--board-edge:#202326;--cell:#33373b;--cell-edge:#464b50;--lab:#9da1a5;
+  --sx:#ff8a7c;--so:#8fbcff;--mk:#f1f1ec;
+  --kL:#b98227;--kLe:#f0c778;--kI:#5f8541;--kIe:#b4d694;--kT:#83609a;--kTe:#d3b4e6;--kS:#417b8a;--kSe:#a0d3e0;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#191b1d;--panel:#222528;--ink:#e8e8e4;--muted:#9da1a5;--line:#383c40;
+  --accent:#7cc7b8;--accent-ink:#0c2621;--danger:#ef8579;
+  --board:#282b2e;--board-edge:#202326;--cell:#33373b;--cell-edge:#464b50;--lab:#9da1a5;
+  --sx:#ff8a7c;--so:#8fbcff;--mk:#f1f1ec;
+  --kL:#b98227;--kLe:#f0c778;--kI:#5f8541;--kIe:#b4d694;--kT:#83609a;--kTe:#d3b4e6;--kS:#417b8a;--kSe:#a0d3e0;color-scheme:dark;}
+.board,html.ingame:not(.wide) .board{background:radial-gradient(120% 90% at 50% 35%,var(--board),var(--board-edge));border-color:transparent;border-radius:14px}
+.board [data-i]{cursor:default}
+.board .pt{cursor:pointer}
+.board text.coord{fill:var(--lab);font-family:var(--f-mono)}
+.board text.num{fill:var(--ink);font-family:var(--f-mono);font-weight:600}
+.slot .bgd{fill:var(--panel);stroke:var(--line)}
+.slot.pt:hover .bgd{stroke:var(--accent)}
+.slot.on .bgd{stroke:var(--accent);stroke-width:2.4;fill:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.slot.no{opacity:.36}
+.slot:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* players' cards: the seat's symbol instead of the seat dot, and how many of them are in sight */
+.player .dot.sg{background:none;border:0;border-radius:0;box-shadow:none;width:17px;height:17px;flex:none;display:inline-block}
+.sg svg{display:block;width:100%;height:100%}
+.player .cnt{font-size:.78rem;color:var(--muted);white-space:nowrap}.player .cnt b{font-size:1.12rem;color:var(--ink);font-variant-numeric:tabular-nums}
+/* move list: the mover's symbol, the piece as it was placed, its cells */
+ol.log .blm{display:inline-flex;align-items:center;gap:6px;min-width:0;font-variant-numeric:tabular-nums}
+ol.log .blm .sg{width:12px;height:12px;flex:none}ol.log .blm .pc{width:26px;height:20px;flex:none}ol.log .blm .tag{color:var(--muted)}
+/* phones, in a game: a long name; smaller, and without its label (the site's name has one), so that the « ⋯ » button fits */
+@media (max-width:420px){html.ingame:not(.wide) .wh .wg{font-size:.84rem}html.ingame:not(.wide) .wh .wg .gbeta{display:none}html.ingame:not(.wide) header{gap:4px}}
+</style>
+<style>
+/* accueil : ce qui est propre à Battle of LITS ; le reste dans common/accueil.css. Le fond : un morceau de plateau en cours
+   de partie (img/accueil/battleoflits.svg) ; cadres de mode à la couleur de l'étiquette du jeu (common/cards.css). */
+:root{--accImgL:url(../img/accueil/battleoflits.svg);--accImgD:url(../img/accueil/battleoflits-dark.svg);--accWoodL:transparent;--accWoodD:transparent;--accR:1;--accTintL:#2c6e63;--accTintD:#7cc7b8}
+</style>
+<link rel="stylesheet" href="common/accueil.css?v=6">
+</head><body>
+<div class="wrap">
+<header><h1><a class="crumb" id="crumbHome" href="index.html">waya</a><span class="sep">/</span><a class="gname" id="crumbGame" href="battleoflits.html"><b id="ttl" style="font-weight:inherit">Battle of LITS</b></a></h1><div class="seg" role="group" aria-label="Langue / Language"><div class="langdd"><button type="button" class="langBtn" aria-haspopup="menu" aria-expanded="false">FR</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" data-lang="fr">Français</button><button type="button" role="menuitem" data-lang="en">English</button><button type="button" role="menuitem" data-lang="es">Español</button></div></div></div><button type="button" class="optbtn" id="optBtn" data-i18n-t="opts" aria-controls="side" aria-expanded="false">⋯</button></header>
+<div class="status" id="status" aria-live="polite">Loading…</div>
+
+<section class="view" id="setup">
+  <div class="home">
+    <p class="lede noinv"><span data-i18n="by"></span></p>
+    <div class="card primary-card" id="newCard">
+      <div class="newHead" id="newHead" hidden><h2 id="newTitle" data-i18n="pickOpp">Against whom?</h2><button type="button" class="back" id="newBack" data-i18n="back">Back</button></div>
+      <div class="homeMain" id="homeMain">
+        <div class="resumeIn" id="resumeCard" hidden></div>
+        <button class="primary big" type="button" id="playBtn" data-i18n="playGo">Play</button>
+        <button class="big" type="button" id="anaBtn" data-i18n="analyse">Analyse</button>
+        <details class="sub" id="joinD"><summary class="noinv" data-i18n="haveInvite">I have an invitation code</summary>
+          <form class="form" id="joinForm">
+            <label for="jCode" class="noinv"><span data-i18n="code">Game code</span><input id="jCode" class="txt" placeholder="bl-k7m2q" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+            <label for="jName"><span data-i18n="nick">Your nickname</span><input id="jName" maxlength="24" autocomplete="nickname" class="txt"></label>
+            <div class="confirm"><button class="primary" type="submit" id="jPlay" data-i18n="play">Play</button><button type="button" id="jWatch" data-i18n="watch">Watch</button></div>
+            <p class="hint err" id="joinErr"></p>
+          </form>
+          <p class="hint noinv" data-i18n="linkHint">With an invitation link, the page connects on its own.</p>
+        </details>
+      </div>
+      <label class="lvl" for="modeSel" id="modeWrap" hidden><span data-i18n="modeOpt">Game mode</span><select id="modeSel"><option value="link" data-i18n="m_link">Invite with a link</option><option value="ai" data-i18n="m_ai">Computer</option><option value="face" data-i18n="m_face">Face to face</option></select></label>
+      <p class="hint" id="modeTxt" hidden></p>
+      <div class="form" id="nameWrap" hidden><label for="hName"><span data-i18n="nick">Your nickname</span><input id="hName" maxlength="24" autocomplete="nickname" class="txt"></label></div>
+      <div class="picks" id="anaPick" hidden>
+        <button type="button" class="pick" data-pick="free"><b data-i18n="a_free">New analysis</b><span data-i18n="a_freeTxtN">Both sides on this screen: stepping back, variations.</span></button>
+        <button type="button" class="pick" data-pick="load"><b data-i18n="a_load">Load a game</b><span data-i18n="a_loadTxt">An SGF file: a finished game to replay, or an unfinished one to go on with.</span></button>
+      </div>
+      
+      
+      <form class="form" id="createForm" hidden>
+        
+        <label for="cFirst"><span data-i18n="firstIs">Who starts</span><select id="cFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="opp" data-i18n="opp">My opponent</option></select></label>
+        <label for="cTc"><span data-i18n="tc">Time control</span><select id="cTc"></select></label>
+        <button class="primary" type="submit" data-i18n="createBtn">Create game</button>
+      </form>
+      <form class="form" id="aiForm" hidden>
+        <label for="aFirst"><span data-i18n="firstIs">Who starts</span><select id="aFirst"><option value="rnd" selected data-i18n="rnd">Random</option><option value="me" data-i18n="me">Me</option><option value="ai" data-i18n="computer">The computer</option></select></label>
+        <label for="aLevel"><span data-i18n="level">Level</span><select id="aLevel"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="faceForm" hidden>
+        <label for="fTc"><span data-i18n="tc">Time control</span><select id="fTc"></select></label>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="testForm" hidden>
+        <button class="primary" type="submit" data-i18n="play">Play</button>
+      </form>
+      <form class="form" id="loadForm" hidden>
+        <label for="sgfFile"><span data-i18n="sgfFile">SGF file</span><input type="file" id="sgfFile" accept=".sgf,application/x-go-sgf,text/plain" class="txt"></label>
+        <p class="hint err" id="sgfErr"></p>
+        <button class="primary" type="submit" data-i18n="sgfLoadBtn">Load the game</button>
+      </form>
+    </div>
+    
+    
+    
+    
+    <details id="rulesHome" class="noinv"></details>
+  </div>
+</section>
+
+<section class="view" id="game" hidden>
+<main>
+  <div class="boardwrap">
+    <div class="players" id="playersTop"><div class="player" id="pl0"></div><div class="player" id="pl1"></div></div>
+    <div class="boardarea"><div class="board"><svg id="svg" viewBox="0 0 700 500" role="img" aria-label="Battle of LITS board"></svg></div></div>
+    <div class="navbar" id="nav" hidden><button type="button" id="navFirst" data-i18n-t="nav_first">⏮︎</button><button type="button" id="navBrP" data-i18n-t="nav_brP" hidden>⏪︎</button><button type="button" id="navPrev" data-i18n-t="nav_prev">◀</button><span class="navmid"><button type="button" class="navalt" id="navAltU" data-i18n-t="nav_altU" hidden>▲</button><span class="navpos" id="navPos"></span><button type="button" class="navalt" id="navAltD" data-i18n-t="nav_altD" hidden>▼</button></span><button type="button" id="navNext" data-i18n-t="nav_next">▶</button><button type="button" id="navBrN" data-i18n-t="nav_brN" hidden>⏩︎</button><button type="button" id="navLast" data-i18n-t="nav_last">⏭︎</button></div>
+    <div class="notice" id="notice"></div>
+    <form class="nameov" id="nameOv" hidden><div class="card"><h2 id="nameOvT"></h2><p class="hint" id="nameOvTxt"></p><div class="form"><label for="nameOvIn"><span data-i18n="nick">Your name</span><input id="nameOvIn" maxlength="24" autocomplete="nickname" class="txt"></label></div><div class="confirm"><button type="submit" class="primary" id="nameOvGo"></button><button type="button" id="nameOvAnon" data-i18n="anon" hidden>Anonymous</button></div></div></form>
+  </div>
+  <aside class="side" id="side" tabindex="-1">
+    <div class="players side-only" id="playersSide"></div>
+    <!-- wide screens: the action bar (#notice) is moved here, under the players (layoutMode); the rest scrolls -->
+    <div class="sidescroll" id="sideScroll">
+    <details id="inviteBox" hidden><summary id="inviteSum" data-i18n="invite">Invite</summary>
+      <div id="invPart">
+      <!-- one row per code: the code in clear, then « copy the code » and « copy the link » (the links stay in hidden fields) -->
+      <div id="linksBox" class="vh" hidden><div id="oppLink"><input id="codeP" readonly tabindex="-1" aria-hidden="true"></div><div id="watchLinkBox"><input id="codeW" readonly tabindex="-1" aria-hidden="true"></div></div>
+      <div class="coderow" id="codePBox"><span class="hint" data-i18n="cGame">Opponent</span><input class="codetxt" id="codeC" readonly aria-label="Game code"><span class="cbtns"><button type="button" data-copy="codeC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeP" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <div class="coderow" id="codeWBox"><span class="hint" data-i18n="cWatch">Spectators</span><input class="codetxt" id="codeWC" readonly aria-label="Code for spectators"><span class="cbtns"><button type="button" data-copy="codeWC" data-i18n="cCode" data-i18n-t="copyCode">Code</button><button type="button" class="lnk" data-copy="codeW" data-i18n="cLink" data-i18n-t="copyLink">Link</button></span></div>
+      <p class="hint" id="fileNote" hidden data-i18n="fileNote">This file is open from your disk, so links will not work for anyone else. Send them this HTML file and the code: they open it, enter the code and choose Play or Watch.</p>
+      <p class="hint" id="hostNote" data-i18n="hostNote">The game runs in your browser; if you drop out, your opponent takes over.</p>
+      </div>
+    </details>
+    <div class="card" id="startCard" hidden><h2 data-i18n="start">Start</h2><p class="hint" id="startTxt"></p><div class="confirm"><button type="button" class="primary" id="startBtn" data-i18n="startBtn">Start the game</button></div></div>
+    <div class="card" id="endCard" hidden>
+      <p class="hint" id="rmTxt" hidden></p>
+      <div class="confirm" id="rmBox"><button type="button" class="primary" id="newGame" data-i18n="rematch">Rematch</button></div>
+      <div class="confirm" id="rmAsk" hidden><button type="button" id="rmNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="rmYes" data-i18n="accept">Accept</button></div>
+      <div class="confirm" id="rmWait" hidden><button type="button" id="rmCancel" data-i18n="cancel">Cancel</button></div>
+      <div class="confirm"><button type="button" id="homeBtn" data-i18n="home">Home</button></div>
+    </div>
+    <details class="chat" id="chatBox" hidden open><summary id="chatSum" data-i18n="chat">Chat</summary><p class="wline" id="watchLine"></p><ul class="chatlist" id="chatList" aria-live="polite"></ul><p class="hint" id="chatHint" hidden></p><form class="chatform" id="chatForm" autocomplete="off"><input id="chatIn" class="txt" maxlength="200" aria-label="Message"><button type="submit" id="chatGo" data-i18n="chatSend">Send</button></form><button type="button" id="chatName" data-i18n="chatName" hidden>Choose a name to write</button><div class="voicein" id="voiceBox" hidden><button type="button" id="voiceAsk" data-i18n="vAsk">Offer voice chat</button><p class="hint" id="voiceTxt" hidden></p><div class="confirm" id="voiceIn" hidden><button type="button" id="voiceNo" data-i18n="decline">Decline</button><button type="button" class="primary" id="voiceYes" data-i18n="accept">Accept</button></div><button type="button" id="voiceCancel" data-i18n="cancel" hidden>Cancel</button><div class="voicectl" id="voiceCtl" hidden><button type="button" id="voiceMute">🎙</button><input type="range" id="voiceVol" min="0" max="100" step="5"><button type="button" class="danger" id="voiceHang" data-i18n="vHang">Hang up</button></div></div></details>
+    <details class="opts" id="myCard" hidden open><summary data-i18n="options">Options</summary>
+      <div class="confirm" id="resignBox"><button type="button" class="danger" id="resign" data-i18n="resign">Resign</button></div>
+      <div class="confirm" id="resignAsk" hidden><button type="button" id="resignNo" data-i18n="resignNo">Keep playing</button><button type="button" class="danger" id="resignYes" data-i18n="resignYes">Confirm resignation</button></div>
+      <div id="aiBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <label class="lvl" for="gLevel"><span data-i18n="level">Level</span><select id="gLevel"></select></label>
+        <p class="hint" id="aiInfo"></p>
+      </div>
+      <label class="toggle" for="needConfirm"><input type="checkbox" id="needConfirm" checked> <span data-i18n="needConfirm">Confirm each move</span></label>
+      <div class="toggle" style="cursor:default"><label class="toggle" for="sndOn"><input type="checkbox" id="sndOn"> <span data-i18n="sounds">Sounds</span></label><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Sound volume" style="flex:1;min-width:0;accent-color:var(--accent)"></div>
+      <label class="toggle" for="coordOn"><input type="checkbox" id="coordOn"> <span data-i18n="coords">Coordinates</span></label>
+    </details>
+    <details id="movesBox"><summary data-i18n="moves">Moves</summary><ol class="log" id="log"></ol></details>
+    <details id="rules"></details>
+    </div>
+  </aside>
+</main>
+<div class="sheetbg" id="sheetBg" hidden></div>
+</section>
+</div>
+<script src="common/ice.js?v=1"></script>
+<script src="common/entete.js?v=15"></script>
+<script src="common/core.js?v=148"></script>
+<script src="common/codes.js?v=33"></script>
+<script src="common/salle.js?v=30"></script>
+<script>
+// ===== Battle of LITS =====
+// The rules engine was written first after maquettes/gabarit-moteur (Dropbox: Projets/Jeux/moteurs/battleoflits-moteur.js,
+// 19.12.2026, with its sources) and checked against a second calculation written apart; its section below is taken as it is.
+// The board, the input and the texts are written around it. No computer for now.
+/*REGLES*/   // le moteur, pris tel quel par le serveur de parties, jusqu'au repère de fin
+// Dans cette section : ni page, ni texte affiché, ni recherche d'un bon coup. Le seul hasard est BL.setup, le plateau de
+// départ, tiré avant la partie par qui la crée (le serveur en ligne, la page sur un seul écran) et rangé dans les règles.
+// Tous les noms de premier niveau commencent par BL / bl.
+const BL=(()=>{
+ const SIZE=10,CELLS=100,HALF=50,EACH=5,SHAPES=['L','I','T','S'];   // st.left[k] : pièces restantes de la forme SHAPES[k]
+ const name=i=>String.fromCharCode(97+i%SIZE)+(SIZE-Math.floor(i/SIZE));
+
+ // ---- Le départ : une chaîne de 50 signes, 15 x, 15 o et 20 points ; la case i et la case 99 - i portent le même signe.
+ function validSetup(s){return typeof s==='string'&&/^[xo.]{50}$/.test(s)&&s.split('x').length===16&&s.split('o').length===16;}
+ // un départ au hasard, uniforme (rand : facultatif, un générateur entre 0 et 1, pour les essais)
+ function setup(rand){
+  rand=rand||(()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296);
+  const a=('x'.repeat(15)+'o'.repeat(15)+'.'.repeat(20)).split('');
+  for(let i=HALF-1;i>0;i--){const j=Math.floor(rand()*(i+1));const x=a[i];a[i]=a[j];a[j]=x;}
+  return a.join('');
+ }
+ // le signe de chaque case : 0 X, 1 O, -1 rien
+ function signs(s){const g=new Int8Array(CELLS).fill(-1);
+  for(let i=0;i<HALF;i++){const v=s[i]==='x'?0:s[i]==='o'?1:-1;g[i]=v;g[CELLS-1-i]=v;}
+  return g;}
+
+ // ---- rules(src) : le départ s'il est valide, sinon null (une partie sans départ ne se joue pas : init refuse).
+ function rules(src){const s=src&&src.setup;return{setup:validSetup(s)?s:null};}
+
+ // ---- Géométrie : les orientations de chaque forme, et toutes les poses possibles sur un plateau vide.
+ const BASE={L:[[0,0],[1,0],[2,0],[2,1]],I:[[0,0],[1,0],[2,0],[3,0]],T:[[0,0],[0,1],[0,2],[1,1]],S:[[0,1],[0,2],[1,0],[1,1]]};   // [rangée, colonne]
+ const norm=c=>{const r0=Math.min(...c.map(x=>x[0])),c0=Math.min(...c.map(x=>x[1]));return c.map(([r,k])=>[r-r0,k-c0]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);};
+ const ORI={};   // ORI[forme] = les orientations distinctes [[rangée, colonne] × 4], l'endroit (quarts de tour) puis l'envers
+ for(const s of SHAPES){const L=[],seen=new Set();let c=BASE[s];
+  for(let m=0;m<2;m++){for(let k=0;k<4;k++){const n=norm(c),key=n.join(';');if(!seen.has(key)){seen.add(key);L.push(n);}c=c.map(([r,x])=>[x,-r]);}
+   c=BASE[s].map(([r,x])=>[r,-x]);}
+  ORI[s]=L;}
+ const NB=[];for(let i=0;i<CELLS;i++){const r=Math.floor(i/SIZE),c=i%SIZE,l=[];if(r)l.push(i-SIZE);if(c)l.push(i-1);if(c<SIZE-1)l.push(i+1);if(r<SIZE-1)l.push(i+SIZE);NB.push(l);}
+ const ALL=[],BYCODE={};   // une pose : {code, s (forme), o (orientation), cells (croissantes)}
+ for(const s of SHAPES)ORI[s].forEach((o,k)=>{for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+  if(o.some(([a,b])=>r+a>=SIZE||c+b>=SIZE))continue;
+  const cells=o.map(([a,b])=>(r+a)*SIZE+c+b),code=s+cells.map(name).join(''),p={code,s,o:k,cells};ALL.push(p);BYCODE[code]=p;}});
+
+ // ---- init(r). b : le numéro de la pièce qui couvre chaque case, -1 si aucune ; pcs : les pièces posées {s, cells} ;
+ //      sym : le signe de chaque siège (0 X, 1 O) ; ply : le nombre de tours joués.
+ function init(r){
+  if(!r||!validSetup(r.setup))throw new Error('battleoflits: no valid setup');
+  return{g:signs(r.setup),b:new Int8Array(CELLS).fill(-1),pcs:[],left:[EACH,EACH,EACH,EACH],sym:[0,1],turn:0,ply:0};
+ }
+
+ // ---- la pose p est-elle permise en st ?
+ function fits(st,p){
+  if(!st.left[SHAPES.indexOf(p.s)])return false;
+  const b=st.b,on=i=>b[i]>=0||p.cells.includes(i);
+  for(const i of p.cells)if(b[i]>=0)return false;
+  if(st.pcs.length){
+   let touch=false;
+   for(const i of p.cells)for(const j of NB[i])if(b[j]>=0){if(st.pcs[b[j]].s===p.s)return false;touch=true;}
+   if(!touch)return false;}
+  for(const i of p.cells){const r=Math.floor(i/SIZE),c=i%SIZE;
+   for(let a=r-1;a<=r;a++)for(let d=c-1;d<=c;d++)if(a>=0&&d>=0&&a<SIZE-1&&d<SIZE-1){const q=a*SIZE+d;
+    if(on(q)&&on(q+1)&&on(q+SIZE)&&on(q+SIZE+1))return false;}}
+  return true;
+ }
+ const placements=st=>ALL.filter(p=>fits(st,p));
+ const canSwap=st=>st.ply===1;
+
+ // ---- legalMoves(st) : toutes les poses permises, et l'échange au premier tour du second joueur.
+ function legalMoves(st){const out=placements(st);return canSwap(st)?[{code:'swap'},...out]:out;}
+
+ // ---- legal(st, code) : le code canonique (forme en majuscule, cases dans l'ordre de lecture), ou null. Accepte les
+ //      majuscules, les espaces et les cases dans n'importe quel ordre.
+ function parse(code){
+  if(typeof code!=='string')return null;
+  code=code.replace(/\s+/g,'').toLowerCase();
+  if(!/^[lits](?:[a-j](?:10|[1-9])){4}$/.test(code))return null;
+  const cells=code.slice(1).match(/[a-j]\d+/g).map(s=>(SIZE-+s.slice(1))*SIZE+s.charCodeAt(0)-97).sort((a,b)=>a-b);
+  return BYCODE[code[0].toUpperCase()+cells.map(name).join('')]||null;
+ }
+ function legal(st,code){
+  if(typeof code==='string'&&code.trim().toLowerCase()==='swap')return canSwap(st)?'swap':null;
+  const p=parse(code);return p&&fits(st,p)?p.code:null;
+ }
+
+ // ---- visible(st) : [X visibles, O visibles]
+ function visible(st){const n=[0,0];for(let i=0;i<CELLS;i++)if(st.b[i]<0&&st.g[i]>=0)n[st.g[i]]++;return n;}
+
+ // ---- play(st, code) : code canonique et légal. over.v = {x, o} : les signes visibles à la fin.
+ function play(st,code){
+  const p=st.turn,n={g:st.g,b:st.b.slice(),pcs:st.pcs.slice(),left:st.left.slice(),sym:st.sym.slice(),turn:1-p,ply:st.ply+1};
+  if(code==='swap'){n.sym=[st.sym[1],st.sym[0]];return{st:n,e:{p,code,c:n.sym[p]},last:{cells:[]},over:null};}
+  const m=BYCODE[code];
+  for(const i of m.cells)n.b[i]=n.pcs.length;
+  n.pcs.push({s:m.s,cells:m.cells.slice()});n.left[SHAPES.indexOf(m.s)]--;
+  let over=null;
+  if(!ALL.some(q=>fits(n,q))){const[x,o]=visible(n);
+   over=x===o?{w:p,why:'w_last',v:{x,o}}:{w:n.sym.indexOf(x>o?0:1),why:'w_more',v:{x,o}};}
+  return{st:n,e:{p,code,c:n.sym[p]},last:{cells:m.cells.slice()},over};
+ }
+
+ return{SIZE,CELLS,EACH,SHAPES,ORI,ALL,name,validSetup,setup,rules,init,fits,placements,canSwap,legalMoves,parse,legal,visible,play};
+})();
+function blReplay(rules,moves){
+ return replayKept(rules,moves,{init:r=>BL.init(BL.rules(r)),play:(st,code)=>{const c=BL.legal(st,code);return c===null?null:BL.play(st,c);}});
+}
+// setup : un nouveau départ au hasard ; le serveur le tire pour une table (et pour chaque nouvelle partie), comme à Tintas
+const REGLES={id:'battleoflits',v:1,rules:BL.rules,replay:blReplay,legal:(st,code)=>BL.legal(st,code),setup:()=>BL.setup()};
+/*REGLES-FIN*/
+
+// ---------- strings ----------
+// TEXTES of the engine, kept as they are
+const BL_TEXTES={
+ fr:{nom:'Battle of LITS',phrase:'Couvrez les signes adverses avec des pièces communes : le signe le plus visible à la fin gagne.',
+  regles:['Le plateau, 10 × 10, est tiré au hasard : 30 X et 30 O, placés symétriquement par demi-tour.',
+   'Un joueur a les X, l’autre les O. À son tour, on pose sur quatre cases libres une pièce de la réserve commune : cinq de chaque forme, L, I, T et S. On peut la tourner et la retourner. X commence, où il veut.',
+   'Ensuite, chaque pièce doit toucher par un côté une pièce déjà posée, mais pas une pièce de la même forme, et ne jamais remplir un carré de 2 × 2 cases.',
+   'Après la première pièce, le second joueur peut échanger les camps au lieu de jouer ; l’autre pose alors la deuxième pièce.',
+   'On ne passe pas. Quand plus aucune pièce ne peut se poser, le signe le plus visible gagne ; à égalité, celui qui a posé la dernière pièce.'],
+  fins:{w_more:'plus de signes visibles',w_last:'égalité de signes visibles, dernière pièce posée'},
+  coup:e=>e.code==='swap'?'échange':e.code},
+ en:{nom:'Battle of LITS',phrase:'Cover the opponent’s symbols with shared pieces: the symbol with more left in sight wins.',
+  regles:['The 10 × 10 board is drawn at random: 30 X’s and 30 O’s, placed symmetrically under a half-turn.',
+   'One player has the X’s, the other the O’s. On your turn, place a piece from the shared supply on four free cells: there are five of each shape, L, I, T and S. It may be turned and flipped. X starts, anywhere.',
+   'From then on, each piece must share an edge with a piece already placed, but not with one of the same shape, and must never fill a 2 × 2 square.',
+   'After the first piece, the second player may swap sides instead of playing; the other player then places the second piece.',
+   'There is no passing. When no piece can be placed any more, the symbol with more left in sight wins; if level, whoever placed the last piece.'],
+  fins:{w_more:'more symbols in sight',w_last:'equal symbols in sight, last piece placed'},
+  coup:e=>e.code==='swap'?'swap':e.code},
+ es:{nom:'Battle of LITS',phrase:'Cubre los signos contrarios con piezas comunes: gana el signo que más quede a la vista.',
+  regles:['El tablero, de 10 × 10, se sortea: 30 X y 30 O, colocadas simétricamente por media vuelta.',
+   'Un jugador tiene las X y el otro las O. En tu turno, coloca en cuatro casillas libres una pieza de la reserva común: hay cinco de cada forma, L, I, T y S. Se puede girar y voltear. Empieza X, donde quiera.',
+   'Después, cada pieza debe tocar por un lado una pieza ya colocada, pero no una de la misma forma, y nunca llenar un cuadrado de 2 × 2 casillas.',
+   'Tras la primera pieza, el segundo jugador puede intercambiar los bandos en lugar de jugar; el otro coloca entonces la segunda pieza.',
+   'No se pasa. Cuando ya no se puede colocar ninguna pieza, gana el signo más visible; en caso de empate, quien colocó la última pieza.'],
+  fins:{w_more:'más signos a la vista',w_last:'igualdad de signos a la vista, última pieza colocada'},
+  coup:e=>e.code==='swap'?'intercambio':e.code},
+};
+const BL_I18N={fr:{
+ title:BL_TEXTES.fr.nom,by:"Un jeu de Grant Fikes.",cX:"X",cO:"O",needConfirm:"Confirmer chaque coup",
+ cnt:"visibles",cnt1:"visible",
+ st_pick:"Choisissez une pièce de la réserve.",st_place:"Posez la pièce sur le plateau.",
+ st_swap:"Choisissez une pièce de la réserve, ou échangez les camps.",
+ rot:"Tourner",flipP:"Retourner",swapBtn:"Échanger les camps",
+ p_swap:"Vous prenez les {a}, l’adversaire prend les {b} et joue.",swapLog:"échange",p_mv:"{s} en {c}",
+ rm_ask:"{n} propose une nouvelle partie (nouveau plateau, l'autre joueur commence).",
+ lvd_one:"la pièce qui gagne le plus de signes",lvd_two:"un coup et la meilleure réponse",lvd_ab:"alpha-bêta sur les meilleurs coups, profondeur {n}",lvd_max:"alpha-bêta sur les meilleurs coups, le plus loin possible, fin calculée",
+ boardLbl:"Plateau de Battle of LITS",slotLbl:"Pièce {s}, {n} en réserve",
+ rules:`<summary>Règles en bref</summary><ul>${BL_TEXTES.fr.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Clavier : R tourne la pièce, F la retourne. Notation : la forme, puis ses quatre cases.</p>`
+},en:{
+ title:BL_TEXTES.en.nom,by:"A game by Grant Fikes.",cX:"X",cO:"O",needConfirm:"Confirm each move",
+ cnt:"in sight",cnt1:"in sight",
+ st_pick:"Choose a piece from the supply.",st_place:"Place the piece on the board.",
+ st_swap:"Choose a piece from the supply, or swap sides.",
+ rot:"Turn",flipP:"Flip",swapBtn:"Swap sides",
+ p_swap:"You take the {a}’s; your opponent takes the {b}’s and plays.",swapLog:"swap",p_mv:"{s} on {c}",
+ rm_ask:"{n} offers a new game (new board, the other player starts).",
+ lvd_one:"the piece that wins the most symbols",lvd_two:"one move and the best answer",lvd_ab:"alpha-beta on the best moves, depth {n}",lvd_max:"alpha-beta on the best moves, as far as it can, the end worked out",
+ boardLbl:"Battle of LITS board",slotLbl:"Piece {s}, {n} in the supply",
+ rules:`<summary>Rules in brief</summary><ul>${BL_TEXTES.en.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Keyboard: R turns the piece, F flips it. Notation: the shape, then its four cells.</p>`
+},es:{
+ title:BL_TEXTES.es.nom,by:"Un juego de Grant Fikes.",cX:"X",cO:"O",needConfirm:"Confirmar cada jugada",
+ cnt:"a la vista",cnt1:"a la vista",
+ st_pick:"Elige una pieza de la reserva.",st_place:"Coloca la pieza en el tablero.",
+ st_swap:"Elige una pieza de la reserva, o intercambia los bandos.",
+ rot:"Girar",flipP:"Voltear",swapBtn:"Intercambiar bandos",
+ p_swap:"Tomas las {a}; el adversario toma las {b} y juega.",swapLog:"intercambio",p_mv:"{s} en {c}",
+ rm_ask:"{n} propone una nueva partida (nuevo tablero, empieza el otro jugador).",
+ lvd_one:"la pieza que gana más signos",lvd_two:"una jugada y la mejor respuesta",lvd_ab:"alfa-beta sobre las mejores jugadas, profundidad {n}",lvd_max:"alfa-beta sobre las mejores jugadas, lo más lejos posible, final calculado",
+ boardLbl:"Tablero de Battle of LITS",slotLbl:"Pieza {s}, {n} en la reserva",
+ rules:`<summary>Reglas en breve</summary><ul>${BL_TEXTES.es.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Teclado: R gira la pieza, F la voltea. Notación: la forma y sus cuatro casillas.</p>`
+}};
+for(const L of ['fr','en','es'])Object.assign(BL_I18N[L],BL_TEXTES[L].fins);
+const SN=c=>t(c?'cO':'cX');   // a symbol's name
+const cellsTxt=code=>code.slice(1).match(/[a-j]\d+/g).join(' ');
+const logText=e=>(BL_TEXTES[lang]||BL_TEXTES.en).coup(e);
+const describe=mv=>mv==='swap'?t('swapLog'):t('p_mv',{s:mv[0],c:cellsTxt(mv)});
+
+// ---------- the starting board ----------
+// The rules carry it (setup); without a valid one (the home page, a fresh analysis with nothing saved) one is drawn once for
+// the page. Every new game draws its own.
+let fbSetup=null;
+const setupOf=g=>g&&BL.validSetup(g.setup)?g.setup:(fbSetup=fbSetup||REGLES.setup());
+const blRules=g=>({setup:setupOf(g)});
+
+// ---------- preparing a move ----------
+// A shape is taken from the supply, turned and flipped, then put down: touching a cell puts the piece on the legal
+// placement that covers it, the one whose centre is there first (CTR), so that every legal placement can be reached and
+// only those. Orientations without any legal placement are skipped by Turn and Flip.
+// ORIENT: the orientation each shape was last left in (kept from one turn to the next)
+const ORIENT={L:0,I:0,T:0,S:0},CTR={},SH=BL.SHAPES;
+for(const s of SH)CTR[s]=BL.ORI[s].map(o=>{const r=o.reduce((a,c)=>a+c[0],0)/4,k=o.reduce((a,c)=>a+c[1],0)/4;let b=0,d=1e9;
+  o.forEach((c,i)=>{const e=(c[0]-r)**2+(c[1]-k)**2;if(e<d-1e-9){d=e;b=i;}});return b;});
+const oriKey=c=>{const r=Math.min(...c.map(x=>x[0])),k=Math.min(...c.map(x=>x[1]));return c.map(x=>(x[0]-r)+','+(x[1]-k)).sort().join(';');};
+const oriOf=(s,c)=>{const k=oriKey(c);return BL.ORI[s].findIndex(o=>oriKey(o)===k);};
+const turned=(s,o)=>oriOf(s,BL.ORI[s][o].map(([r,c])=>[c,-r])),flipped=(s,o)=>oriOf(s,BL.ORI[s][o].map(([r,c])=>[r,-c]));
+const legalCache=new WeakMap();
+function legals(st){let L=legalCache.get(st);if(!L)legalCache.set(st,L=BL.placements(st));return L;}
+const legalsOf=(st,s,o)=>legals(st).filter(p=>p.s===s&&(o===undefined||p.o===o));
+function snap(st,s,o,i){const L=legalsOf(st,s,o).filter(p=>p.cells.includes(i));return L.find(p=>p.cells[CTR[s][o]]===i)||L[0]||null;}
+// the next orientation with a legal placement (covering cell i if there is one): op 'r' turns, 'f' flips then turns
+function nextOri(st,s,o,op,i){const seq=[];
+  if(op==='f'){let k=flipped(s,o);if(k===o&&s!=='L'&&s!=='S')return -1;for(let n=0;n<4;n++){if(!seq.includes(k))seq.push(k);k=turned(s,k);}}
+  else{let k=turned(s,o);for(let n=0;n<3;n++){if(k!==o&&!seq.includes(k))seq.push(k);k=turned(s,k);}}
+  if(i>=0){const k=seq.find(k=>snap(st,s,k,i));if(k!==undefined)return k;}
+  const k=seq.find(k=>legalsOf(st,s,k).length);return k===undefined?-1:k;}
+
+// ui: shape (taken from the supply, null), at (the cell touched), pending (the placement, or 'swap', awaiting confirmation),
+// hover (the cell under the mouse, -1)
+const newUi=()=>({shape:null,at:-1,pending:null,hover:-1});
+const preparing=()=>!!(ui.shape||ui.pending);
+// one step back: the piece put down is taken up again, then goes back to the supply
+function cancelPrep(){if(ui.pending){ui.pending=null;ui.at=-1;}else ui.shape=null;renderGame();}
+const confirmOn=()=>$('needConfirm').checked;
+const swapOk=st=>!!st&&BL.canSwap(st);
+let shown=null;   // what the board shows: {d (position), ms (position to act on), mine, over}
+function blBoard({r,d,mine,ms}){const live=navAt===null&&mine;
+  if(!live||ui.pending&&BL.legal(ms,ui.pending)===null||ui.shape&&!legalsOf(ms,ui.shape).length){ui.shape=null;ui.pending=null;ui.at=-1;}
+  shown={d,ms,mine:live};drawBoard();return {};}
+function oriBtns(st){if(!ui.shape)return [];const o=ORIENT[ui.shape],b=[];
+  if(nextOri(st,ui.shape,o,'r',-1)>=0)b.push({id:'bRot',label:'↻ '+t('rot'),on:()=>reorient('r')});
+  if(nextOri(st,ui.shape,o,'f',-1)>=0)b.push({id:'bFlip',label:'⇆ '+t('flipP'),on:()=>reorient('f')});
+  return b;}
+function blTurnStatus({ms,idle,RST}){const s=ui.shape,txt=t(s?'st_place':swapOk(ms)?'st_swap':'st_pick');
+  status(solo()?soloWho(ms.turn,txt):txt,'turn',s?[RST,...oriBtns(ms)]:swapOk(ms)?[{id:'bSwap',label:t('swapBtn'),on:pickSwap},...idle]:idle);}
+const pendText=(mv,st)=>[mv==='swap'?t('p_swap',{a:SN(st.sym[1-st.turn]),b:SN(st.sym[st.turn])}):describe(mv),t('confirmMv')];
+const pendBtns=(mv,ms)=>mv==='swap'?[]:oriBtns(ms);
+function myState(){if(!view||navAt!==null||sending)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
+function pickSwap(){if(!swapOk(myState()))return;dropHint();ui.shape=null;ui.pending='swap';renderGame();}   // always confirmed (charte C14)
+function pickShape(s){const st=myState();if(!st||!legalsOf(st,s).length)return;
+  dropHint();  ui.pending=null;ui.at=-1;ui.hover=-1;
+  if(ui.shape===s)ui.shape=null;
+  else{ui.shape=s;if(!legalsOf(st,s,ORIENT[s]).length)ORIENT[s]=legalsOf(st,s)[0].o;}
+  renderGame();}
+function reorient(op){const st=myState();if(!st||!ui.shape)return;const s=ui.shape,at=ui.pending?ui.at:-1,o=nextOri(st,s,ORIENT[s],op,at);if(o<0)return;
+  ORIENT[s]=o;const p=at>=0?snap(st,s,o,at):null;ui.pending=p?p.code:null;if(!p)ui.at=-1;renderGame();}
+function playerCard(el,p,d){const c=d.st.sym[p],dot=el.querySelector&&el.querySelector('.dot'),n=BL.visible(d.st)[c];
+  if(dot){dot.className='dot sg';dot.title=SN(c);dot.innerHTML=signSvg(c);}
+  const x=document.createElement('div');x.className='cnt';x.innerHTML=`<b>${n}</b> ${t(n===1?'cnt1':'cnt')}`;el.appendChild(x);}
+
+// ---------- input ----------
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}   // taking a piece puts the suggestion away
+// Analysis (core): the other variations of the move shown are marked on their piece's centre; a click there switches to it
+const centre=p=>p.cells[CTR[p.s][p.o]];
+function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
+  for(const c of anaAlts()){const p=BL.parse(c);if(p)out.set(centre(p),c);}return out;}
+function onCell(i,touch){if(!view)return;const ac=preparing()?undefined:altCells().get(i);if(ac!==undefined){anaAltGo(ac);return;}
+  const st=myState();if(!st)return;
+  if(ui.pending&&ui.pending!=='swap'&&BL.parse(ui.pending).cells.includes(i)){pendAgain();return;}
+  if(!ui.shape)return;
+  const p=snap(st,ui.shape,ORIENT[ui.shape],i);
+  if(!p){if(ui.pending)cancelPrep();return;}
+  if(!confirmOn()&&!touch){send(p.code);return;}
+  ui.pending=p.code;ui.at=i;renderGame();}
+$('needConfirm').checked=LS.get('battleoflits-confirm',true)!==false;
+$('needConfirm').onchange=e=>{LS.set('battleoflits-confirm',e.target.checked);};
+let lastPT='mouse';
+$('svg').addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';});
+$('svg').addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-i],[data-s]');const touch=lastPT==='touch';lastPT='mouse';
+  if(!c)return;if(c.dataset.s)pickShape(c.dataset.s);else onCell(+c.dataset.i,touch);});
+$('svg').addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-s]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const s=c.dataset.s;pickShape(s);const n=$('svg').querySelector(`[data-s="${s}"]`);if(n)n.focus();}});
+document.addEventListener('keydown',e=>{if(!view||!ui||!ui.shape||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')||e.target&&e.target.isContentEditable)return;
+  const k=String(e.key).toLowerCase();if(k==='r'||k==='f'){e.preventDefault();reorient(k);}});
+function hoverAt(i){if(i===ui.hover)return;ui.hover=i;drawHover();}
+if(window.matchMedia&&window.matchMedia('(hover:hover)').matches){
+  $('svg').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!ui)return;const c=e.target.closest&&e.target.closest('[data-i]');hoverAt(c?+c.dataset.i:-1);});
+  $('svg').addEventListener('pointerleave',()=>{if(ui)hoverAt(-1);});}
+
+// ---------- drawing ----------
+const NS='http://www.w3.org/2000/svg',U=30,N=BL.SIZE;
+function el(tg,a,p){const e=document.createElementNS(NS,tg);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+// a symbol of radius r centred on (x, y): c = 0 X, 1 O
+const signD=(c,x,y,r)=>c?`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`:`M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}`;
+const signCol=c=>c?'var(--so)':'var(--sx)';
+const signSvg=c=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${signD(c,10,10,c?7:6.4)}" fill="none" stroke="${signCol(c)}" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+// the outline of a piece, as one path: cells [[row, column]…], cell size u, origin (x, y), drawn d inside the cells' edge
+function outline(cells,u,x,y,d){const on=new Set(cells.map(c=>c.join())),has=(r,c)=>on.has(r+','+c),nx=new Map();
+  for(const [r,c] of cells){   // the sides without a neighbour, clockwise
+    if(!has(r-1,c))nx.set(r+','+c,[r,c+1,0,1]);if(!has(r,c+1))nx.set(r+','+(c+1),[r+1,c+1,1,0]);
+    if(!has(r+1,c))nx.set((r+1)+','+(c+1),[r+1,c,0,-1]);if(!has(r,c-1))nx.set((r+1)+','+c,[r,c,-1,0]);}
+  const k0=nx.keys().next().value,P=[];let k=k0,prev=null,first=null;
+  do{const [r,c,dr,dc]=nx.get(k),[a,b]=k.split(',').map(Number);
+    if(prev&&(prev[0]!==dr||prev[1]!==dc))P.push([a,b,prev,[dr,dc]]);else if(!prev)first=[a,b,[dr,dc]];
+    prev=[dr,dc];k=r+','+c;}while(k!==k0);
+  if(prev[0]!==first[2][0]||prev[1]!==first[2][1])P.push([first[0],first[1],prev,first[2]]);
+  // a corner moves inwards along the two sides' inner normals (clockwise: the inside is on the right of the side)
+  return 'M'+P.map(([r,c,p,q])=>`${+(x+c*u+d*(-p[0]-q[0])).toFixed(2)} ${+(y+r*u+d*(p[1]+q[1])).toFixed(2)}`).join('L')+'Z';}
+const rc=i=>[Math.floor(i/N),i%N];
+const piecePath=(cells,d)=>outline(cells.map(rc),U,0,0,d);
+function piece(g,s,cells,a){return el('path',{d:piecePath(cells,1.6),fill:`var(--k${s})`,stroke:`var(--k${s}e)`,'stroke-width':1.6,'stroke-linejoin':'round',...a},g);}
+// a small picture of a piece (move list)
+function pieceSvg(s,cells){const C=cells.map(rc),r=Math.min(...C.map(c=>c[0])),k=Math.min(...C.map(c=>c[1])),Q=C.map(c=>[c[0]-r,c[1]-k]),h=Math.max(...Q.map(c=>c[0]))+1,w=Math.max(...Q.map(c=>c[1]))+1;
+  return `<svg class="pc" viewBox="${(w*10-52)/2} ${(h*10-40)/2} 52 40" aria-hidden="true"><path d="${outline(Q,10,0,0,0)}" fill="var(--k${s})" stroke="var(--k${s}e)" stroke-width="1.6" stroke-linejoin="round"/></svg>`;}
+function logNode(e){const s=document.createElement('span');s.className='blm';const sg=`<span class="sg">${signSvg(e.c)}</span>`;
+  if(e.code==='swap')s.innerHTML=sg+`<span class="tag">⇄ ${t('swapLog')}</span>`;
+  else s.innerHTML=sg+pieceSvg(e.code[0],BL.parse(e.code).cells)+`<span>${cellsTxt(e.code)}</span>`;
+  return s;}
+// The supply: beside the board when its area is wider than tall, under it otherwise
+function traySide(){const a=typeof document.querySelector==='function'?document.querySelector('.boardarea'):null;return !!a&&a.clientHeight>0&&a.clientWidth/a.clientHeight>1.13;}
+function drawBoard(){const svg=$('svg'),foc=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.s;svg.textContent='';svg.setAttribute('aria-label',t('boardLbl'));
+  const sh=shown&&view?shown:null,st=sh?sh.d.st:BL.init(blRules(null)),side=traySide(),m=coordsOn?15:3,W=N*U;
+  const TW=side?76:W,TH=side?W:60,vb=[-m,-3,side?m+W+10+TW+3:W+m+3,side?W+3+m:W+m+6+TH+3];
+  svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
+  const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh&&!preparing()?altCells():new Map(),s=mine?ui.shape:null;
+  const pv=mine?(hintOn()?hintMv:ui.pending):null,pend=pv&&pv!=='swap'?BL.parse(pv):null;   // the move awaiting confirmation, or suggested
+  const reach=new Set();if(s)for(const p of legalsOf(ms,s,ORIENT[s]))for(const i of p.cells)reach.add(i);
+  const cells=el('g',{},svg);
+  for(let i=0;i<N*N;i++){const [r,c]=rc(i),g=el('g',{'data-i':i},cells);
+    if(reach.has(i)||alt.has(i)||pend&&pend.cells.includes(i))g.setAttribute('class','pt');
+    el('rect',{x:c*U,y:r*U,width:U,height:U,fill:'var(--cell)',stroke:'var(--cell-edge)','stroke-width':1},g);
+    // the cells the piece in hand can cover, as it is turned (not on an empty board: all of them)
+    if(reach.has(i)&&!pend&&st.pcs.length)el('rect',{x:c*U+.5,y:r*U+.5,width:U-1,height:U-1,fill:'var(--accent)','fill-opacity':.15},g);
+    if(st.g[i]>=0&&st.b[i]<0)el('path',{d:signD(st.g[i],c*U+U/2,r*U+U/2,st.g[i]?8.4:7.4),fill:'none',stroke:signCol(st.g[i]),'stroke-width':3.4,'stroke-linecap':'round'},g);}
+  if(coordsOn)for(let k=0;k<N;k++){const a={class:'coord','text-anchor':'middle','dominant-baseline':'central','font-size':9.5};
+    el('text',{...a,x:k*U+U/2,y:W+8},svg).textContent=String.fromCharCode(97+k);el('text',{...a,x:-8,y:k*U+U/2},svg).textContent=String(N-k);}
+  const pcs=el('g',{'pointer-events':'none'},svg);
+  for(const p of st.pcs)piece(pcs,p.s,p.cells);
+  // the last move, until a piece is taken: a full frame on its piece
+  const lastC=sh&&sh.d.last&&sh.d.last.cells;
+  if(lastC&&lastC.length&&!(mine&&preparing()))el('path',{d:piecePath(lastC,3.4),fill:'none',stroke:'var(--mk)','stroke-width':2.2,'stroke-linejoin':'round',class:'lastmv'},pcs);
+  // the piece put down, awaiting confirmation: opaque, a dashed frame, and faintly the symbols it covers
+  if(pend){piece(pcs,pend.s,pend.cells);
+    for(const i of pend.cells)if(st.g[i]>=0){const [r,c]=rc(i);el('path',{d:signD(st.g[i],c*U+U/2,r*U+U/2,6.4),fill:'none',stroke:'var(--mk)','stroke-width':2,'stroke-linecap':'round',opacity:.38},pcs);}
+    el('path',{d:piecePath(pend.cells,3.4),fill:'none',stroke:'var(--mk)','stroke-width':2.2,'stroke-dasharray':'5 4','stroke-linejoin':'round',class:'pendmv'},pcs);}
+  for(const [i] of alt){const [r,c]=rc(i);el('circle',{cx:c*U+U/2,cy:r*U+U/2,r:11,fill:'none',stroke:'var(--mk)','stroke-width':2,'stroke-dasharray':'3 3'},pcs);}
+  // the supply: each shape as it is turned, and how many are left
+  SH.forEach((k,j)=>{const n=st.left[j],can=mine&&legalsOf(ms,k).length>0,w=side?TW:(TW-3*6)/4,h=side?(TH-3*6)/4:TH,x=side?W+10:j*(w+6),y=side?j*(h+6):W+m+6;
+    const g=el('g',{class:'slot'+(s===k?' on':'')+(can?' pt':'')+(n===0||mine&&!can?' no':''),'data-s':k,role:'button',tabindex:can?0:-1,'aria-label':t('slotLbl',{s:k,n}),'aria-pressed':s===k?'true':'false','aria-disabled':can?'false':'true'},svg);
+    el('rect',{class:'bgd',x:x+1,y:y+1,width:w-2,height:h-2,rx:8,'stroke-width':1.2},g);
+    const o=BL.ORI[k][ORIENT[k]],hh=Math.max(...o.map(c=>c[0]))+1,ww=Math.max(...o.map(c=>c[1]))+1,q=11.5,cx=side?x+w/2:x+w*.37,cy=side?y+h*.42:y+h/2;
+    el('path',{d:outline(o,q,cx-ww*q/2,cy-hh*q/2,0),fill:`var(--k${k})`,stroke:`var(--k${k}e)`,'stroke-width':1.5,'stroke-linejoin':'round'},g);
+    el('text',{class:'num',x:side?x+w-11:x+w-13,y:side?y+h-11:y+h/2,'text-anchor':'middle','dominant-baseline':'central','font-size':15},g).textContent=String(n);});
+  if(foc){const f=svg.querySelector(`[data-s="${foc}"]`);if(f)f.focus();}
+  el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
+// Under the mouse, in transparency: the piece in hand where a click would put it; nothing where it cannot go
+function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const i=ui?ui.hover:-1;
+  if(!shown||!view||!shown.mine||i<0||ui.pending||!ui.shape||hintOn()||busy==='hint'||sending)return;
+  const p=snap(shown.ms,ui.shape,ORIENT[ui.shape],i);if(p)piece(g,p.s,p.cells,{opacity:.62});}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: alpha-beta, iterative deepening on the best moves. Evaluation: the symbols visible, the mover's minus the
+// opponent's, plus half of what the mover's best piece would win (the tempo); a finished game counts a thousand more.
+// Self-contained (the worker gets its text): pos = {g (100 signs: 0 X, 1 O, -1), f (100: the shape covering the cell,
+// 0 L, 1 I, 2 T, 3 S, -1), left [4], c (the sign of the side to move), n (pieces on the board), ply}.
+// The swap never moves a piece nor changes the sign that plays next: it is worth the opposite of playing on.
+function LitsAI(){
+'use strict';
+const N=10,WIN=1000,LET='LITS',BASE=[[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[1,1]],[[0,1],[0,2],[1,0],[1,1]]];
+const name=i=>String.fromCharCode(97+i%N)+(N-Math.floor(i/N));
+const P=[];   // every placement: {s, cells (ascending), sq (the 2 x 2 squares it enters, by top left cell), nb (cells beside it)}
+for(let s=0;s<4;s++){const seen=new Set();
+ for(let k=0;k<8;k++){let c=BASE[s].map(([r,x])=>k&4?[r,-x]:[r,x]);for(let j=0;j<(k&3);j++)c=c.map(([r,x])=>[x,-r]);
+  const r0=Math.min(...c.map(x=>x[0])),c0=Math.min(...c.map(x=>x[1]));c=c.map(([r,x])=>[r-r0,x-c0]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  if(seen.has(c.join(';')))continue;seen.add(c.join(';'));
+  for(let r=0;r<N;r++)for(let x=0;x<N;x++){if(c.some(([a,b])=>r+a>=N||x+b>=N))continue;
+   const cells=c.map(([a,b])=>(r+a)*N+x+b),sq=new Set(),nb=new Set();
+   for(const i of cells){const R=Math.floor(i/N),C=i%N;
+    for(let a=R-1;a<=R;a++)for(let d=C-1;d<=C;d++)if(a>=0&&d>=0&&a<N-1&&d<N-1)sq.add(a*N+d);
+    for(const [a,d] of [[R-1,C],[R+1,C],[R,C-1],[R,C+1]])if(a>=0&&d>=0&&a<N&&d<N&&!cells.includes(a*N+d))nb.add(a*N+d);}
+   P.push({s,cells,sq:[...sq],nb:[...nb]});}}}
+const M=P.length;
+// REL[p*M+q], once p is down: 1 q is dead for good (over p, or beside p with the same shape), 2 q touches p, 4 a 2 x 2 to check
+const REL=new Uint8Array(M*M);
+for(let p=0;p<M;p++){const on=new Uint8Array(100),sq=new Uint8Array(100);for(const i of P[p].cells)on[i]=1;for(const i of P[p].sq)sq[i]=1;
+ for(let q=0;q<M;q++){const Q=P[q];let v=0;
+  if(Q.cells.some(i=>on[i]))v=1;else{if(Q.nb.some(i=>on[i]))v=Q.s===P[p].s?1:2;if(v!==1&&Q.sq.some(i=>sq[i]))v|=4;}
+  REL[p*M+q]=v;}}
+const occ=new Uint8Array(100),left=new Int8Array(4),gain=new Int16Array(M);   // gain[p]: what p wins for X (O hidden minus X hidden)
+const LIVE=[],TCH=[],CNT=[];for(let i=0;i<24;i++){LIVE.push(new Int16Array(M));TCH.push(new Uint8Array(M));}   // by ply: the placements not dead, and whether they touch
+let work=0,budget=Infinity,W=99,open=false;class Stop{}
+function full(p){const Q=P[p];for(const i of Q.cells)occ[i]=1;let r=false;
+ for(const a of Q.sq)if(occ[a]&&occ[a+1]&&occ[a+N]&&occ[a+N+1]){r=true;break;}
+ for(const i of Q.cells)occ[i]=0;return r;}
+function put(p,k){const s=P[p].s,A=LIVE[k],T=TCH[k],B=LIVE[k+1],U=TCH[k+1],n=CNT[k],o=p*M;let m=0;
+ for(const i of P[p].cells)occ[i]=1;left[s]--;work+=n;if(work>budget){take(p);throw new Stop();}
+ for(let j=0;j<n;j++){const q=A[j],v=REL[o+q];if(v&1||!left[P[q].s]||(v&4&&full(q)))continue;B[m]=q;U[m++]=T[j]|(v&2);}
+ CNT[k+1]=m;}
+function take(p){for(const i of P[p].cells)occ[i]=0;left[P[p].s]++;}
+// the legal moves at ply k for sign c, the most winning first
+function moves(k,c,first){const L=[],A=LIVE[k],T=TCH[k];for(let j=0;j<CNT[k];j++)if(first||T[j])L.push(A[j]);
+ return c?L.sort((a,b)=>gain[a]-gain[b]):L.sort((a,b)=>gain[b]-gain[a]);}
+// d: the difference of visible symbols for the side to move (sign c), after the move that led here; last: it just lost the last word
+function nega(k,c,d,depth,al,be){
+ if(depth<=0){const A=LIVE[k],T=TCH[k];let b=-99;for(let j=0;j<CNT[k];j++)if(T[j]){const v=c?-gain[A[j]]:gain[A[j]];if(v>b)b=v;}
+  if(b===-99)return d>0?WIN+d:-WIN+d;open=true;return d+b/2;}
+ const L=moves(k,c,false);if(!L.length)return d>0?WIN+d:-WIN+d;   // level: the last to play, the opponent, wins
+ const n=Math.min(L.length,W);if(n<L.length)open=true;let best=-1e9;
+ for(let i=0;i<n;i++){const p=L[i],g=c?-gain[p]:gain[p];put(p,k);let v;
+  try{v=-nega(k+1,1-c,-(d+g),depth-1,-be,-al);}finally{take(p);}
+  if(v>best)best=v;if(v>al)al=v;if(al>=be)break;}
+ return best;}
+function list(pos){const A=LIVE[0],T=TCH[0];let m=0,d=0;occ.fill(0);
+ for(let i=0;i<100;i++){if(pos.f[i]>=0)occ[i]=1;else if(pos.g[i]>=0)d+=pos.g[i]===pos.c?1:-1;}
+ for(let k=0;k<4;k++)left[k]=pos.left[k];
+ for(let p=0;p<M;p++){const Q=P[p];let g=0;for(const i of Q.cells)g+=pos.g[i]===1?1:pos.g[i]===0?-1:0;gain[p]=g;
+  if(!left[Q.s]||Q.cells.some(i=>occ[i])||Q.nb.some(i=>pos.f[i]===Q.s)||full(p))continue;
+  A[m]=p;T[m++]=Q.nb.some(i=>occ[i])?1:0;}
+ CNT[0]=m;return d;}
+const code=p=>LET[P[p].s]+P[p].cells.map(name).join('');
+function legal(pos){list(pos);return [...(pos.ply===1?['swap']:[]),...moves(0,pos.c,!pos.n).map(code)];}
+function search(pos,opt){const all=legal(pos);
+ if(!all.length)return {move:null,score:0,depth:0};
+ if(opt.random)return {move:all[(Math.random()*all.length)|0],score:0,depth:0};
+ if(all.length===1)return {move:all[0],score:0,depth:0,forced:true};
+ const d0=list(pos),c=pos.c,tell=typeof aiBest==='function';work=0;
+ let R=moves(0,c,!pos.n);for(let i=R.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[R[i],R[j]]=[R[j],R[i]];}   // equal moves: one at random
+ R=R.map(p=>({p,v:d0+(c?-gain[p]:gain[p])}));R.sort((a,b)=>b.v-a.v);
+ let res={p:R[0].p,v:R[0].v,depth:1};
+ for(let D=opt.d>1||!pos.n?2:1;D<=Math.max(opt.d,pos.n?1:2);D++){   // the very first move always looks at the answer: the swap
+  // beyond two plies, the best moves only, within the budget of work
+  budget=D>2?(opt.work||Infinity):Infinity;W=D>2?(opt.w||99):999;open=false;
+  const K=D>2?R.slice(0,opt.w0||99):R,out=[];if(K.length<R.length)open=true;let al=-1e9;
+  if(tell&&D>1)aiBest(give(pos,res));
+  try{for(const x of K){const g=c?-gain[x.p]:gain[x.p];put(x.p,0);let v;
+    try{
+     if(!pos.n){const be=-al+.001;v=-Math.abs(nega(1,1-c,-(d0+g),D-1,-be,be));}   // the opponent may swap
+     else v=-nega(1,1-c,-(d0+g),D-1,-1e9,-al);}
+    finally{take(x.p);}
+    out.push({p:x.p,v});if(v>al)al=v;}}
+  catch(e){if(e instanceof Stop)break;throw e;}
+  out.sort((a,b)=>b.v-a.v);R=out;res={p:R[0].p,v:R[0].v,depth:D};
+  if(!open){res.exact=true;break;}}
+ return give(pos,res);}
+const give=(pos,r)=>pos.ply===1&&r.v<0?{move:'swap',score:-r.v,depth:r.depth,exact:r.exact}:{move:code(r.p),score:r.v,depth:r.depth,exact:r.exact};
+return {search,legal,work:()=>work};
+}
+/*AIEND*/
+// Levels (19.12.2026), each an amount of work, never a time. Level 0 plays at random; level 1 takes the piece that wins the
+// most symbols; level 2 also looks at the answer; levels 3 and 4 look further, at the best moves only, and work the end out.
+// Each board played from both seats, on the reference Mac (a training loop running beside): level 1 beat level 0 20 to 0,
+// 2 beat 1 19 to 11, 3 beat 2 32 to 8, 4 beat 3 20 to 4. Level 4 takes 0.7 s a move on average, 1.6 s at most.
+const LEVELS={l0:{random:true},l1:{d:1},l2:{d:2},l3:{d:4,w:12,w0:24,work:4e6},l4:{d:20,w:20,w0:40,work:2.5e7}};
+const HINT={...LEVELS.l4};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
+const levelDesc=o=>o.d===1?['lvd_one']:o.d===2?['lvd_two']:o.d<9?['lvd_ab',o.d]:['lvd_max'];
+const aiPos=st=>({g:Array.from(st.g),f:Array.from(st.b,k=>k<0?-1:SH.indexOf(st.pcs[k].s)),left:st.left.slice(),c:st.sym[st.turn],n:st.pcs.length,ply:st.ply});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>LitsAI.toString()+'\nconst LA=LitsAI();function aiSearch(pos,opt){return LA.search(pos,opt);}';
+// The computer's opinion, from its side: a proven end, else the symbols it expects to be ahead by; nothing at levels 0 and 1
+function evalInfo(r){if(r.forced)return {k:'ai_forced'};const s=r.score;
+  if(r.exact&&Math.abs(s)>500)return {k:s>0?'ai_win':'ai_lost'};
+  if(!r.depth||r.depth<2)return null;
+  return {k:Math.abs(s)<=1.5?'ai_eq':s>0?(s>6?'ai_much':'ai_better'):(s<-6?'ai_muchWorse':'ai_worse'),d:r.depth};}
+
+// ---------- the interface with common/core.js ----------
+const GAME={id:'battleoflits',seatCol:s=>view?(replay(view,view.moves,view.result).st.sym[s]?'cO':'cX'):null,
+  size:'battleoflits',i18n:BL_I18N,
+  rules:blRules,
+  form:()=>({setup:REGLES.setup()}),   // every new game: a new random board
+  replay:(r,m)=>REGLES.replay(blRules(r),m),legal:REGLES.legal,
+  enc:mv=>String(mv),describe,newUi,preparing,cancel:cancelPrep,pendText,pendBtns,
+  again:mv=>mv!=='swap',   // a piece awaiting confirmation: a second click on it plays it
+  board:blBoard,turnStatus:blTurnStatus,
+  playerCard,logNode,logText,
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||LitsAI()).search(aiPos(st),opt),evalInfo,
+  home:()=>{shown=null;drawBoard();}};
+coreStart();
+// « Rejouer » on one screen: a new board too (the server draws one itself for a table's next game)
+$('newGame').onclick=()=>{if(role==='test'){startTest(GAME.form('t'));return;}if(role==='local'){startLocal(GAME.form('f'),view.tc);return;}if(role==='ai'){startAI(1-meS(),GAME.form('a'));return;}rmSend('ask');};
+</script>
+<script src="common/accueil.js?v=6"></script>
+</body></html>
