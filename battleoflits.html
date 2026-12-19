@@ -180,7 +180,7 @@ ol.log .blm .sg{width:12px;height:12px;flex:none}ol.log .blm .pc{width:26px;heig
 <script src="common/ice.js?v=1"></script>
 <script src="common/entete.js?v=15"></script>
 <script src="common/core.js?v=148"></script>
-<script src="common/codes.js?v=30"></script>
+<script src="common/codes.js?v=31"></script>
 <script src="common/salle.js?v=28"></script>
 <script>
 // ===== Battle of LITS =====
@@ -327,6 +327,8 @@ const BL_I18N={fr:{
  st_swap:"Choisissez une pièce de la réserve, ou échangez les camps.",
  rot:"Tourner",flipP:"Retourner",swapBtn:"Échanger les camps",
  p_swap:"Vous prenez les {a}, l’adversaire prend les {b} et joue.",swapLog:"échange",p_mv:"{s} en {c}",
+ rm_ask:"{n} propose une nouvelle partie (nouveau plateau, l'autre joueur commence).",
+ lvd_one:"la pièce qui gagne le plus de signes",lvd_two:"un coup et la meilleure réponse",lvd_ab:"alpha-bêta sur les meilleurs coups, profondeur {n}",lvd_max:"alpha-bêta sur les meilleurs coups, le plus loin possible, fin calculée",
  boardLbl:"Plateau de Battle of LITS",slotLbl:"Pièce {s}, {n} en réserve",
  rules:`<summary>Règles en bref</summary><ul>${BL_TEXTES.fr.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Clavier : R tourne la pièce, F la retourne. Notation : la forme, puis ses quatre cases.</p>`
 },en:{
@@ -336,6 +338,8 @@ const BL_I18N={fr:{
  st_swap:"Choose a piece from the supply, or swap sides.",
  rot:"Turn",flipP:"Flip",swapBtn:"Swap sides",
  p_swap:"You take the {a}’s; your opponent takes the {b}’s and plays.",swapLog:"swap",p_mv:"{s} on {c}",
+ rm_ask:"{n} offers a new game (new board, the other player starts).",
+ lvd_one:"the piece that wins the most symbols",lvd_two:"one move and the best answer",lvd_ab:"alpha-beta on the best moves, depth {n}",lvd_max:"alpha-beta on the best moves, as far as it can, the end worked out",
  boardLbl:"Battle of LITS board",slotLbl:"Piece {s}, {n} in the supply",
  rules:`<summary>Rules in brief</summary><ul>${BL_TEXTES.en.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Keyboard: R turns the piece, F flips it. Notation: the shape, then its four cells.</p>`
 },es:{
@@ -345,6 +349,8 @@ const BL_I18N={fr:{
  st_swap:"Elige una pieza de la reserva, o intercambia los bandos.",
  rot:"Girar",flipP:"Voltear",swapBtn:"Intercambiar bandos",
  p_swap:"Tomas las {a}; el adversario toma las {b} y juega.",swapLog:"intercambio",p_mv:"{s} en {c}",
+ rm_ask:"{n} propone una nueva partida (nuevo tablero, empieza el otro jugador).",
+ lvd_one:"la pieza que gana más signos",lvd_two:"una jugada y la mejor respuesta",lvd_ab:"alfa-beta sobre las mejores jugadas, profundidad {n}",lvd_max:"alfa-beta sobre las mejores jugadas, lo más lejos posible, final calculado",
  boardLbl:"Tablero de Battle of LITS",slotLbl:"Pieza {s}, {n} en la reserva",
  rules:`<summary>Reglas en breve</summary><ul>${BL_TEXTES.es.regles.map(x=>`<li>${x}</li>`).join('')}</ul><p class="hint">Teclado: R gira la pieza, F la voltea. Notación: la forma y sus cuatro casillas.</p>`
 }};
@@ -404,9 +410,9 @@ function blTurnStatus({ms,idle,RST}){const s=ui.shape,txt=t(s?'st_place':swapOk(
 const pendText=(mv,st)=>[mv==='swap'?t('p_swap',{a:SN(st.sym[1-st.turn]),b:SN(st.sym[st.turn])}):describe(mv),t('confirmMv')];
 const pendBtns=(mv,ms)=>mv==='swap'?[]:oriBtns(ms);
 function myState(){if(!view||navAt!==null||sending)return null;const r=replay(view,view.moves,view.result);return isMyTurn(r)?meSt(r):null;}
-function pickSwap(){if(!swapOk(myState()))return;ui.shape=null;ui.pending='swap';renderGame();}   // always confirmed (charte C14)
+function pickSwap(){if(!swapOk(myState()))return;dropHint();ui.shape=null;ui.pending='swap';renderGame();}   // always confirmed (charte C14)
 function pickShape(s){const st=myState();if(!st||!legalsOf(st,s).length)return;
-  ui.pending=null;ui.at=-1;ui.hover=-1;
+  dropHint();  ui.pending=null;ui.at=-1;ui.hover=-1;
   if(ui.shape===s)ui.shape=null;
   else{ui.shape=s;if(!legalsOf(st,s,ORIENT[s]).length)ORIENT[s]=legalsOf(st,s)[0].o;}
   renderGame();}
@@ -417,6 +423,7 @@ function playerCard(el,p,d){const c=d.st.sym[p],dot=el.querySelector&&el.querySe
   const x=document.createElement('div');x.className='cnt';x.innerHTML=`<b>${n}</b> ${t(n===1?'cnt1':'cnt')}`;el.appendChild(x);}
 
 // ---------- input ----------
+function dropHint(){if(busy==='hint')stopAI();if(hintMv)hintMv=null;}   // taking a piece puts the suggestion away
 // Analysis (core): the other variations of the move shown are marked on their piece's centre; a click there switches to it
 const centre=p=>p.cells[CTR[p.s][p.o]];
 function altCells(){const out=new Map();if(typeof anaAlts!=='function'||!shown||!view)return out;
@@ -479,7 +486,7 @@ function drawBoard(){const svg=$('svg'),foc=document.activeElement&&document.act
   const TW=side?76:W,TH=side?W:60,vb=[-m,-3,side?m+W+10+TW+3:W+m+3,side?W+3+m:W+m+6+TH+3];
   svg.setAttribute('viewBox',vb.join(' '));document.documentElement.style.setProperty('--board-ar',`${vb[2]}/${vb[3]}`);
   const mine=!!(sh&&sh.mine),ms=sh&&sh.ms,alt=sh&&!preparing()?altCells():new Map(),s=mine?ui.shape:null;
-  const pend=mine&&ui.pending&&ui.pending!=='swap'?BL.parse(ui.pending):null;
+  const pv=mine?(hintOn()?hintMv:ui.pending):null,pend=pv&&pv!=='swap'?BL.parse(pv):null;   // the move awaiting confirmation, or suggested
   const reach=new Set();if(s)for(const p of legalsOf(ms,s,ORIENT[s]))for(const i of p.cells)reach.add(i);
   const cells=el('g',{},svg);
   for(let i=0;i<N*N;i++){const [r,c]=rc(i),g=el('g',{'data-i':i},cells);
@@ -511,8 +518,114 @@ function drawBoard(){const svg=$('svg'),foc=document.activeElement&&document.act
   el('g',{id:'hov','pointer-events':'none'},svg);drawHover();}
 // Under the mouse, in transparency: the piece in hand where a click would put it; nothing where it cannot go
 function drawHover(){const g=$('hov');if(!g)return;g.textContent='';const i=ui?ui.hover:-1;
-  if(!shown||!view||!shown.mine||i<0||ui.pending||!ui.shape||sending)return;
+  if(!shown||!view||!shown.mine||i<0||ui.pending||!ui.shape||hintOn()||busy==='hint'||sending)return;
   const p=snap(shown.ms,ui.shape,ORIENT[ui.shape],i);if(p)piece(g,p.s,p.cells,{opacity:.62});}
+
+// ---------- computer opponent ----------
+/*AI*/
+// The computer: alpha-beta, iterative deepening on the best moves. Evaluation: the symbols visible, the mover's minus the
+// opponent's, plus half of what the mover's best piece would win (the tempo); a finished game counts a thousand more.
+// Self-contained (the worker gets its text): pos = {g (100 signs: 0 X, 1 O, -1), f (100: the shape covering the cell,
+// 0 L, 1 I, 2 T, 3 S, -1), left [4], c (the sign of the side to move), n (pieces on the board), ply}.
+// The swap never moves a piece nor changes the sign that plays next: it is worth the opposite of playing on.
+function LitsAI(){
+'use strict';
+const N=10,WIN=1000,LET='LITS',BASE=[[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[1,1]],[[0,1],[0,2],[1,0],[1,1]]];
+const name=i=>String.fromCharCode(97+i%N)+(N-Math.floor(i/N));
+const P=[];   // every placement: {s, cells (ascending), sq (the 2 x 2 squares it enters, by top left cell), nb (cells beside it)}
+for(let s=0;s<4;s++){const seen=new Set();
+ for(let k=0;k<8;k++){let c=BASE[s].map(([r,x])=>k&4?[r,-x]:[r,x]);for(let j=0;j<(k&3);j++)c=c.map(([r,x])=>[x,-r]);
+  const r0=Math.min(...c.map(x=>x[0])),c0=Math.min(...c.map(x=>x[1]));c=c.map(([r,x])=>[r-r0,x-c0]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  if(seen.has(c.join(';')))continue;seen.add(c.join(';'));
+  for(let r=0;r<N;r++)for(let x=0;x<N;x++){if(c.some(([a,b])=>r+a>=N||x+b>=N))continue;
+   const cells=c.map(([a,b])=>(r+a)*N+x+b),sq=new Set(),nb=new Set();
+   for(const i of cells){const R=Math.floor(i/N),C=i%N;
+    for(let a=R-1;a<=R;a++)for(let d=C-1;d<=C;d++)if(a>=0&&d>=0&&a<N-1&&d<N-1)sq.add(a*N+d);
+    for(const [a,d] of [[R-1,C],[R+1,C],[R,C-1],[R,C+1]])if(a>=0&&d>=0&&a<N&&d<N&&!cells.includes(a*N+d))nb.add(a*N+d);}
+   P.push({s,cells,sq:[...sq],nb:[...nb]});}}}
+const M=P.length;
+// REL[p*M+q], once p is down: 1 q is dead for good (over p, or beside p with the same shape), 2 q touches p, 4 a 2 x 2 to check
+const REL=new Uint8Array(M*M);
+for(let p=0;p<M;p++){const on=new Uint8Array(100),sq=new Uint8Array(100);for(const i of P[p].cells)on[i]=1;for(const i of P[p].sq)sq[i]=1;
+ for(let q=0;q<M;q++){const Q=P[q];let v=0;
+  if(Q.cells.some(i=>on[i]))v=1;else{if(Q.nb.some(i=>on[i]))v=Q.s===P[p].s?1:2;if(v!==1&&Q.sq.some(i=>sq[i]))v|=4;}
+  REL[p*M+q]=v;}}
+const occ=new Uint8Array(100),left=new Int8Array(4),gain=new Int16Array(M);   // gain[p]: what p wins for X (O hidden minus X hidden)
+const LIVE=[],TCH=[],CNT=[];for(let i=0;i<24;i++){LIVE.push(new Int16Array(M));TCH.push(new Uint8Array(M));}   // by ply: the placements not dead, and whether they touch
+let work=0,budget=Infinity,W=99,open=false;class Stop{}
+function full(p){const Q=P[p];for(const i of Q.cells)occ[i]=1;let r=false;
+ for(const a of Q.sq)if(occ[a]&&occ[a+1]&&occ[a+N]&&occ[a+N+1]){r=true;break;}
+ for(const i of Q.cells)occ[i]=0;return r;}
+function put(p,k){const s=P[p].s,A=LIVE[k],T=TCH[k],B=LIVE[k+1],U=TCH[k+1],n=CNT[k],o=p*M;let m=0;
+ for(const i of P[p].cells)occ[i]=1;left[s]--;work+=n;if(work>budget){take(p);throw new Stop();}
+ for(let j=0;j<n;j++){const q=A[j],v=REL[o+q];if(v&1||!left[P[q].s]||(v&4&&full(q)))continue;B[m]=q;U[m++]=T[j]|(v&2);}
+ CNT[k+1]=m;}
+function take(p){for(const i of P[p].cells)occ[i]=0;left[P[p].s]++;}
+// the legal moves at ply k for sign c, the most winning first
+function moves(k,c,first){const L=[],A=LIVE[k],T=TCH[k];for(let j=0;j<CNT[k];j++)if(first||T[j])L.push(A[j]);
+ return c?L.sort((a,b)=>gain[a]-gain[b]):L.sort((a,b)=>gain[b]-gain[a]);}
+// d: the difference of visible symbols for the side to move (sign c), after the move that led here; last: it just lost the last word
+function nega(k,c,d,depth,al,be){
+ if(depth<=0){const A=LIVE[k],T=TCH[k];let b=-99;for(let j=0;j<CNT[k];j++)if(T[j]){const v=c?-gain[A[j]]:gain[A[j]];if(v>b)b=v;}
+  if(b===-99)return d>0?WIN+d:-WIN+d;open=true;return d+b/2;}
+ const L=moves(k,c,false);if(!L.length)return d>0?WIN+d:-WIN+d;   // level: the last to play, the opponent, wins
+ const n=Math.min(L.length,W);if(n<L.length)open=true;let best=-1e9;
+ for(let i=0;i<n;i++){const p=L[i],g=c?-gain[p]:gain[p];put(p,k);let v;
+  try{v=-nega(k+1,1-c,-(d+g),depth-1,-be,-al);}finally{take(p);}
+  if(v>best)best=v;if(v>al)al=v;if(al>=be)break;}
+ return best;}
+function list(pos){const A=LIVE[0],T=TCH[0];let m=0,d=0;occ.fill(0);
+ for(let i=0;i<100;i++){if(pos.f[i]>=0)occ[i]=1;else if(pos.g[i]>=0)d+=pos.g[i]===pos.c?1:-1;}
+ for(let k=0;k<4;k++)left[k]=pos.left[k];
+ for(let p=0;p<M;p++){const Q=P[p];let g=0;for(const i of Q.cells)g+=pos.g[i]===1?1:pos.g[i]===0?-1:0;gain[p]=g;
+  if(!left[Q.s]||Q.cells.some(i=>occ[i])||Q.nb.some(i=>pos.f[i]===Q.s)||full(p))continue;
+  A[m]=p;T[m++]=Q.nb.some(i=>occ[i])?1:0;}
+ CNT[0]=m;return d;}
+const code=p=>LET[P[p].s]+P[p].cells.map(name).join('');
+function legal(pos){list(pos);return [...(pos.ply===1?['swap']:[]),...moves(0,pos.c,!pos.n).map(code)];}
+function search(pos,opt){const all=legal(pos);
+ if(!all.length)return {move:null,score:0,depth:0};
+ if(opt.random)return {move:all[(Math.random()*all.length)|0],score:0,depth:0};
+ if(all.length===1)return {move:all[0],score:0,depth:0,forced:true};
+ const d0=list(pos),c=pos.c,tell=typeof aiBest==='function';work=0;
+ let R=moves(0,c,!pos.n);for(let i=R.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[R[i],R[j]]=[R[j],R[i]];}   // equal moves: one at random
+ R=R.map(p=>({p,v:d0+(c?-gain[p]:gain[p])}));R.sort((a,b)=>b.v-a.v);
+ let res={p:R[0].p,v:R[0].v,depth:1};
+ for(let D=opt.d>1||!pos.n?2:1;D<=Math.max(opt.d,pos.n?1:2);D++){   // the very first move always looks at the answer: the swap
+  // beyond two plies, the best moves only, within the budget of work
+  budget=D>2?(opt.work||Infinity):Infinity;W=D>2?(opt.w||99):999;open=false;
+  const K=D>2?R.slice(0,opt.w0||99):R,out=[];if(K.length<R.length)open=true;let al=-1e9;
+  if(tell&&D>1)aiBest(give(pos,res));
+  try{for(const x of K){const g=c?-gain[x.p]:gain[x.p];put(x.p,0);let v;
+    try{
+     if(!pos.n){const be=-al+.001;v=-Math.abs(nega(1,1-c,-(d0+g),D-1,-be,be));}   // the opponent may swap
+     else v=-nega(1,1-c,-(d0+g),D-1,-1e9,-al);}
+    finally{take(x.p);}
+    out.push({p:x.p,v});if(v>al)al=v;}}
+  catch(e){if(e instanceof Stop)break;throw e;}
+  out.sort((a,b)=>b.v-a.v);R=out;res={p:R[0].p,v:R[0].v,depth:D};
+  if(!open){res.exact=true;break;}}
+ return give(pos,res);}
+const give=(pos,r)=>pos.ply===1&&r.v<0?{move:'swap',score:-r.v,depth:r.depth,exact:r.exact}:{move:code(r.p),score:r.v,depth:r.depth,exact:r.exact};
+return {search,legal,work:()=>work};
+}
+/*AIEND*/
+// Levels (19.12.2026), each an amount of work, never a time. Level 0 plays at random; level 1 takes the piece that wins the
+// most symbols; level 2 also looks at the answer; levels 3 and 4 look further, at the best moves only, and work the end out.
+// Each board played from both seats, on the reference Mac (a training loop running beside): level 1 beat level 0 20 to 0,
+// 2 beat 1 19 to 11, 3 beat 2 32 to 8, 4 beat 3 20 to 4. Level 4 takes 0.7 s a move on average, 1.6 s at most.
+const LEVELS={l0:{random:true},l1:{d:1},l2:{d:2},l3:{d:4,w:12,w0:24,work:4e6},l4:{d:20,w:20,w0:40,work:2.5e7}};
+const HINT={...LEVELS.l4};   // the hint is always the strongest level
+const ENGINE={v:1,fr:"recherche alpha-bêta",en:"alpha-beta search",es:"búsqueda alfa-beta"};
+const levelDesc=o=>o.d===1?['lvd_one']:o.d===2?['lvd_two']:o.d<9?['lvd_ab',o.d]:['lvd_max'];
+const aiPos=st=>({g:Array.from(st.g),f:Array.from(st.b,k=>k<0?-1:SH.indexOf(st.pcs[k].s)),left:st.left.slice(),c:st.sym[st.turn],n:st.pcs.length,ply:st.ply});
+let pageAI=null;   // the search on the page itself, when no worker can be made
+const aiSrc=()=>LitsAI.toString()+'\nconst LA=LitsAI();function aiSearch(pos,opt){return LA.search(pos,opt);}';
+// The computer's opinion, from its side: a proven end, else the symbols it expects to be ahead by; nothing at levels 0 and 1
+function evalInfo(r){if(r.forced)return {k:'ai_forced'};const s=r.score;
+  if(r.exact&&Math.abs(s)>500)return {k:s>0?'ai_win':'ai_lost'};
+  if(!r.depth||r.depth<2)return null;
+  return {k:Math.abs(s)<=1.5?'ai_eq':s>0?(s>6?'ai_much':'ai_better'):(s<-6?'ai_muchWorse':'ai_worse'),d:r.depth};}
 
 // ---------- the interface with common/core.js ----------
 const GAME={id:'battleoflits',seatCol:s=>view?(replay(view,view.moves,view.result).st.sym[s]?'cO':'cX'):null,
@@ -524,6 +637,8 @@ const GAME={id:'battleoflits',seatCol:s=>view?(replay(view,view.moves,view.resul
   again:mv=>mv!=='swap',   // a piece awaiting confirmation: a second click on it plays it
   board:blBoard,turnStatus:blTurnStatus,
   playerCard,logNode,logText,
+  levels:LEVELS,engine:ENGINE,levelDesc,hintLevel:HINT,
+  aiSrc,aiPos,aiSearch:(st,opt)=>(pageAI=pageAI||LitsAI()).search(aiPos(st),opt),evalInfo,
   home:()=>{shown=null;drawBoard();}};
 coreStart();
 // « Rejouer » on one screen: a new board too (the server draws one itself for a table's next game)
